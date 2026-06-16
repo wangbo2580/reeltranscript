@@ -45,8 +45,8 @@
 	"d1_databases": [
 		{
 			"binding": "DB",
-			"database_name": "reeltranscript-db",
-			"database_id": "PLACEHOLDER_RUN_wrangler_d1_create"
+			"database_name": "reeltranscript",
+			"database_id": "bca718bc-6fd4-4202-b911-a8b2021b7c0f"
 		}
 	],
 
