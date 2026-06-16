@@ -39,8 +39,8 @@
 
 	/**
 	 * D1 — usage counters (anonymous IP rate limiting) + PayPal orders.
-	 * ⚠️ database_id is a placeholder: run `npx wrangler d1 create reeltranscript-db`
-	 * and paste the returned id here (see ship-backend/deploy_checklist.md).
+	 * Database "reeltranscript" created; id below. Apply schema before deploy:
+	 *   npx wrangler d1 migrations apply reeltranscript --remote
 	 */
 	"d1_databases": [
 		{
