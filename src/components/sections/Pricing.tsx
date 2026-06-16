@@ -50,19 +50,32 @@ export function Pricing() {
                 )}
               </div>
 
-              <button
-                type="button"
-                onClick={() => handleCta(plan.id)}
-                className={`mt-6 mb-6 inline-flex min-h-11 w-full items-center justify-center rounded-lg text-[15px] font-semibold transition-colors ${
-                  plan.featured
-                    ? "border border-irislight/35 bg-iris text-white hover:bg-irisdeep"
-                    : plan.id === "lifetime"
-                      ? "border border-iris/40 bg-transparent text-irislight hover:border-iris"
-                      : "border border-line bg-transparent text-muted hover:border-iris hover:text-body"
-                }`}
-              >
-                {plan.cta.label}
-              </button>
+              {plan.id === "free" ? (
+                <button
+                  type="button"
+                  onClick={() => handleCta(plan.id)}
+                  className="mt-6 mb-6 inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-line bg-transparent text-[15px] font-semibold text-body transition-colors hover:border-iris hover:text-ink"
+                >
+                  {plan.cta.label}
+                </button>
+              ) : (
+                // Paid checkout (PayPal) is built in the backend but not yet wired
+                // to the frontend — keep these disabled until ship-deploy/integration.
+                <div className="mt-6 mb-6">
+                  <button
+                    type="button"
+                    disabled
+                    aria-disabled="true"
+                    title="Checkout opens soon — the free tool works right now."
+                    className="inline-flex min-h-11 w-full cursor-not-allowed items-center justify-center rounded-lg border border-linesub bg-linesub/40 text-[15px] font-semibold text-faint"
+                  >
+                    {plan.cta.label}
+                  </button>
+                  <p className="mt-2 text-center text-[11px] text-muted">
+                    💳 Checkout opens soon — the free tool works now
+                  </p>
+                </div>
+              )}
 
               <div className="flex flex-col gap-[11px]">
                 {plan.features.map((f) => (

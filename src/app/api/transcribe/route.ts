@@ -3,7 +3,8 @@ import { clientIp, errorJson, json } from "@/server/http";
 import { reserveFreeSlot, refundDaily } from "@/server/ratelimit";
 import { resolveMediaUrl, MediaResolveError } from "@/server/media";
 import { transcribe, TranscribeError } from "@/server/funasr";
-import { verifyLicense, reserveProMonthly, refundProMonthly } from "@/server/license";
+import { currentUser, isPro } from "@/server/auth";
+import { reserveProMonthly, refundProMonthly } from "@/server/usage";
 
 export const dynamic = "force-dynamic";
 
@@ -15,18 +16,15 @@ export async function POST(req: Request): Promise<Response> {
   const url = body?.url?.trim();
   if (!url) return errorJson("Please provide a video URL.", 400);
 
-  // 2. Pro? (license key unlocks no-length-limit + monthly quota instead of daily)
-  const licenseKey = req.headers.get("x-license-key")?.trim() || "";
-  const license = licenseKey ? await verifyLicense(env, licenseKey) : null;
-  const isPro = license !== null;
+  // 2. Logged-in Pro user? (Pro = no length limit + 300/month; Free = anon IP)
+  const user = await currentUser(req, env);
+  const pro = user ? isPro(user) : false;
   const ip = clientIp(req);
 
-  // 3. Reserve a slot (free: per-IP daily; pro: per-license monthly)
-  if (isPro) {
-    const ok = await reserveProMonthly(env, license!.licenseKey);
-    if (!ok) {
-      return errorJson("You've used all 300 Pro transcripts this month.", 429);
-    }
+  // 3. Reserve a slot
+  if (pro) {
+    const ok = await reserveProMonthly(env, user!.id);
+    if (!ok) return errorJson("You've used all 300 Pro transcripts this month.", 429);
   } else {
     const decision = await reserveFreeSlot(env, ip);
     if (!decision.ok) {
@@ -39,7 +37,7 @@ export async function POST(req: Request): Promise<Response> {
   }
 
   const refund = async () => {
-    if (isPro) await refundProMonthly(env, license!.licenseKey);
+    if (pro) await refundProMonthly(env, user!.id);
     else await refundDaily(env, ip);
   };
 
@@ -55,7 +53,7 @@ export async function POST(req: Request): Promise<Response> {
         await refund();
         return errorJson("This video is too long (max 60 minutes).", 400);
       }
-      if (!isPro && media.durationSec > freeMax) {
+      if (!pro && media.durationSec > freeMax) {
         await refund();
         return errorJson("Video over 5 min — Pro required for longer videos.", 400);
       }

@@ -1,7 +1,6 @@
 import { getEnv, type AppEnv } from "@/server/env";
 import { json } from "@/server/http";
 import { verifyWebhook } from "@/server/paypal";
-import { generateLicenseKey } from "@/server/license";
 
 export const dynamic = "force-dynamic";
 
@@ -11,26 +10,31 @@ function planFromId(env: AppEnv, planId?: string): "monthly" | "annual" | null {
   return null;
 }
 
-/** INSERT OR IGNORE so webhook retries can't create duplicate orders. */
-async function issueLicense(
+async function upgradeUser(
   env: AppEnv,
   opts: {
+    userId: string;
     plan: "monthly" | "annual" | "lifetime";
-    email: string | null;
+    expiresAt: string | null;
     subscriptionId?: string;
     orderId?: string;
-    expiresAt: string | null;
   },
 ): Promise<void> {
+  // Set entitlement on the user
+  await env.DB.prepare(
+    `UPDATE users SET plan = 'pro', plan_kind = ?2, plan_expires_at = ?3 WHERE id = ?1`,
+  )
+    .bind(opts.userId, opts.plan, opts.expiresAt)
+    .run();
+  // Audit row (idempotent on PayPal ids)
   await env.DB.prepare(
     `INSERT OR IGNORE INTO orders
-       (id, license_key, email, plan, status, paypal_subscription_id, paypal_order_id, expires_at)
-     VALUES (?1, ?2, ?3, ?4, 'active', ?5, ?6, ?7)`,
+       (id, user_id, plan, status, paypal_subscription_id, paypal_order_id, expires_at)
+     VALUES (?1, ?2, ?3, 'active', ?4, ?5, ?6)`,
   )
     .bind(
       crypto.randomUUID(),
-      generateLicenseKey(),
-      opts.email,
+      opts.userId,
       opts.plan,
       opts.subscriptionId ?? null,
       opts.orderId ?? null,
@@ -64,17 +68,17 @@ export async function POST(req: Request): Promise<Response> {
   }
 
   const r = (event.resource ?? {}) as Record<string, unknown>;
+  const customId = r.custom_id as string | undefined; // our user id
 
   switch (event.event_type) {
     case "BILLING.SUBSCRIPTION.ACTIVATED": {
       const subscriptionId = r.id as string | undefined;
       const plan = planFromId(env, r.plan_id as string | undefined);
-      const subscriber = r.subscriber as { email_address?: string } | undefined;
       const billing = r.billing_info as { next_billing_time?: string } | undefined;
-      if (subscriptionId && plan) {
-        await issueLicense(env, {
+      if (customId && subscriptionId && plan) {
+        await upgradeUser(env, {
+          userId: customId,
           plan,
-          email: subscriber?.email_address ?? null,
           subscriptionId,
           expiresAt: billing?.next_billing_time ?? null,
         });
@@ -83,12 +87,12 @@ export async function POST(req: Request): Promise<Response> {
     }
 
     case "PAYMENT.SALE.COMPLETED": {
-      // Subscription renewal — extend the active period.
+      // Subscription renewal — extend the active period for the linked user.
       const subscriptionId = r.billing_agreement_id as string | undefined;
       if (subscriptionId) {
         await env.DB.prepare(
-          `UPDATE orders SET status = 'active', expires_at = datetime('now','+1 month')
-             WHERE paypal_subscription_id = ?1`,
+          `UPDATE users SET plan = 'pro', plan_expires_at = datetime('now','+1 month')
+             WHERE id = (SELECT user_id FROM orders WHERE paypal_subscription_id = ?1)`,
         )
           .bind(subscriptionId)
           .run();
@@ -105,20 +109,26 @@ export async function POST(req: Request): Promise<Response> {
         )
           .bind(subscriptionId)
           .run();
+        await env.DB.prepare(
+          `UPDATE users SET plan = 'free', plan_kind = NULL, plan_expires_at = NULL
+             WHERE id = (SELECT user_id FROM orders WHERE paypal_subscription_id = ?1)`,
+        )
+          .bind(subscriptionId)
+          .run();
       }
       break;
     }
 
     case "PAYMENT.CAPTURE.COMPLETED": {
-      // One-time Lifetime purchase.
-      const orderId = (r.supplementary_data as { related_ids?: { order_id?: string } } | undefined)
-        ?.related_ids?.order_id;
-      const payer = r.payer as { email_address?: string } | undefined;
-      if (orderId) {
-        await issueLicense(env, {
+      // One-time Lifetime purchase. custom_id is copied onto the capture resource.
+      const orderId = (
+        r.supplementary_data as { related_ids?: { order_id?: string } } | undefined
+      )?.related_ids?.order_id;
+      if (customId) {
+        await upgradeUser(env, {
+          userId: customId,
           plan: "lifetime",
-          email: payer?.email_address ?? null,
-          orderId,
+          orderId: orderId ?? (r.id as string | undefined),
           expiresAt: null,
         });
       }

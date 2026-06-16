@@ -1,21 +1,24 @@
 import { getEnv, intVar } from "@/server/env";
 import { clientIp, json } from "@/server/http";
 import { dailyUsed } from "@/server/ratelimit";
-import { verifyLicense } from "@/server/license";
+import { currentUser, isPro } from "@/server/auth";
+import { monthlyUsed, PRO_MONTHLY_LIMIT } from "@/server/usage";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request): Promise<Response> {
   const env = getEnv();
-  const licenseKey = req.headers.get("x-license-key")?.trim() || "";
-  const license = licenseKey ? await verifyLicense(env, licenseKey) : null;
+  const user = await currentUser(req, env);
 
-  if (license) {
+  if (user && isPro(user)) {
+    const used = await monthlyUsed(env, user.id);
     return json({
-      plan: license.plan,
+      plan: "pro",
       pro: true,
-      monthlyLimit: 300,
-      expiresAt: license.expiresAt,
+      monthlyLimit: PRO_MONTHLY_LIMIT,
+      usedThisMonth: used,
+      remaining: Math.max(0, PRO_MONTHLY_LIMIT - used),
+      expiresAt: user.plan_expires_at,
     });
   }
 

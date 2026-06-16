@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { trackEvent } from "@/lib/analytics";
 import { RESULT_DISCLAIMER } from "@/lib/site";
+import { loadHistory, addHistory, clearHistory, type HistoryItem } from "@/lib/history";
 
 type TranscriptResult = {
   transcript: string;
@@ -34,6 +35,13 @@ export function TranscribeTool({
   const [error, setError] = useState<string>("");
   const [result, setResult] = useState<TranscriptResult | null>(null);
   const [copied, setCopied] = useState(false);
+  const [history, setHistory] = useState<HistoryItem[]>([]);
+
+  const showHistory = !compact;
+
+  useEffect(() => {
+    if (showHistory) setHistory(loadHistory());
+  }, [showHistory]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -74,10 +82,31 @@ export function TranscribeTool({
       setResult(data);
       setStatus("done");
       trackEvent("tool_result_view", { location: compact ? "seo_page" : "hero" });
+
+      if (showHistory) {
+        setHistory(
+          addHistory({
+            url: url.trim(),
+            transcript: data.transcript,
+            language: data.language,
+            timestamps: data.timestamps,
+          }),
+        );
+      }
     } catch {
       setStatus("error");
       setError("Couldn't reach the transcription service. Please try again in a moment.");
     }
+  }
+
+  function viewHistory(item: HistoryItem) {
+    setResult({
+      transcript: item.transcript,
+      language: item.language,
+      timestamps: item.timestamps,
+    });
+    setStatus("done");
+    setError("");
   }
 
   function handleCopy() {
@@ -162,6 +191,39 @@ export function TranscribeTool({
           <p className="mt-4 border-t border-linesub pt-3 text-[11px] text-muted">
             ⚠️ {RESULT_DISCLAIMER}
           </p>
+        </div>
+      )}
+
+      {showHistory && history.length > 0 && (
+        <div className="mt-4 rounded-xl border border-linesub bg-canvas/40 p-4 text-left">
+          <div className="mb-2 flex items-center justify-between">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.07em] text-muted">
+              Recent transcripts · saved on this device
+            </span>
+            <button
+              type="button"
+              onClick={() => setHistory(clearHistory())}
+              className="text-[11px] text-faint transition-colors hover:text-muted"
+            >
+              Clear
+            </button>
+          </div>
+          <ul className="flex flex-col divide-y divide-linesub">
+            {history.map((item) => (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  onClick={() => viewHistory(item)}
+                  className="flex w-full items-center justify-between gap-3 py-2 text-left"
+                >
+                  <span className="min-w-0 flex-1 truncate text-[13px] text-body">
+                    {item.transcript.slice(0, 80) || item.url}
+                  </span>
+                  <span className="flex-shrink-0 text-[11px] text-faint">View</span>
+                </button>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
     </div>

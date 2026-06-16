@@ -1,0 +1,51 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+export type AuthState = {
+  loading: boolean;
+  authenticated: boolean;
+  email?: string | null;
+  name?: string | null;
+  plan?: "free" | "pro";
+};
+
+// Lightweight client auth state from /api/auth/me (session cookie).
+export function useAuth(): AuthState {
+  const [state, setState] = useState<AuthState>({ loading: true, authenticated: false });
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/me", { credentials: "include" })
+      .then(
+        (r) =>
+          r.json() as Promise<{
+            authenticated?: boolean;
+            email?: string;
+            name?: string;
+            plan?: "free" | "pro";
+          }>,
+      )
+      .then((d) => {
+        if (!active) return;
+        setState({
+          loading: false,
+          authenticated: Boolean(d.authenticated),
+          email: d.email,
+          name: d.name,
+          plan: d.plan,
+        });
+      })
+      .catch(() => active && setState({ loading: false, authenticated: false }));
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return state;
+}
+
+export async function signOut(): Promise<void> {
+  await fetch("/api/auth/logout", { method: "POST", credentials: "include" }).catch(() => {});
+  window.location.reload();
+}

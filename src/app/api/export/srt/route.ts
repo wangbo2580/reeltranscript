@@ -1,6 +1,6 @@
 import { getEnv } from "@/server/env";
 import { errorJson } from "@/server/http";
-import { verifyLicense } from "@/server/license";
+import { currentUser, isPro } from "@/server/auth";
 import { segmentsToSrt, type Segment } from "@/server/srt";
 
 export const dynamic = "force-dynamic";
@@ -10,10 +10,9 @@ export const dynamic = "force-dynamic";
 export async function POST(req: Request): Promise<Response> {
   const env = getEnv();
 
-  const licenseKey = req.headers.get("x-license-key")?.trim() || "";
-  const license = licenseKey ? await verifyLicense(env, licenseKey) : null;
-  if (!license) {
-    return errorJson("SRT export is a Pro feature. Upgrade to unlock subtitle downloads.", 402);
+  const user = await currentUser(req, env);
+  if (!user || !isPro(user)) {
+    return errorJson("SRT export is a Pro feature. Sign in and upgrade to unlock it.", 402);
   }
 
   const body = (await req.json().catch(() => null)) as {

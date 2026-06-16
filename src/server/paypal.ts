@@ -27,10 +27,12 @@ export async function getAccessToken(env: AppEnv): Promise<string> {
   return body.access_token;
 }
 
-/** Create a subscription; returns the approval URL to redirect the buyer to. */
+/** Create a subscription; returns the approval URL to redirect the buyer to.
+ *  customId carries our user id so the webhook can map the payment back. */
 export async function createSubscription(
   env: AppEnv,
   planId: string,
+  customId: string,
 ): Promise<{ subscriptionId: string; approveUrl: string }> {
   const token = await getAccessToken(env);
   const res = await fetch(`${apiBase(env)}/v1/billing/subscriptions`, {
@@ -41,6 +43,7 @@ export async function createSubscription(
     },
     body: JSON.stringify({
       plan_id: planId,
+      custom_id: customId,
       application_context: {
         brand_name: "ReelTranscript",
         user_action: "SUBSCRIBE_NOW",
@@ -58,10 +61,12 @@ export async function createSubscription(
   return { subscriptionId: body.id, approveUrl: approve };
 }
 
-/** Create a one-time order (Lifetime); returns approval URL. */
+/** Create a one-time order (Lifetime); returns approval URL.
+ *  customId carries our user id so the webhook can map the payment back. */
 export async function createOrder(
   env: AppEnv,
   amount: string,
+  customId: string,
 ): Promise<{ orderId: string; approveUrl: string }> {
   const token = await getAccessToken(env);
   const res = await fetch(`${apiBase(env)}/v2/checkout/orders`, {
@@ -76,6 +81,7 @@ export async function createOrder(
         {
           amount: { currency_code: "USD", value: amount },
           description: "ReelTranscript Lifetime (Early Bird)",
+          custom_id: customId,
         },
       ],
       application_context: {

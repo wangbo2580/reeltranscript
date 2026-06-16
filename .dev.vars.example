@@ -7,5 +7,11 @@ PAYPAL_CLIENT_ID=""
 PAYPAL_CLIENT_SECRET=""
 PAYPAL_WEBHOOK_ID=""
 
+# Auth (Google OAuth + session). SESSION_SECRET = `openssl rand -hex 32`.
+GOOGLE_CLIENT_ID=""
+GOOGLE_CLIENT_SECRET=""
+GOOGLE_REDIRECT_URI="http://localhost:8787/api/auth/callback/google"
+SESSION_SECRET=""
+
 # Optional — only needed for Instagram/Facebook media resolution.
 RAPIDAPI_KEY=""

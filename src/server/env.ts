@@ -27,6 +27,12 @@ export interface AppEnv {
   PAYPAL_CLIENT_SECRET: string;
   PAYPAL_WEBHOOK_ID: string;
   RAPIDAPI_KEY?: string; // optional: Instagram/Facebook media resolution
+
+  // auth (Google OAuth + session)
+  GOOGLE_CLIENT_ID: string;
+  GOOGLE_CLIENT_SECRET: string;
+  GOOGLE_REDIRECT_URI: string; // https://reeltranscript.com/api/auth/callback/google
+  SESSION_SECRET: string; // HMAC key for session cookie (openssl rand -hex 32)
 }
 
 export function getEnv(): AppEnv {

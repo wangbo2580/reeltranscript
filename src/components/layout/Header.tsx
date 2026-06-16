@@ -4,9 +4,12 @@ import { useState } from "react";
 import Link from "next/link";
 import { NAV } from "@/lib/site";
 import { trackEvent } from "@/lib/analytics";
+import { useAuth, signOut } from "@/lib/useAuth";
 
 export function Header() {
   const [open, setOpen] = useState(false);
+  const auth = useAuth();
+  const isPro = auth.plan === "pro";
 
   return (
     <nav className="nav-glass sticky top-0 z-50 border-b border-linesub">
@@ -30,13 +33,43 @@ export function Header() {
               {item.label}
             </Link>
           ))}
-          <a
-            href="/#pricing"
-            onClick={() => trackEvent("cta_click", { location: "header", destination: "pricing" })}
-            className="ml-2 inline-flex min-h-9 items-center rounded-lg border border-irislight/35 bg-iris px-[18px] text-sm font-semibold text-white transition-colors hover:bg-irisdeep"
-          >
-            Get Pro
-          </a>
+
+          {auth.authenticated ? (
+            <div className="ml-2 flex items-center gap-3">
+              {isPro && (
+                <span className="rounded bg-iris/[0.12] px-2 py-[3px] text-[10px] font-bold uppercase tracking-[0.07em] text-irislight">
+                  Pro
+                </span>
+              )}
+              <span className="max-w-[160px] truncate text-sm text-muted">{auth.email}</span>
+              <button
+                type="button"
+                onClick={signOut}
+                className="text-sm font-medium text-muted transition-colors hover:text-body"
+              >
+                Sign out
+              </button>
+            </div>
+          ) : (
+            <>
+              <a
+                href="/api/auth/login"
+                onClick={() => trackEvent("auth_login_click", { location: "header" })}
+                className="ml-1 rounded-lg px-3 py-2 text-sm font-medium text-muted transition-colors hover:text-body"
+              >
+                Sign in
+              </a>
+              <a
+                href="/#pricing"
+                onClick={() =>
+                  trackEvent("cta_click", { location: "header", destination: "pricing" })
+                }
+                className="ml-1 inline-flex min-h-9 items-center rounded-lg border border-irislight/35 bg-iris px-[18px] text-sm font-semibold text-white transition-colors hover:bg-irisdeep"
+              >
+                Get Pro
+              </a>
+            </>
+          )}
         </div>
 
         {/* Mobile toggle */}
@@ -65,16 +98,41 @@ export function Header() {
                 {item.label}
               </Link>
             ))}
-            <a
-              href="/#pricing"
-              onClick={() => {
-                trackEvent("cta_click", { location: "header_mobile", destination: "pricing" });
-                setOpen(false);
-              }}
-              className="mt-2 inline-flex min-h-11 items-center justify-center rounded-lg border border-irislight/35 bg-iris px-5 text-sm font-semibold text-white"
-            >
-              Get Pro
-            </a>
+
+            {auth.authenticated ? (
+              <div className="mt-2 flex items-center justify-between rounded-lg border border-line px-3 py-2.5">
+                <span className="max-w-[180px] truncate text-sm text-muted">
+                  {isPro ? "Pro · " : ""}
+                  {auth.email}
+                </span>
+                <button
+                  type="button"
+                  onClick={signOut}
+                  className="text-sm font-medium text-muted hover:text-body"
+                >
+                  Sign out
+                </button>
+              </div>
+            ) : (
+              <>
+                <a
+                  href="/api/auth/login"
+                  className="mt-1 rounded-lg px-3 py-2.5 text-sm font-medium text-muted hover:bg-surface hover:text-body"
+                >
+                  Sign in
+                </a>
+                <a
+                  href="/#pricing"
+                  onClick={() => {
+                    trackEvent("cta_click", { location: "header_mobile", destination: "pricing" });
+                    setOpen(false);
+                  }}
+                  className="mt-1 inline-flex min-h-11 items-center justify-center rounded-lg border border-irislight/35 bg-iris px-5 text-sm font-semibold text-white"
+                >
+                  Get Pro
+                </a>
+              </>
+            )}
           </div>
         </div>
       )}
