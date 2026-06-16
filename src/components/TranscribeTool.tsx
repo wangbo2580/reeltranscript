@@ -1,0 +1,169 @@
+"use client";
+
+import { useState } from "react";
+import { trackEvent } from "@/lib/analytics";
+import { RESULT_DISCLAIMER } from "@/lib/site";
+
+type TranscriptResult = {
+  transcript: string;
+  language?: string;
+  timestamps?: Array<{ start: number; end: number; text: string }>;
+};
+
+type Status = "idle" | "loading" | "error" | "done";
+
+const SUPPORTED = ["tiktok.com", "instagram.com", "facebook.com", "fb.watch", "fb.com"];
+
+function isSupportedUrl(value: string): boolean {
+  const v = value.trim().toLowerCase();
+  if (!/^https?:\/\//.test(v)) return false;
+  return SUPPORTED.some((d) => v.includes(d));
+}
+
+type Props = {
+  placeholder?: string;
+  compact?: boolean;
+};
+
+export function TranscribeTool({
+  placeholder = "https://www.tiktok.com/@creator/video/...",
+  compact = false,
+}: Props) {
+  const [url, setUrl] = useState("");
+  const [status, setStatus] = useState<Status>("idle");
+  const [error, setError] = useState<string>("");
+  const [result, setResult] = useState<TranscriptResult | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    setResult(null);
+
+    if (!isSupportedUrl(url)) {
+      setStatus("error");
+      setError("Please paste a valid TikTok, Instagram, or Facebook video URL.");
+      return;
+    }
+
+    setStatus("loading");
+    trackEvent("tool_submit", { location: compact ? "seo_page" : "hero" });
+
+    try {
+      const res = await fetch("/api/transcribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: url.trim() }),
+      });
+
+      if (res.status === 429) {
+        setStatus("error");
+        setError("You've hit today's free limit (3 per day). Upgrade to Pro for 300/month.");
+        trackEvent("rate_limited", { location: compact ? "seo_page" : "hero" });
+        return;
+      }
+
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as { error?: string } | null;
+        setStatus("error");
+        setError(body?.error || "Transcription failed. Please try another link.");
+        return;
+      }
+
+      const data = (await res.json()) as TranscriptResult;
+      setResult(data);
+      setStatus("done");
+      trackEvent("tool_result_view", { location: compact ? "seo_page" : "hero" });
+    } catch {
+      setStatus("error");
+      setError("Couldn't reach the transcription service. Please try again in a moment.");
+    }
+  }
+
+  function handleCopy() {
+    if (!result) return;
+    navigator.clipboard.writeText(result.transcript).then(() => {
+      setCopied(true);
+      trackEvent("copy_result_click");
+      setTimeout(() => setCopied(false), 2000);
+    });
+  }
+
+  function handleDownloadTxt() {
+    if (!result) return;
+    const blob = new Blob([result.transcript], { type: "text/plain;charset=utf-8" });
+    const href = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = href;
+    a.download = "transcript.txt";
+    a.click();
+    URL.revokeObjectURL(href);
+    trackEvent("download_click", { format: "txt" });
+  }
+
+  return (
+    <div className="relative z-10 w-full">
+      <form
+        onSubmit={handleSubmit}
+        className="rounded-xl border border-line bg-surface p-4 sm:p-5"
+      >
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+          <input
+            type="url"
+            inputMode="url"
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            placeholder={placeholder}
+            aria-label="Video URL"
+            className="min-h-11 w-full flex-1 rounded-lg border-[1.5px] border-line bg-canvas px-4 text-base text-body outline-none transition focus:border-iris focus:shadow-[0_0_0_3px_rgba(99,102,241,0.15)]"
+          />
+          <button
+            type="submit"
+            disabled={status === "loading"}
+            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-irislight/35 bg-iris px-6 text-[15px] font-semibold text-white transition-colors hover:bg-irisdeep disabled:opacity-60"
+          >
+            {status === "loading" ? "Transcribing…" : "Transcribe Now — Free"}
+          </button>
+        </div>
+      </form>
+
+      {status === "error" && (
+        <p className="mt-3 text-sm text-red-400" role="alert">
+          {error}
+        </p>
+      )}
+
+      {status === "done" && result && (
+        <div className="mt-4 rounded-xl border border-line bg-surface p-5 text-left">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <span className="text-xs font-semibold uppercase tracking-[0.07em] text-irislight">
+              Transcript{result.language ? ` · ${result.language}` : ""}
+            </span>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={handleCopy}
+                className="rounded-lg border border-line px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:border-iris hover:text-body"
+              >
+                {copied ? "Copied ✓" : "Copy"}
+              </button>
+              <button
+                type="button"
+                onClick={handleDownloadTxt}
+                className="rounded-lg border border-line px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:border-iris hover:text-body"
+              >
+                Download .txt
+              </button>
+            </div>
+          </div>
+          <p className="max-h-72 overflow-y-auto whitespace-pre-wrap break-words text-sm leading-[1.7] text-body">
+            {result.transcript}
+          </p>
+          <p className="mt-4 border-t border-linesub pt-3 text-[11px] text-muted">
+            ⚠️ {RESULT_DISCLAIMER}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}

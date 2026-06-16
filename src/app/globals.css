@@ -1,26 +1,200 @@
 @import "tailwindcss";
 
-:root {
-	--background: #ffffff;
-	--foreground: #171717;
+/* ── Design tokens (from ship-design/design-system.md) ───────────────
+   Unique color names chosen to avoid clobbering Tailwind defaults
+   (no `primary` / `border` / `purple` overrides). */
+@theme {
+  --color-canvas: #0d1117;
+  --color-surface: #161b22;
+  --color-overlay: #0e1028;
+  --color-line: #30363d;
+  --color-linesub: #21262d;
+  --color-ink: #f0f6ff;
+  --color-body: #e6edf3;
+  --color-muted: #8b949e;
+  --color-faint: #484f58;
+  --color-iris: #6366f1;
+  --color-irislight: #818cf8;
+  --color-irisdeep: #4f46e5;
+
+  --font-sans: var(--font-dm-sans), system-ui, sans-serif;
 }
 
-@theme inline {
-	--color-background: var(--background);
-	--color-foreground: var(--foreground);
-	--font-sans: var(--font-geist-sans);
-	--font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-	:root {
-		--background: #0a0a0a;
-		--foreground: #ededed;
-	}
+/* ── Base ─────────────────────────────────────────────── */
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-	background: var(--background);
-	color: var(--foreground);
-	font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-canvas);
+  color: var(--color-body);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::placeholder {
+  color: var(--color-faint);
+}
+
+/* iOS: prevent input zoom on focus (font-size must be >= 16px) */
+input,
+select,
+textarea {
+  font-size: 16px;
+}
+
+/* ── Reusable utilities ───────────────────────────────── */
+
+/* Hero glow — indigo radial, focused above the headline */
+.glow-hero {
+  position: absolute;
+  top: -100px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(700px, 100%);
+  height: 500px;
+  background: radial-gradient(
+    ellipse at 50% 30%,
+    rgba(99, 102, 241, 0.18) 0%,
+    rgba(99, 102, 241, 0.04) 50%,
+    transparent 70%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Final CTA glow — mirrors hero to bookend the page */
+.glow-cta {
+  position: absolute;
+  top: -100px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(500px, 100%);
+  height: 400px;
+  background: radial-gradient(
+    ellipse,
+    rgba(99, 102, 241, 0.14) 0%,
+    rgba(99, 102, 241, 0.03) 50%,
+    transparent 70%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Tight display headings (Linear/Resend reference) */
+.h-display {
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+
+/* Sticky nav glass */
+.nav-glass {
+  background: rgba(13, 17, 23, 0.9);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+/* Section label dot */
+.label-dot::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--color-iris);
+}
+
+/* Feature dot with glow */
+.feature-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background: var(--color-iris);
+  flex-shrink: 0;
+  margin-top: 9px;
+  box-shadow: 0 0 6px rgba(99, 102, 241, 0.5);
+}
+
+/* Pricing featured card elevation */
+.shadow-featured {
+  box-shadow:
+    0 0 0 1px rgba(99, 102, 241, 0.15),
+    0 8px 32px rgba(99, 102, 241, 0.08);
+}
+
+/* Pricing featured top accent band */
+.featured-band::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #4f46e5, #818cf8);
+}
+
+/* Footer brand accent line */
+.footer-accent::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 60px;
+  height: 1px;
+  background: var(--color-iris);
+}
+
+/* Prose for legal pages */
+.legal-prose h2 {
+  color: var(--color-ink);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 2rem 0 0.75rem;
+}
+.legal-prose h3 {
+  color: var(--color-ink);
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin: 1.5rem 0 0.5rem;
+}
+.legal-prose p {
+  color: var(--color-muted);
+  line-height: 1.75;
+  margin-bottom: 1rem;
+}
+.legal-prose ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+  margin-bottom: 1rem;
+  color: var(--color-muted);
+}
+.legal-prose li {
+  line-height: 1.7;
+  margin-bottom: 0.4rem;
+}
+.legal-prose a {
+  color: var(--color-irislight);
+  text-decoration: underline;
+}
+.legal-prose strong {
+  color: var(--color-body);
+}
+.legal-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+}
+.legal-prose th,
+.legal-prose td {
+  border: 1px solid var(--color-line);
+  padding: 8px 12px;
+  text-align: left;
+  color: var(--color-muted);
+}
+.legal-prose th {
+  color: var(--color-body);
+  background: var(--color-surface);
 }

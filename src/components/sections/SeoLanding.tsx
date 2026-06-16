@@ -1,0 +1,147 @@
+import Link from "next/link";
+import { Header } from "@/components/layout/Header";
+import { Footer } from "@/components/layout/Footer";
+import { TranscribeTool } from "@/components/TranscribeTool";
+import { SectionLabel } from "@/components/ui/SectionLabel";
+import { SEO_CARDS } from "@/lib/seo-pages";
+
+type Props = {
+  h1: string;
+  h1Accent: string;
+  subhead: string;
+  placeholder: string;
+  platform: string; // platform name used in the How-It-Works sidebar wording
+  currentSlug: string;
+  children: React.ReactNode; // prose intro block
+};
+
+export function SeoLanding({
+  h1,
+  h1Accent,
+  subhead,
+  placeholder,
+  platform,
+  currentSlug,
+  children,
+}: Props) {
+  const related = SEO_CARDS.filter((c) => c.href !== currentSlug);
+
+  return (
+    <>
+      <Header />
+      <main id="top">
+        {/* Hero */}
+        <section className="relative overflow-hidden px-6 pb-[72px] pt-[88px]">
+          <div className="glow-hero" />
+          <div className="relative z-10 mx-auto max-w-[680px] text-center">
+            <div className="mb-5 flex justify-center">
+              <SectionLabel>Free Tool</SectionLabel>
+            </div>
+            <h1 className="h-display mb-4 text-[2rem] font-extrabold text-ink sm:text-[2.6rem] lg:text-[3.2rem]">
+              {h1} <span className="text-irislight">{h1Accent}</span>
+            </h1>
+            <p className="mx-auto mb-8 max-w-[440px] text-[17px] leading-[1.7] text-muted">
+              {subhead}
+            </p>
+            <div className="mx-auto max-w-[600px]">
+              <TranscribeTool placeholder={placeholder} compact />
+            </div>
+            <p className="mt-4 text-[13px] text-muted">
+              3 free per day · No signup · No credit card
+            </p>
+          </div>
+        </section>
+
+        {/* Breadcrumb */}
+        <div className="mx-auto max-w-[1100px] px-6 pb-5">
+          <div className="text-[13px] text-muted">
+            <Link href="/" className="text-irislight">
+              ReelTranscript
+            </Link>
+            <span className="mx-1.5">›</span>
+            <span>{h1}</span>
+          </div>
+        </div>
+
+        <hr className="mx-6 border-none border-t border-linesub" />
+
+        {/* Content + sidebar */}
+        <section className="px-6 py-[72px]">
+          <div className="mx-auto grid max-w-[900px] grid-cols-1 items-start gap-12 lg:grid-cols-[1fr_280px]">
+            <div className="legal-prose">{children}</div>
+
+            <aside>
+              <div className="mb-5 text-xs font-bold uppercase tracking-[0.07em] text-iris">
+                How It Works
+              </div>
+              <div className="flex flex-col gap-4">
+                {[
+                  {
+                    n: "1",
+                    t: "Paste the URL",
+                    d: `Copy the ${platform} video link and paste it above`,
+                  },
+                  {
+                    n: "2",
+                    t: "AI Transcribes",
+                    d: "Auto-detects language, converts every word to text",
+                  },
+                  {
+                    n: "3",
+                    t: "Copy or Download",
+                    d: "Get .txt output. Pro users also get .srt with timestamps",
+                  },
+                ].map((s) => (
+                  <div key={s.n} className="flex items-start gap-3">
+                    <div className="inline-flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full border border-iris/25 bg-iris/[0.12] text-xs font-bold text-irislight">
+                      {s.n}
+                    </div>
+                    <div>
+                      <div className="mb-1 text-sm font-semibold text-ink">{s.t}</div>
+                      <div className="text-[13px] leading-[1.6] text-muted">{s.d}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-7 rounded-xl border border-iris/30 bg-overlay p-5 text-center">
+                <div className="mb-1 text-[13px] font-semibold text-ink">
+                  Need more than 3/day?
+                </div>
+                <div className="mb-3.5 text-xs text-muted">
+                  Pro: 300/month · .srt export · No limits
+                </div>
+                <Link
+                  href="/#pricing"
+                  className="inline-flex min-h-10 w-full items-center justify-center rounded-lg border border-irislight/35 bg-iris px-4 text-[13px] font-semibold text-white transition-colors hover:bg-irisdeep"
+                >
+                  Get Pro — $7/mo
+                </Link>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        {/* Related */}
+        <section className="px-6 pb-[72px]">
+          <div className="mx-auto max-w-[900px]">
+            <SectionLabel>Also Try</SectionLabel>
+            <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {related.map((c) => (
+                <Link
+                  key={c.href}
+                  href={c.href}
+                  className="block rounded-xl border border-line bg-surface p-[18px] transition-colors hover:border-iris"
+                >
+                  <div className="mb-1 text-sm font-semibold text-body">{c.title}</div>
+                  <div className="text-[13px] text-muted">{c.desc}</div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      </main>
+      <Footer />
+    </>
+  );
+}

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 40" fill="none">
+  <!-- Icon mark: film strip with text lines -->
+  <rect x="0" y="4" width="32" height="32" rx="6" fill="#0D1117"/>
+  <!-- Frame border -->
+  <rect x="3" y="10" width="26" height="20" rx="2" fill="none" stroke="#6366F1" stroke-width="1.5"/>
+  <!-- Sprocket holes left -->
+  <rect x="4" y="12" width="2" height="2" rx="0.4" fill="#6366F1" opacity="0.7"/>
+  <rect x="4" y="16" width="2" height="2" rx="0.4" fill="#6366F1" opacity="0.7"/>
+  <rect x="4" y="20" width="2" height="2" rx="0.4" fill="#6366F1" opacity="0.7"/>
+  <!-- Sprocket holes right -->
+  <rect x="26" y="12" width="2" height="2" rx="0.4" fill="#6366F1" opacity="0.7"/>
+  <rect x="26" y="16" width="2" height="2" rx="0.4" fill="#6366F1" opacity="0.7"/>
+  <rect x="26" y="20" width="2" height="2" rx="0.4" fill="#6366F1" opacity="0.7"/>
+  <!-- Text lines inside frame -->
+  <rect x="9" y="13.5" width="14" height="1.5" rx="0.75" fill="#818CF8"/>
+  <rect x="9" y="17" width="11" height="1.5" rx="0.75" fill="#818CF8" opacity="0.75"/>
+  <rect x="9" y="20.5" width="13" height="1.5" rx="0.75" fill="#818CF8" opacity="0.85"/>
+
+  <!-- Wordmark: ReelTranscript -->
+  <!-- "Reel" in white, "Transcript" slightly muted -->
+  <text x="40" y="26" font-family="DM Sans, system-ui, sans-serif" font-weight="800" font-size="18" letter-spacing="-0.04em" fill="#F0F6FF">Reel</text>
+  <text x="90" y="26" font-family="DM Sans, system-ui, sans-serif" font-weight="800" font-size="18" letter-spacing="-0.04em" fill="#818CF8">Transcript</text>
+</svg>

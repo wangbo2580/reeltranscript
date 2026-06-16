@@ -1,0 +1,97 @@
+"use client";
+
+import Script from "next/script";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+
+const KEY = "rt_cookie_consent"; // "accepted" | "rejected"
+const GA_ID = process.env.NEXT_PUBLIC_GA_ID;
+const CLARITY_ID = process.env.NEXT_PUBLIC_CLARITY_ID;
+
+// Manages the cookie banner and gates GA4 + Clarity behind explicit consent.
+// Plausible / Ahrefs are cookieless and handled separately in AnalyticsScripts.
+export function CookieConsent() {
+  const [consent, setConsent] = useState<string | null>(null);
+  const [show, setShow] = useState(false);
+
+  useEffect(() => {
+    const stored = localStorage.getItem(KEY);
+    setConsent(stored);
+    setShow(stored === null);
+    const open = () => setShow(true);
+    window.addEventListener("open-cookie-prefs", open);
+    return () => window.removeEventListener("open-cookie-prefs", open);
+  }, []);
+
+  function choose(value: "accepted" | "rejected") {
+    localStorage.setItem(KEY, value);
+    setConsent(value);
+    setShow(false);
+  }
+
+  const hasCookieTools = Boolean(GA_ID || CLARITY_ID);
+
+  return (
+    <>
+      {/* Consent-gated, cookie-based analytics */}
+      {consent === "accepted" && GA_ID && (
+        <>
+          <Script
+            src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`}
+            strategy="afterInteractive"
+          />
+          <Script id="ga4-init" strategy="afterInteractive">
+            {`
+              window.dataLayer = window.dataLayer || [];
+              function gtag(){window.dataLayer.push(arguments);}
+              gtag('js', new Date());
+              gtag('config', '${GA_ID}', { anonymize_ip: true });
+            `}
+          </Script>
+        </>
+      )}
+      {consent === "accepted" && CLARITY_ID && (
+        <Script id="clarity-init" strategy="afterInteractive">
+          {`
+            (function(c,l,a,r,i,t,y){
+              c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+              t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+              y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+            })(window, document, "clarity", "script", "${CLARITY_ID}");
+          `}
+        </Script>
+      )}
+
+      {/* Banner — only when cookie-based tools are configured and choice is pending */}
+      {show && hasCookieTools && (
+        <div className="fixed inset-x-0 bottom-0 z-[100] border-t border-line bg-surface/95 px-5 py-4 backdrop-blur">
+          <div className="mx-auto flex max-w-[1100px] flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-[13px] leading-[1.6] text-muted">
+              We use cookieless analytics by default. With your consent we also use analytics
+              cookies (GA4, Clarity) to improve the site.{" "}
+              <Link href="/cookie-policy" className="text-irislight underline">
+                Cookie Policy
+              </Link>
+            </p>
+            <div className="flex flex-shrink-0 gap-2">
+              <button
+                type="button"
+                onClick={() => choose("rejected")}
+                className="rounded-lg border border-line px-4 py-2 text-[13px] font-medium text-muted transition-colors hover:border-iris hover:text-body"
+              >
+                Essential only
+              </button>
+              <button
+                type="button"
+                onClick={() => choose("accepted")}
+                className="rounded-lg border border-irislight/35 bg-iris px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-irisdeep"
+              >
+                Accept all
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
