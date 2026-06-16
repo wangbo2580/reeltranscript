@@ -1,0 +1,28 @@
+// Small helpers for JSON responses with consistent error shape.
+// The frontend (TranscribeTool.tsx) reads { error } on non-2xx and the
+// success shape { transcript, language?, timestamps? }.
+
+export function json(data: unknown, status = 200, headers?: HeadersInit): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", ...headers },
+  });
+}
+
+export function errorJson(message: string, status: number): Response {
+  return json({ error: message }, status);
+}
+
+/** Cloudflare passes the real client IP in this header. */
+export function clientIp(req: Request): string {
+  return (
+    req.headers.get("cf-connecting-ip") ||
+    req.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
+    "0.0.0.0"
+  );
+}
+
+export async function sha256Hex(input: string): Promise<string> {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}

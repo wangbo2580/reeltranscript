@@ -1,0 +1,11 @@
+# Local dev secrets for `wrangler dev` / `npm run preview`.
+# Copy to `.dev.vars` (gitignored) and fill real values. Production uses
+# `wrangler secret put` instead — never commit real secrets.
+
+ALIYUN_ASR_API_KEY=""
+PAYPAL_CLIENT_ID=""
+PAYPAL_CLIENT_SECRET=""
+PAYPAL_WEBHOOK_ID=""
+
+# Optional — only needed for Instagram/Facebook media resolution.
+RAPIDAPI_KEY=""

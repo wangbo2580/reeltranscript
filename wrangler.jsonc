@@ -35,23 +35,40 @@
 	"observability": {
 		"enabled": true
 	},
-	"upload_source_maps": true
+	"upload_source_maps": true,
+
 	/**
-	 * Smart Placement
-	 * https://developers.cloudflare.com/workers/configuration/smart-placement/#smart-placement
+	 * D1 — usage counters (anonymous IP rate limiting) + PayPal orders.
+	 * ⚠️ database_id is a placeholder: run `npx wrangler d1 create reeltranscript-db`
+	 * and paste the returned id here (see ship-backend/deploy_checklist.md).
 	 */
-	// "placement": {  "mode": "smart" }
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "reeltranscript-db",
+			"database_id": "PLACEHOLDER_RUN_wrangler_d1_create"
+		}
+	],
+
 	/**
-	 * Bindings
-	 * Bindings allow your Worker to interact with resources on the Cloudflare Developer Platform, including
-	 * databases, object storage, AI inference, real-time communication and more.
-	 * https://developers.cloudflare.com/workers/runtime-apis/bindings/
+	 * Non-secret runtime config. Secrets (ALIYUN_ASR_API_KEY, PAYPAL_*, RAPIDAPI_KEY)
+	 * are set via `wrangler secret put` — never put them here.
 	 */
-	/**
-	 * Environment Variables
-	 * https://developers.cloudflare.com/workers/wrangler/configuration/#environment-variables
-	 * Note: Use secrets to store sensitive data.
-	 * https://developers.cloudflare.com/workers/configuration/secrets/
-	 */
-	// "vars": {  "MY_VARIABLE": "production_value" }
+	"vars": {
+		"APP_ORIGIN": "https://reeltranscript.com",
+		"FREE_DAILY_LIMIT": "3",
+		"FREE_MAX_DURATION_SEC": "300",
+		"HARD_MAX_DURATION_SEC": "3600",
+		"ABUSE_HOURLY_LIMIT": "20",
+		// Aliyun DashScope Fun-ASR (Singapore / international endpoint). Verify against
+		// current DashScope docs before launch (region + model id may change).
+		"FUNASR_BASE_URL": "https://dashscope-intl.aliyuncs.com",
+		"FUNASR_MODEL": "fun-asr-mtl-2025-08-25",
+		// PayPal: "sandbox" while testing, "live" after switching to production app.
+		"PAYPAL_ENV": "sandbox",
+		// Billing plan ids — create plans in the PayPal dashboard, then paste P-xxx here.
+		"PAYPAL_PLAN_MONTHLY": "PLACEHOLDER_P_MONTHLY",
+		"PAYPAL_PLAN_ANNUAL": "PLACEHOLDER_P_ANNUAL",
+		"PRICE_LIFETIME": "149.00"
+	}
 }

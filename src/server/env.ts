@@ -1,0 +1,40 @@
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+
+/**
+ * Typed view of the Cloudflare bindings + vars + secrets this app uses.
+ * Vars come from wrangler.jsonc; secrets are set via `wrangler secret put`
+ * (and mirrored into `.dev.vars` for local dev). Keep in sync with wrangler.jsonc.
+ */
+export interface AppEnv {
+  DB: D1Database;
+
+  // vars (wrangler.jsonc)
+  APP_ORIGIN: string;
+  FREE_DAILY_LIMIT: string;
+  FREE_MAX_DURATION_SEC: string;
+  HARD_MAX_DURATION_SEC: string;
+  ABUSE_HOURLY_LIMIT: string;
+  FUNASR_BASE_URL: string;
+  FUNASR_MODEL: string;
+  PAYPAL_ENV: string; // 'sandbox' | 'live'
+  PAYPAL_PLAN_MONTHLY: string; // P-xxxx billing plan id (created in dashboard)
+  PAYPAL_PLAN_ANNUAL: string; // P-xxxx billing plan id
+  PRICE_LIFETIME: string; // e.g. "149.00"
+
+  // secrets (wrangler secret put)
+  ALIYUN_ASR_API_KEY: string;
+  PAYPAL_CLIENT_ID: string;
+  PAYPAL_CLIENT_SECRET: string;
+  PAYPAL_WEBHOOK_ID: string;
+  RAPIDAPI_KEY?: string; // optional: Instagram/Facebook media resolution
+}
+
+export function getEnv(): AppEnv {
+  // OpenNext exposes the Worker env here. Typed loosely by the adapter, so cast.
+  return getCloudflareContext().env as unknown as AppEnv;
+}
+
+export function intVar(value: string | undefined, fallback: number): number {
+  const n = Number.parseInt(value ?? "", 10);
+  return Number.isFinite(n) ? n : fallback;
+}
