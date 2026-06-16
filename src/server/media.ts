@@ -97,16 +97,42 @@ async function resolveViaRapidApi(
   if (!res.ok) {
     throw new MediaResolveError("Couldn't fetch this video. It may be private.", 400);
   }
+
+  // Social Download All In One response shape (verified 2026-06-16):
+  // { error, source, duration(ms), medias: [{ url, type, quality, extension }] }
   const data = (await res.json().catch(() => null)) as {
-    medias?: Array<{ url?: string; type?: string; extension?: string }>;
+    error?: boolean;
+    duration?: number; // milliseconds
+    medias?: Array<{ url?: string; type?: string; quality?: string; extension?: string }>;
   } | null;
-  const media =
-    data?.medias?.find((m) => m.type === "video" || m.extension === "mp4") ??
-    data?.medias?.[0];
-  if (!media?.url) {
-    throw new MediaResolveError("No downloadable video found for this link.", 400);
+
+  if (!data || data.error || !Array.isArray(data.medias) || data.medias.length === 0) {
+    throw new MediaResolveError(
+      "Couldn't fetch this video. It may be private, deleted, or unsupported.",
+      400,
+    );
   }
-  return { mediaUrl: media.url, platform };
+
+  // Prefer a no-watermark video; fall back to any video, then audio, then anything.
+  const videos = data.medias.filter((m) => m.type === "video" && m.url);
+  const pick =
+    videos.find((m) => m.quality === "hd_no_watermark") ??
+    videos.find((m) => m.quality === "no_watermark") ??
+    videos.find((m) => (m.quality ?? "").includes("no_watermark")) ??
+    videos[0] ??
+    data.medias.find((m) => m.type === "audio" && m.url) ??
+    data.medias.find((m) => m.url);
+
+  if (!pick?.url) {
+    throw new MediaResolveError("No downloadable media found for this link.", 400);
+  }
+
+  const durationSec =
+    typeof data.duration === "number" && data.duration > 0
+      ? Math.round(data.duration / 1000)
+      : undefined;
+
+  return { mediaUrl: pick.url, platform, durationSec };
 }
 
 export async function resolveMediaUrl(env: AppEnv, url: string): Promise<ResolvedMedia> {
