@@ -87,12 +87,18 @@ export async function POST(req: Request): Promise<Response> {
     }
 
     case "PAYMENT.SALE.COMPLETED": {
-      // Subscription renewal — extend the active period for the linked user.
+      // Subscription renewal — extend by the user's actual plan period
+      // (annual must add a year, not a month).
       const subscriptionId = r.billing_agreement_id as string | undefined;
       if (subscriptionId) {
         await env.DB.prepare(
-          `UPDATE users SET plan = 'pro', plan_expires_at = datetime('now','+1 month')
-             WHERE id = (SELECT user_id FROM orders WHERE paypal_subscription_id = ?1)`,
+          `UPDATE users
+              SET plan = 'pro',
+                  plan_expires_at = datetime(
+                    'now',
+                    CASE WHEN plan_kind = 'annual' THEN '+1 year' ELSE '+1 month' END
+                  )
+            WHERE id = (SELECT user_id FROM orders WHERE paypal_subscription_id = ?1)`,
         )
           .bind(subscriptionId)
           .run();

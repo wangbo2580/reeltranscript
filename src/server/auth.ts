@@ -66,6 +66,8 @@ export async function upsertUser(
 }
 
 export async function buildSessionCookie(env: AppEnv, user: UserRow): Promise<string> {
+  // Fail loud — an empty secret would make sessions forgeable.
+  if (!env.SESSION_SECRET) throw new Error("SESSION_SECRET is not configured");
   const token = await signSession(
     {
       uid: user.id,
