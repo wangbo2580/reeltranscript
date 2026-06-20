@@ -4,12 +4,12 @@ import { SeoLanding } from "@/components/sections/SeoLanding";
 export const metadata: Metadata = {
   title: "TikTok to Text Converter — Free Transcript",
   description:
-    "Turn any TikTok video into text. Paste the URL, get the full transcript in seconds. 3 free per day, no signup. TikTok transcript tool — free to start.",
+    "Turn a public TikTok video into editable text. Paste the URL and let AI transcribe the audio. 3 free per day, no signup.",
   alternates: { canonical: "/tiktok-to-text" },
   openGraph: {
     title: "TikTok to Text Converter — Free Transcript | ReelTranscript",
     description:
-      "Turn any TikTok video into text. Paste the URL, get the full transcript in seconds. 3 free daily, no signup.",
+      "Turn a public TikTok video into editable text. 3 free daily, no signup.",
     url: "/tiktok-to-text",
   },
 };
@@ -19,7 +19,7 @@ export default function TikTokToTextPage() {
     <SeoLanding
       h1="Convert Any TikTok Video"
       h1Accent="to Text"
-      subhead="Paste a TikTok URL. Get the full transcript in 10 seconds. Free — 3 per day, no account required."
+      subhead="Paste a public TikTok URL and turn its spoken audio into editable text. Free — 3 per day, no account required."
       placeholder="https://www.tiktok.com/@creator/video/..."
       platform="TikTok"
       currentSlug="/tiktok-to-text"
@@ -36,7 +36,7 @@ export default function TikTokToTextPage() {
       </p>
       <p>
         <strong>Start free.</strong> 3 transcripts per day, no account needed. Pro unlocks 300
-        per month with no length limit and .srt export.
+        per month for videos up to 60 minutes, with .srt export.
       </p>
 
       <h2>Common uses</h2>

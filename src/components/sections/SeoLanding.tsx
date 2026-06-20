@@ -109,7 +109,7 @@ export function SeoLanding({
                   Need more than 3/day?
                 </div>
                 <div className="mb-3.5 text-xs text-muted">
-                  Pro: 300/month · .srt export · No limits
+                  Pro: 300/month · .srt export · Up to 60 minutes
                 </div>
                 <Link
                   href="/#pricing"

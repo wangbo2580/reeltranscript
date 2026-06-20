@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { trackEvent } from "@/lib/analytics";
 import { RESULT_DISCLAIMER } from "@/lib/site";
 import { loadHistory, addHistory, clearHistory, type HistoryItem } from "@/lib/history";
+import { useAuth } from "@/lib/useAuth";
 
 type TranscriptResult = {
   transcript: string;
@@ -36,10 +37,14 @@ export function TranscribeTool({
   const [result, setResult] = useState<TranscriptResult | null>(null);
   const [copied, setCopied] = useState(false);
   const [history, setHistory] = useState<HistoryItem[]>([]);
+  const auth = useAuth();
+  const [downloadingSrt, setDownloadingSrt] = useState(false);
 
   const showHistory = !compact;
 
   useEffect(() => {
+    // History is intentionally browser-only and loaded after hydration.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (showHistory) setHistory(loadHistory());
   }, [showHistory]);
 
@@ -130,6 +135,35 @@ export function TranscribeTool({
     trackEvent("download_click", { format: "txt" });
   }
 
+  async function handleDownloadSrt() {
+    if (!result?.timestamps?.length) return;
+    setDownloadingSrt(true);
+    try {
+      const response = await fetch("/api/export/srt", {
+        method: "POST",
+        credentials: "include",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ timestamps: result.timestamps, filename: "transcript" }),
+      });
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(body?.error || "SRT export failed.");
+      }
+      const blob = await response.blob();
+      const href = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = href;
+      a.download = "transcript.srt";
+      a.click();
+      URL.revokeObjectURL(href);
+      trackEvent("download_click", { format: "srt" });
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "SRT export failed.");
+    } finally {
+      setDownloadingSrt(false);
+    }
+  }
+
   return (
     <div className="relative z-10 w-full">
       <form
@@ -183,6 +217,16 @@ export function TranscribeTool({
               >
                 Download .txt
               </button>
+              {auth.plan === "pro" && result.timestamps?.length ? (
+                <button
+                  type="button"
+                  disabled={downloadingSrt}
+                  onClick={handleDownloadSrt}
+                  className="rounded-lg border border-iris/50 px-3 py-1.5 text-xs font-medium text-irislight transition-colors hover:bg-iris/[0.08] disabled:opacity-60"
+                >
+                  {downloadingSrt ? "Preparing…" : "Download .srt"}
+                </button>
+              ) : null}
             </div>
           </div>
           <p className="max-h-72 overflow-y-auto whitespace-pre-wrap break-words text-sm leading-[1.7] text-body">

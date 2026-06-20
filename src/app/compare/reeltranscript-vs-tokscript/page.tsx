@@ -28,7 +28,6 @@ If you're weighing a **tokscript alternative**, here's a factual side-by-side so
 | Free tier | 3 per day, no signup | Yes |
 | Monthly plan | $7/month | Annual only |
 | Annual plan | $49/year | $39/year |
-| One-time / lifetime | $149 lifetime | — |
 | .srt subtitle export | Yes (Pro) | — |
 
 *Details about other tools are based on their public pages at the time of writing and may change — check the latest before you decide.*

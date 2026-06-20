@@ -1,19 +1,18 @@
 // Legal page content (from ship-compliance markdown).
 // Developer-facing "Implementation Notes" sections removed.
 // Backtick code spans removed to keep template literals valid.
-// NOTE: [Your Company LLC] / [State, USA] / [Effective Date] / [Address] are
-// placeholders the operator must fill before launch (ship-compliance requirement).
+// ReelTranscript is operated by an individual based in China.
 
 export const PRIVACY_MD = `# Privacy Policy
 
-**Effective Date:** [Effective Date]
-**Last Updated:** 2026-06-16
+**Effective Date:** June 20, 2026
+**Last Updated:** June 20, 2026
 
-This Privacy Policy describes how **[Your Company LLC]** ("we," "us," or "our"), operating ReelTranscript at **reeltranscript.com**, collects, uses, and protects your information when you use our service.
+This Privacy Policy describes how the individual operator of **ReelTranscript**, based in China ("we," "us," or "our"), collects, uses, and protects your information when you use **reeltranscript.com**.
 
 ## 1. Who We Are
 
-ReelTranscript is an AI-powered video transcription tool that converts TikTok, Instagram, and Facebook videos into text. We are operated by **[Your Company LLC]**, incorporated in **[State, USA]**.
+ReelTranscript is an AI-powered video transcription tool operated by an individual based in China. Where applicable law requires additional operator or registration information to be displayed, we will provide it on the website.
 
 Contact for privacy matters: **privacy@reeltranscript.com**
 
@@ -29,13 +28,15 @@ Contact for privacy matters: **privacy@reeltranscript.com**
 
 **Video URLs** — When you paste a video URL to request transcription, that URL is processed by our server to extract audio. We do not store the URL after the request is complete.
 
-**Email Address (Pro Users Only)** — If you purchase a Pro subscription, PayPal collects and shares your email address with us for order confirmation and subscription management. We store your email in our database linked to your subscription record.
+**Google Account Details (Signed-in Users)** — If you sign in, Google shares your stable account identifier, email address, and display name with us. We use them to create your account and link paid access to it.
+
+**PayPal Purchase Details (Paid Users)** — PayPal sends us purchase and subscription identifiers needed to activate and manage your plan. Payment card details remain with PayPal.
 
 ### 2.3 What We Do NOT Collect
 
 - We do not store audio files extracted from videos.
 - We do not store transcription results on our servers.
-- We do not require account registration for free use.
+- We do not require account registration for free use. Google sign-in is required for paid plans.
 - We do not collect your name, phone number, or payment card details (payments are processed entirely by PayPal).
 
 ## 3. Why We Collect It (Legal Basis)
@@ -45,7 +46,7 @@ Contact for privacy matters: **privacy@reeltranscript.com**
 | IP address + usage count | Enforce free-tier daily limits; prevent abuse | Legitimate Interests |
 | Video URL | Process your transcription request | Contract |
 | Audio data (temporary) | Generate transcript via AI ASR | Contract |
-| Pro order email + subscription data | Manage your subscription, send receipts, provide support | Contract / Legal Obligation |
+| Google account details + PayPal subscription data | Manage login, paid access, receipts, and support | Contract / Legal Obligation |
 | Analytics data | Improve service, understand usage patterns | Consent / Legitimate Interests |
 
 ## 4. Third-Party Services
@@ -68,7 +69,7 @@ We do not sell your personal data to any third party.
 | Data | Storage | Retention |
 |:--|:--|:--|
 | IP-based usage counter | Cloudflare D1 | 90 days, then automatically deleted |
-| Pro subscription records | Cloudflare D1 | Duration of subscription + 3 years (tax/legal compliance) |
+| User account + Pro subscription records | Cloudflare D1 | Account lifetime; billing records retained for subscription duration + 3 years |
 | Audio data | Not stored | Processed in memory; immediately discarded |
 | Video URLs | Not stored | Not retained after request completes |
 | Transcription results | Not stored | Returned to you; never saved on our servers |
@@ -103,7 +104,7 @@ Our service is intended for users aged **13 and older**. We do not knowingly col
 
 ## 9. International Data Transfers
 
-Your data may be processed in countries outside your own, including the United States and Singapore (Alibaba Cloud FunASR). We ensure appropriate safeguards are in place for international transfers, including standard contractual clauses where required.
+Your data may be processed outside your country or region, including through service providers operating in the United States and Singapore. We limit these transfers to what is needed to provide the service and apply the safeguards required by applicable law.
 
 ## 10. Security
 
@@ -119,14 +120,14 @@ For privacy-related questions, data access requests, or deletion requests:
 
 **Email:** privacy@reeltranscript.com
 
-**Mailing Address:** [Your Company LLC], [Address], [City, State, ZIP], USA`;
+The operator does not publish a residential address. Where applicable law requires formal service or registration details, they will be provided through the legally required disclosure channel.`;
 
 export const TERMS_MD = `# Terms of Service
 
-**Effective Date:** [Effective Date]
-**Last Updated:** 2026-06-16
+**Effective Date:** June 20, 2026
+**Last Updated:** June 20, 2026
 
-Please read these Terms of Service ("Terms") carefully before using ReelTranscript ("Service"), operated by **[Your Company LLC]** ("we," "us," or "our") at **reeltranscript.com**.
+Please read these Terms of Service ("Terms") carefully before using ReelTranscript ("Service"), operated by an individual based in China ("we," "us," or "our") at **reeltranscript.com**.
 
 By using the Service, you agree to these Terms. If you do not agree, do not use the Service.
 
@@ -171,7 +172,7 @@ We are not responsible for the content of videos you submit or transcripts you g
 
 ### 5.1 Our Service
 
-The ReelTranscript software, website design, and brand are owned by [Your Company LLC] and protected by applicable intellectual property laws. You may not copy, reverse-engineer, or create derivative works of the Service itself.
+The ReelTranscript software, website design, and brand are owned by the operator and protected by applicable intellectual property laws. You may not copy, reverse-engineer, or create derivative works of the Service itself.
 
 ### 5.2 Transcription Outputs
 
@@ -189,7 +190,7 @@ The free tier provides **3 transcriptions per day** per IP address, with a maxim
 
 ### 7.1 Plans
 
-We offer monthly, annual, and lifetime subscription plans as described on our Pricing page. Plan features and limits are as specified on the Pricing page at the time of purchase.
+We offer monthly and annual subscription plans as described on our Pricing page. Plan features and limits are as specified on the Pricing page at the time of purchase.
 
 ### 7.2 Automatic Renewal
 
@@ -197,17 +198,13 @@ We offer monthly, annual, and lifetime subscription plans as described on our Pr
 
 You can cancel at any time from your account settings or by contacting **support@reeltranscript.com**. Cancellation takes effect at the end of your current billing period; you retain access until then.
 
-### 7.3 Lifetime Plan
-
-The Lifetime plan provides access to Pro features at the usage limits specified at purchase, with no recurring charges. Lifetime plan benefits are subject to the service remaining operational. [Your Company LLC] reserves the right to modify Lifetime plan features with reasonable notice.
-
-### 7.4 Price Changes
+### 7.3 Price Changes
 
 We may change subscription prices with at least 30 days' notice. Continued use after the effective date constitutes acceptance of the new price.
 
 ## 8. Refunds
 
-Please see our separate **Refund Policy** at reeltranscript.com/refund for full details. In summary: first-time monthly or annual subscribers may request a full refund within **7 days** of purchase if the service has not been substantially used; Lifetime plan purchases may be refunded within **30 days**; subscription renewals are generally not refundable.
+Please see our separate **Refund Policy** at reeltranscript.com/refund for full details. In summary: first-time monthly or annual subscribers may request a full refund within **7 days** of purchase if the service has not been substantially used; subscription renewals are generally not refundable.
 
 ## 9. Disclaimers
 
@@ -217,13 +214,13 @@ We do not warrant that transcriptions will be accurate, complete, or error-free;
 
 ## 10. Limitation of Liability
 
-TO THE MAXIMUM EXTENT PERMITTED BY LAW, [YOUR COMPANY LLC] SHALL NOT BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES ARISING FROM YOUR USE OF THE SERVICE, INCLUDING BUT NOT LIMITED TO LOSS OF DATA, LOSS OF REVENUE, OR LOSS OF BUSINESS OPPORTUNITY.
+TO THE MAXIMUM EXTENT PERMITTED BY LAW, THE OPERATOR SHALL NOT BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES ARISING FROM YOUR USE OF THE SERVICE, INCLUDING BUT NOT LIMITED TO LOSS OF DATA, LOSS OF REVENUE, OR LOSS OF BUSINESS OPPORTUNITY.
 
 OUR TOTAL LIABILITY TO YOU FOR ANY CLAIM SHALL NOT EXCEED THE AMOUNT YOU PAID TO US IN THE 12 MONTHS PRECEDING THE CLAIM, OR $50, WHICHEVER IS GREATER.
 
 ## 11. Indemnification
 
-You agree to indemnify and hold harmless [Your Company LLC] and its officers, directors, employees, and agents from any claims, damages, or expenses (including reasonable attorneys' fees) arising from your use of the Service, your violation of these Terms, your infringement of any third-party rights, or content you submit to the Service.
+You agree to indemnify and hold harmless the operator and service providers from claims, damages, or expenses arising from your unlawful use of the Service, your violation of these Terms, your infringement of third-party rights, or content you submit to the Service, to the extent permitted by applicable law.
 
 ## 12. Termination
 
@@ -231,7 +228,7 @@ We reserve the right to suspend or terminate your access to the Service at any t
 
 ## 13. Governing Law
 
-These Terms are governed by the laws of the State of **[State]**, United States, without regard to conflict of law principles. Any disputes shall be resolved in the courts of **[State]**, USA.
+These Terms are governed by the laws of the People's Republic of China, without regard to conflict-of-law principles. Unless mandatory consumer-protection law requires otherwise, disputes shall be submitted to a court with jurisdiction at the operator's place of residence.
 
 ## 14. Changes to These Terms
 
@@ -243,8 +240,8 @@ Questions about these Terms? **Email:** contact@reeltranscript.com`;
 
 export const REFUND_MD = `# Refund Policy
 
-**Effective Date:** [Effective Date]
-**Last Updated:** 2026-06-16
+**Effective Date:** June 20, 2026
+**Last Updated:** June 20, 2026
 
 This policy applies to all purchases made through **reeltranscript.com**, processed by **PayPal**.
 
@@ -265,28 +262,21 @@ The following are not eligible for refunds:
 - Requests submitted more than 7 days after purchase.
 - Requests made as part of a dispute or chargeback process already in progress.
 
-## 2. Lifetime Plan
+## 2. Subscription Cancellation
 
-Lifetime plan purchasers may request a full refund within **30 days** of purchase, provided fewer than **50 transcriptions** have been used. After 30 days or after 50 transcriptions have been used, Lifetime purchases are non-refundable.
-
-## 3. Subscription Cancellation
-
-You may cancel your subscription at any time:
-
-1. Log in and go to Account Settings, Billing, then Cancel Subscription, OR
-2. Email **support@reeltranscript.com** with your account email and "Cancel Subscription" in the subject line.
+You may cancel your subscription at any time through PayPal's automatic-payment settings, or by emailing **support@reeltranscript.com** with your account email and "Cancel Subscription" in the subject line.
 
 Upon cancellation, your subscription will remain active until the end of your current billing period, you will not be charged again after cancellation, and you will not receive a prorated refund for the unused portion of your current billing period.
 
-## 4. Chargebacks
+## 3. Chargebacks
 
 If you have an issue with a charge, please contact us at **support@reeltranscript.com** before initiating a chargeback. We are happy to resolve issues directly and will respond within 2 business days. Initiating a chargeback without first contacting us may result in your account being suspended and eligibility for future service being revoked.
 
-## 5. Taxes
+## 4. Taxes
 
 Prices shown on our Pricing page may exclude applicable sales tax or VAT. Any applicable taxes will be displayed at checkout before you confirm your purchase.
 
-## 6. Contact
+## 5. Contact
 
 For refund requests or billing questions:
 
@@ -297,8 +287,8 @@ Please include your PayPal order ID, account email, and reason for the refund re
 
 export const COOKIE_MD = `# Cookie Policy
 
-**Effective Date:** [Effective Date]
-**Last Updated:** 2026-06-16
+**Effective Date:** June 20, 2026
+**Last Updated:** June 20, 2026
 
 This Cookie Policy explains how **reeltranscript.com** uses cookies and similar tracking technologies.
 
@@ -373,7 +363,7 @@ We may update this Cookie Policy to reflect changes in the cookies we use or app
 
 export const DISCLAIMER_MD = `# AI Transcription Disclaimer
 
-**Last Updated:** 2026-06-16
+**Last Updated:** June 20, 2026
 
 ## AI-Generated Content
 
@@ -400,8 +390,8 @@ TikTok is a trademark of ByteDance Ltd. Instagram and Facebook are trademarks of
 
 export const DMCA_MD = `# Copyright & DMCA Policy
 
-**Effective Date:** [Effective Date]
-**Last Updated:** 2026-06-16
+**Effective Date:** June 20, 2026
+**Last Updated:** June 20, 2026
 
 ## About This Policy
 
@@ -422,7 +412,7 @@ As a result, standard DMCA "takedown" requests for content removal may not apply
 
 If you believe that ReelTranscript is being used to infringe your copyright, or if you believe our service itself infringes your rights, please contact our designated copyright agent:
 
-**Copyright Agent** — [Your Company LLC], Email: **copyright@reeltranscript.com**
+**Copyright Contact** — ReelTranscript operator, Email: **copyright@reeltranscript.com**
 
 ### Your Notice Must Include
 
@@ -447,7 +437,7 @@ If you believe material was wrongly removed or access was wrongly disabled, you 
 2. Identification of the material that was removed and its location before removal.
 3. A statement under penalty of perjury that you have a good faith belief the material was removed or disabled as a result of mistake or misidentification.
 4. Your name, address, and telephone number.
-5. A statement consenting to the jurisdiction of the Federal District Court for your judicial district, or if outside the United States, to any judicial district in which we may be found.
+5. An explanation of why you believe the material was removed or restricted by mistake, together with any supporting information.
 
 ## 5. Repeat Infringers
 

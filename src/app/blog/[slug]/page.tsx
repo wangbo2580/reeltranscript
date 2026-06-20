@@ -60,7 +60,7 @@ export default async function BlogPostPage({ params }: Params) {
         <div className="mt-12 rounded-xl border border-iris/30 bg-overlay p-6 text-center">
           <div className="mb-1 text-base font-bold text-ink">Try it on a real video</div>
           <p className="mb-4 text-sm text-muted">
-            Paste a link, get the transcript in seconds. 3 free per day, no signup.
+            Paste a public link and turn the spoken audio into text. 3 free per day, no signup.
           </p>
           <Link
             href="/"

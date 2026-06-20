@@ -13,7 +13,7 @@ export function FinalCta() {
               <span className="text-irislight">Now get the words.</span>
             </h2>
             <p className="mb-8 text-base leading-[1.65] text-muted">
-              10 seconds to transcript. No account. No friction.
+              Paste the link, let it process, and work with the text. No account required.
             </p>
             <Button href="#top" className="px-8 py-3.5 text-base">
               Transcribe Your First Video — Free

@@ -7,7 +7,7 @@ There are three realistic ways to turn a TikTok into text in 2026. Here is what 
 
 ## 1. A free transcript tool (fastest)
 
-Paste the video link into a tool like [ReelTranscript](/tiktok-to-text), and it pulls the audio and writes out every word in about ten seconds. You get clean text you can copy, plus a downloadable file.
+Paste the video link into a tool like [ReelTranscript](/tiktok-to-text), let it process the audio, and you get text you can copy plus a downloadable file.
 
 **Best for:** speed, accuracy on clear speech, and getting a file you can actually use. The free tier covers a few videos a day with no account.
 
@@ -37,13 +37,13 @@ If you just need the words once, the auto-caption route is free and built in. If
 `,
 
   "instagram-reel-to-text": `
-Turning an Instagram Reel into text takes about ten seconds once you know the steps. Here is the whole process.
+Turning a public Instagram Reel into text only takes a few steps. Here is the whole process.
 
 ## The quick version
 
 1. Open the Reel and tap **Share → Copy link**.
 2. Paste the link into the [Instagram transcript tool](/instagram).
-3. Press Transcribe, wait a few seconds, and copy the text — or download it.
+3. Press Transcribe, wait for processing, and copy the text — or download it.
 
 That's it. No app to install, no account to create. Language is detected automatically, so a Reel in Portuguese comes back in Portuguese.
 
@@ -62,9 +62,9 @@ The transcript is a starting point, not the finish line:
 
 ## A note on accuracy
 
-Expect about 95% accuracy on clear, single-speaker audio. Music beds, fast speech, and strong accents pull that number down. Always read the transcript before you publish — and remember you're responsible for having the right to use any video you transcribe.
+Accuracy varies with audio quality, language, accents, background music, and overlapping speakers. Always read the transcript before you publish — and remember you're responsible for having the right to use any video you transcribe.
 
-Ready to try it? Head to the [Instagram video transcriber](/transcribe-instagram-video) and paste a link.
+Ready to try it? Head to the [Instagram transcript tool](/instagram) and paste a public Reel link.
 `,
 
   "tiktok-script-extractor": `
@@ -100,13 +100,13 @@ Start pulling scripts with the [free TikTok transcript tool](/tiktok-to-text).
 `,
 
   "transcribe-tiktok-video": `
-The fastest way to transcribe a TikTok video is to let a tool do it — paste, wait, done. Here's the workflow and how to get a clean result.
+One convenient way to transcribe a TikTok video is to let a tool process the public link. Here's the workflow and how to get a cleaner result.
 
-## The 10-second method
+## The link-based method
 
 1. Tap **Share → Copy link** on the TikTok.
 2. Paste it into the [TikTok to text tool](/tiktok-to-text).
-3. Press Transcribe. In about ten seconds you get the full text.
+3. Press Transcribe and wait for the audio to process.
 4. Copy it, or download as **.txt**. Pro users can export **.srt** with timestamps.
 
 No screen recording, no re-uploading the file, no signup for the free tier.
@@ -115,7 +115,7 @@ No screen recording, no re-uploading the file, no signup for the free tier.
 
 A few things make the result noticeably better:
 
-- **Clear audio wins.** Videos where one person speaks to camera transcribe almost perfectly. Heavy music beds are the main accuracy killer.
+- **Clear audio wins.** Videos where one person speaks to camera usually transcribe more reliably. Heavy music and overlapping speakers reduce accuracy.
 - **Public videos only.** Private or removed videos can't be reached.
 - **Check names and jargon.** Proper nouns and slang are where AI transcription slips — skim those.
 
@@ -128,7 +128,7 @@ A few things make the result noticeably better:
 
 ## Free vs Pro
 
-Free covers 3 transcripts a day with a 5-minute length cap — enough to try it on real videos. Pro raises that to 300 a month, removes the length limit, and unlocks .srt export. See [pricing](/#pricing).
+Free covers 3 transcripts a day with a 5-minute length cap — enough to try it on real videos. Pro raises that to 300 a month, supports videos up to 60 minutes, and unlocks .srt export. See [pricing](/#pricing).
 
 > Transcripts are AI-generated and may contain errors. Review before publishing, and only transcribe videos you have the right to use.
 `,

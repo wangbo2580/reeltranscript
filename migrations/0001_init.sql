@@ -9,8 +9,8 @@ CREATE TABLE IF NOT EXISTS users (
   email           TEXT,
   name            TEXT,
   plan            TEXT NOT NULL DEFAULT 'free',    -- 'free' | 'pro'
-  plan_kind       TEXT,                            -- 'monthly' | 'annual' | 'lifetime'
-  plan_expires_at TEXT,                            -- NULL = free or lifetime; else period end (ISO)
+  plan_kind       TEXT,                            -- 'monthly' | 'annual'
+  plan_expires_at TEXT,                            -- NULL = free; else period end (ISO)
   created_at      TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP)
 );
 
@@ -40,7 +40,7 @@ CREATE TABLE IF NOT EXISTS user_usage (
 CREATE TABLE IF NOT EXISTS orders (
   id                     TEXT PRIMARY KEY,
   user_id                TEXT,
-  plan                   TEXT NOT NULL,                 -- 'monthly' | 'annual' | 'lifetime'
+  plan                   TEXT NOT NULL,                 -- 'monthly' | 'annual'
   status                 TEXT NOT NULL DEFAULT 'active',-- 'active' | 'cancelled' | 'expired'
   paypal_subscription_id TEXT UNIQUE,
   paypal_order_id        TEXT UNIQUE,

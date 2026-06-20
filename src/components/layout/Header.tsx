@@ -52,14 +52,15 @@ export function Header() {
             </div>
           ) : (
             <>
-              <a
+              <Link
                 href="/api/auth/login"
+                prefetch={false}
                 onClick={() => trackEvent("auth_login_click", { location: "header" })}
                 className="ml-1 rounded-lg px-3 py-2 text-sm font-medium text-muted transition-colors hover:text-body"
               >
                 Sign in
-              </a>
-              <a
+              </Link>
+              <Link
                 href="/#pricing"
                 onClick={() =>
                   trackEvent("cta_click", { location: "header", destination: "pricing" })
@@ -67,7 +68,7 @@ export function Header() {
                 className="ml-1 inline-flex min-h-9 items-center rounded-lg border border-irislight/35 bg-iris px-[18px] text-sm font-semibold text-white transition-colors hover:bg-irisdeep"
               >
                 Get Pro
-              </a>
+              </Link>
             </>
           )}
         </div>
@@ -115,13 +116,14 @@ export function Header() {
               </div>
             ) : (
               <>
-                <a
+                <Link
                   href="/api/auth/login"
+                  prefetch={false}
                   className="mt-1 rounded-lg px-3 py-2.5 text-sm font-medium text-muted hover:bg-surface hover:text-body"
                 >
                   Sign in
-                </a>
-                <a
+                </Link>
+                <Link
                   href="/#pricing"
                   onClick={() => {
                     trackEvent("cta_click", { location: "header_mobile", destination: "pricing" });
@@ -130,7 +132,7 @@ export function Header() {
                   className="mt-1 inline-flex min-h-11 items-center justify-center rounded-lg border border-irislight/35 bg-iris px-5 text-sm font-semibold text-white"
                 >
                   Get Pro
-                </a>
+                </Link>
               </>
             )}
           </div>

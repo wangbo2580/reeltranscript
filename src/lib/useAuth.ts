@@ -8,6 +8,8 @@ export type AuthState = {
   email?: string | null;
   name?: string | null;
   plan?: "free" | "pro";
+  planKind?: "monthly" | "annual" | null;
+  expiresAt?: string | null;
 };
 
 // Lightweight client auth state from /api/auth/me (session cookie).
@@ -24,6 +26,8 @@ export function useAuth(): AuthState {
             email?: string;
             name?: string;
             plan?: "free" | "pro";
+            planKind?: "monthly" | "annual" | null;
+            expiresAt?: string | null;
           }>,
       )
       .then((d) => {
@@ -34,6 +38,8 @@ export function useAuth(): AuthState {
           email: d.email,
           name: d.name,
           plan: d.plan,
+          planKind: d.planKind,
+          expiresAt: d.expiresAt,
         });
       })
       .catch(() => active && setState({ loading: false, authenticated: false }));

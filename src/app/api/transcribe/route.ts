@@ -16,7 +16,7 @@ export async function POST(req: Request): Promise<Response> {
   const url = body?.url?.trim();
   if (!url) return errorJson("Please provide a video URL.", 400);
 
-  // 2. Logged-in Pro user? (Pro = no length limit + 300/month; Free = anon IP)
+  // 2. Logged-in Pro user? (Pro = up to 60 min + 300/month; Free = anon IP)
   const user = await currentUser(req, env);
   const pro = user ? isPro(user) : false;
   const ip = clientIp(req);

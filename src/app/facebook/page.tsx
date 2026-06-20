@@ -4,12 +4,12 @@ import { SeoLanding } from "@/components/sections/SeoLanding";
 export const metadata: Metadata = {
   title: "Facebook Transcript Generator — Free",
   description:
-    "Turn any public Facebook video or Watch clip into a text transcript. Paste the link, get clean text in seconds. 3 free per day, no signup. Export as .txt or .srt.",
+    "Turn a public Facebook video or Watch clip into editable text. Beta support, 3 free per day, no signup. Export as .txt or .srt.",
   alternates: { canonical: "/facebook" },
   openGraph: {
     title: "Facebook Transcript Generator — Free | ReelTranscript",
     description:
-      "Turn any public Facebook video into a text transcript in seconds. 3 free per day, no account needed.",
+      "Turn a public Facebook video into editable text. Beta support, 3 free per day, no account needed.",
     url: "/facebook",
   },
 };
@@ -19,7 +19,7 @@ export default function FacebookPage() {
     <SeoLanding
       h1="Facebook Video to Text —"
       h1Accent="Free Transcript Generator"
-      subhead="Paste a public Facebook video or Watch link and get the full transcript in seconds. No account, no downloads."
+      subhead="Paste a public Facebook video or Watch link and turn its spoken audio into text. Beta support, no account required."
       placeholder="https://www.facebook.com/watch/?v=..."
       platform="Facebook"
       currentSlug="/facebook"
@@ -37,6 +37,10 @@ export default function FacebookPage() {
         groups, and you should only transcribe content you have the right to use.
       </p>
       <p>
+        <strong>Beta note:</strong> Facebook support depends on public-link access and may vary
+        by post type, region, or provider availability.
+      </p>
+      <p>
         <strong>Free to start:</strong> 3 transcripts per day, no account. Pro unlocks 300 per
         month, longer videos, and .srt subtitle files.
       </p>
@@ -51,9 +55,8 @@ export default function FacebookPage() {
 
       <h2>How accurate is it?</h2>
       <p>
-        Around 95% for clear, single-speaker audio. Background music, crosstalk, and heavy
-        accents lower accuracy — always review the transcript before you publish or quote it.
-        Transcripts are AI-generated and may contain errors.
+        Accuracy depends on the recording quality, language, accents, background music, and
+        overlapping speakers. Always review names, numbers, and quotations before publishing.
       </p>
     </SeoLanding>
   );

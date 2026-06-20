@@ -1,17 +1,24 @@
 import { getEnv } from "@/server/env";
 import { errorJson, json } from "@/server/http";
-import { currentUser } from "@/server/auth";
-import { createSubscription, createOrder } from "@/server/paypal";
+import { currentUser, isPro } from "@/server/auth";
+import { createSubscription } from "@/server/paypal";
+import { hasActiveOrPendingPurchase, recordPendingPurchase } from "@/server/billing";
 
 export const dynamic = "force-dynamic";
 
-// Body: { plan: 'monthly' | 'annual' | 'lifetime' }
+// Body: { plan: 'monthly' | 'annual' }
 // Requires login — the user id is carried to PayPal as custom_id so the webhook
 // can upgrade the right account. Returns { approveUrl } for the frontend redirect.
 export async function POST(req: Request): Promise<Response> {
   const env = getEnv();
   const user = await currentUser(req, env);
   if (!user) return errorJson("Please sign in to upgrade.", 401);
+  if (isPro(user) || (await hasActiveOrPendingPurchase(env, user.id))) {
+    return errorJson(
+      "This account already has an active plan or a checkout in progress.",
+      409,
+    );
+  }
 
   const body = (await req.json().catch(() => null)) as { plan?: string } | null;
   const plan = body?.plan;
@@ -23,11 +30,8 @@ export async function POST(req: Request): Promise<Response> {
       if (!planId || planId.startsWith("PLACEHOLDER")) {
         return errorJson("Subscriptions are not configured yet.", 503);
       }
-      const { approveUrl } = await createSubscription(env, planId, user.id);
-      return json({ approveUrl });
-    }
-    if (plan === "lifetime") {
-      const { approveUrl } = await createOrder(env, env.PRICE_LIFETIME || "149.00", user.id);
+      const { subscriptionId, approveUrl } = await createSubscription(env, planId, user.id);
+      await recordPendingPurchase(env, { userId: user.id, plan, subscriptionId });
       return json({ approveUrl });
     }
     return errorJson("Unknown plan.", 400);

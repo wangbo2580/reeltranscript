@@ -16,6 +16,8 @@ export function CookieConsent() {
 
   useEffect(() => {
     const stored = localStorage.getItem(KEY);
+    // Reconcile browser-only consent state after hydration.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setConsent(stored);
     setShow(stored === null);
     const open = () => setShow(true);

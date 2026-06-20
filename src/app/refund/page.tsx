@@ -5,7 +5,7 @@ import { REFUND_MD } from "@/content/legal";
 export const metadata: Metadata = {
   title: "Refund Policy",
   description:
-    "ReelTranscript refund policy. 7-day refund for first-time monthly/annual subscribers; 30-day refund for Lifetime. Processed via PayPal.",
+    "ReelTranscript refund policy. 7-day refund for eligible first-time monthly or annual subscribers. Processed via PayPal.",
   alternates: { canonical: "/refund" },
 };
 

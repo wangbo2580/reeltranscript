@@ -6,7 +6,7 @@ const CASES = [
     before:
       "Manually re-watching your 3-minute video and typing out the script for your caption. 30 minutes of work.",
     after:
-      "Paste the URL. Full transcript in 10 seconds. Trim to 150 characters for your caption.",
+      "Paste the URL, let the audio process, then trim the transcript into a caption.",
     bridge: "Paste the link → Get the text",
   },
   {
@@ -14,7 +14,7 @@ const CASES = [
     before:
       "Creating subtitles manually in Premiere. A 5-minute video takes 45 minutes to caption, one word at a time.",
     after:
-      "Download the .srt file with timestamps. Import into Premiere, CapCut, or DaVinci. Done in 2 minutes.",
+      "Download the .srt file with timestamps and import it into Premiere, CapCut, or DaVinci.",
     bridge: "Download .srt → Import into editor",
   },
   {
@@ -22,7 +22,7 @@ const CASES = [
     before:
       "Watching 10 competitor videos to understand their messaging. No searchable record left behind.",
     after:
-      "Transcribe all 10. Search with Ctrl+F. Pull exact quotes, keywords, and talking points.",
+      "Transcribe the videos, search with Ctrl+F, and review quotes, keywords, and talking points.",
     bridge: "Transcribe → Search → Analyze",
   },
 ];

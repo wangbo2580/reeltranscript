@@ -7,7 +7,7 @@ export const SITE = {
   url: "https://reeltranscript.com",
   supportEmail: "support@reeltranscript.com",
   description:
-    "Paste a TikTok, Instagram Reel, or Facebook link. Get the full text transcript in seconds. 3 free per day, no signup.",
+    "Paste a TikTok, Instagram Reel, or Facebook link and turn its spoken audio into text. 3 free per day, no signup.",
 } as const;
 
 export type NavItem = { label: string; href: string };
@@ -23,15 +23,15 @@ export const NAV: NavItem[] = [
 // Hero platform pills
 export const PLATFORMS = [
   "TikTok",
-  "Instagram Reels",
-  "Facebook Videos",
+  "Instagram Reels (Beta)",
+  "Facebook Videos (Beta)",
   "30+ Languages",
 ] as const;
 
 export type PlanCta = { label: string; note: string };
 
 export type Plan = {
-  id: "free" | "pro" | "lifetime";
+  id: "free" | "pro";
   name: string;
   badge?: string;
   price: string;
@@ -69,26 +69,11 @@ export const PRICING: Plan[] = [
     cta: { label: "Get Pro — $7/month", note: "Cancel anytime · Auto-renews monthly" },
     features: [
       "300 transcripts per month",
-      "No length limit on videos",
+      "Videos up to 60 minutes",
       ".txt + .srt subtitle export",
-      "Priority processing queue",
+      "Google sign-in and account-based access",
     ],
     smallPrint: "Renews automatically at $7/month. Cancel anytime from your account.",
-  },
-  {
-    id: "lifetime",
-    name: "Lifetime",
-    badge: "Early Bird",
-    price: "$149",
-    priceNote: "One-time payment",
-    cta: { label: "Grab Lifetime — $149", note: "30-day refund · 300 spots at this price" },
-    features: [
-      "300 transcripts / month, forever",
-      "No length limit on videos",
-      ".txt + .srt export",
-      "Pay once, own forever",
-    ],
-    smallPrint: "One-time payment · Limited to 300 Early Bird spots.",
   },
 ];
 
@@ -98,15 +83,15 @@ export type Faq = { q: string; a: string };
 export const FAQS: Faq[] = [
   {
     q: "Is ReelTranscript free to use?",
-    a: "Yes. 3 free transcripts per day, no account required, no credit card. Pro unlocks 300 per month with no length limit and .srt subtitle export.",
+    a: "Yes. 3 free transcripts per day, no account required, no credit card. Pro unlocks 300 per month, videos up to 60 minutes, and .srt subtitle export.",
   },
   {
     q: "Which platforms are supported?",
-    a: "TikTok, Instagram Reels, and Facebook videos. YouTube is not supported — we focus on the three platforms where we can reliably deliver fast, accurate results.",
+    a: "TikTok is supported, with Instagram Reels and Facebook videos currently in beta. Public links work best; private, deleted, restricted, or region-locked videos may not be accessible.",
   },
   {
     q: "How accurate is the transcription?",
-    a: "Around 95% for clear, single-speaker audio. Accuracy drops with heavy accents, overlapping speakers, or loud background music. Transcripts are AI-generated — always review before quoting or publishing.",
+    a: "Accuracy depends on audio quality, language, accents, overlapping speakers, and background music. Transcripts are AI-generated, so always review names, numbers, and quotations before publishing.",
   },
   {
     q: "Can I use the transcripts commercially?",
@@ -114,7 +99,7 @@ export const FAQS: Faq[] = [
   },
   {
     q: "Do I need to create an account?",
-    a: "Not for free use — just paste the link and go. Pro and Lifetime subscriptions require an email address for billing only. No password, no profile.",
+    a: "Not for free use — just paste the link and go. Pro requires Google sign-in so paid access can be linked to your account.",
   },
   {
     q: "Is my video or transcript stored anywhere?",
@@ -122,7 +107,7 @@ export const FAQS: Faq[] = [
   },
   {
     q: "What's the difference between Free and Pro?",
-    a: "Free: 3 transcripts per day, 5-minute limit, .txt output, no account needed. Pro: 300 transcripts per month, no length limit, .txt and .srt download, priority processing — $7/month or $49/year.",
+    a: "Free: 3 transcripts per day, 5-minute limit, .txt output, no account needed. Pro: 300 transcripts per month, videos up to 60 minutes, and .txt plus .srt download — $7/month or $49/year.",
   },
 ];
 

@@ -36,6 +36,18 @@
 		"enabled": true
 	},
 	"upload_source_maps": true,
+	"secrets": {
+		"required": [
+			"ALIYUN_ASR_API_KEY",
+			"GOOGLE_CLIENT_ID",
+			"GOOGLE_CLIENT_SECRET",
+			"GOOGLE_REDIRECT_URI",
+			"SESSION_SECRET",
+			"PAYPAL_CLIENT_ID",
+			"PAYPAL_CLIENT_SECRET",
+			"PAYPAL_WEBHOOK_ID"
+		]
+	},
 
 	/**
 	 * D1 — usage counters (anonymous IP rate limiting) + PayPal orders.
@@ -68,7 +80,6 @@
 		"PAYPAL_ENV": "sandbox",
 		// Billing plan ids — create plans in the PayPal dashboard, then paste P-xxx here.
 		"PAYPAL_PLAN_MONTHLY": "PLACEHOLDER_P_MONTHLY",
-		"PAYPAL_PLAN_ANNUAL": "PLACEHOLDER_P_ANNUAL",
-		"PRICE_LIFETIME": "149.00"
+		"PAYPAL_PLAN_ANNUAL": "PLACEHOLDER_P_ANNUAL"
 	}
 }

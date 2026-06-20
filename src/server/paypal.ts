@@ -1,8 +1,8 @@
 import type { AppEnv } from "./env";
 
 // PayPal REST via fetch (no SDK — Edge/workerd compatibility).
-// Subscriptions (monthly/annual) use Billing Plans created in the dashboard;
-// Lifetime uses a one-time Order. Webhook signatures are verified server-side.
+// Monthly/annual subscriptions use Billing Plans created in the dashboard.
+// Webhook signatures are verified server-side.
 
 function apiBase(env: AppEnv): string {
   return env.PAYPAL_ENV === "live"
@@ -59,46 +59,6 @@ export async function createSubscription(
   const approve = body?.links?.find((l) => l.rel === "approve")?.href;
   if (!res.ok || !body?.id || !approve) throw new Error("PayPal subscription create failed");
   return { subscriptionId: body.id, approveUrl: approve };
-}
-
-/** Create a one-time order (Lifetime); returns approval URL.
- *  customId carries our user id so the webhook can map the payment back. */
-export async function createOrder(
-  env: AppEnv,
-  amount: string,
-  customId: string,
-): Promise<{ orderId: string; approveUrl: string }> {
-  const token = await getAccessToken(env);
-  const res = await fetch(`${apiBase(env)}/v2/checkout/orders`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      intent: "CAPTURE",
-      purchase_units: [
-        {
-          amount: { currency_code: "USD", value: amount },
-          description: "ReelTranscript Lifetime (Early Bird)",
-          custom_id: customId,
-        },
-      ],
-      application_context: {
-        brand_name: "ReelTranscript",
-        user_action: "PAY_NOW",
-        return_url: `${env.APP_ORIGIN}/pro/success`,
-        cancel_url: `${env.APP_ORIGIN}/#pricing`,
-      },
-    }),
-  });
-  const body = (await res.json().catch(() => null)) as {
-    id?: string;
-    links?: Array<{ rel: string; href: string }>;
-  } | null;
-  const approve = body?.links?.find((l) => l.rel === "approve")?.href;
-  if (!res.ok || !body?.id || !approve) throw new Error("PayPal order create failed");
-  return { orderId: body.id, approveUrl: approve };
 }
 
 /** Verify a webhook came from PayPal (anti-spoof). */

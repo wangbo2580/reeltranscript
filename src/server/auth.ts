@@ -12,13 +12,13 @@ export type UserRow = {
   email: string | null;
   name: string | null;
   plan: string; // 'free' | 'pro'
-  plan_kind: string | null; // 'monthly' | 'annual' | 'lifetime'
+  plan_kind: string | null; // 'monthly' | 'annual'
   plan_expires_at: string | null;
 };
 
 export function isPro(u: UserRow): boolean {
   if (u.plan !== "pro") return false;
-  if (!u.plan_expires_at) return true; // lifetime / no expiry
+  if (!u.plan_expires_at) return false;
   return new Date(u.plan_expires_at).getTime() > Date.now();
 }
 

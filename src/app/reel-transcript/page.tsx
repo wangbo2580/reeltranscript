@@ -4,12 +4,12 @@ import { SeoLanding } from "@/components/sections/SeoLanding";
 export const metadata: Metadata = {
   title: "Reel Transcript — Turn Any Reel Into Text Free",
   description:
-    "Get a clean transcript of any short-form reel — Instagram Reels or TikTok — in seconds. Paste the link, copy the text, or export .srt subtitles. 3 free per day, no signup.",
+    "Turn a public short-form reel into editable text. Paste the link, copy the transcript, or export .srt subtitles. 3 free per day, no signup.",
   alternates: { canonical: "/reel-transcript" },
   openGraph: {
     title: "Reel Transcript — Turn Any Reel Into Text Free | ReelTranscript",
     description:
-      "Transcribe any short-form reel (Instagram or TikTok) into text in seconds. 3 free per day, no account.",
+      "Transcribe a public short-form reel into editable text. 3 free per day, no account.",
     url: "/reel-transcript",
   },
 };
@@ -17,8 +17,8 @@ export const metadata: Metadata = {
 export default function ReelTranscriptPage() {
   return (
     <SeoLanding
-      h1="Get a Reel Transcript in"
-      h1Accent="Seconds"
+      h1="Turn a Public Reel"
+      h1Accent="Into Text"
       subhead="Any vertical short-form reel — Instagram or TikTok — paste the link and get the words as text."
       placeholder="https://www.tiktok.com/@creator/video/..."
       platform="reel"
@@ -28,8 +28,8 @@ export default function ReelTranscriptPage() {
       <p>
         &ldquo;Reel&rdquo; has become shorthand for vertical short-form video — Instagram Reels,
         TikToks, and the clips that get re-shared everywhere. A reel transcript is simply the
-        spoken words written out, so you can read in ten seconds what would take a minute to
-        watch — and actually do something with it.
+        spoken words written out, so you can scan and work with the content without replaying
+        the video.
       </p>
       <p>
         Once a reel is text, it&apos;s reusable: a 30-second hook becomes a tweet, a tutorial
@@ -48,9 +48,9 @@ export default function ReelTranscriptPage() {
 
       <h2>Free, and no account</h2>
       <p>
-        3 reel transcripts a day with no signup. Pro lifts that to 300 a month, removes the
-        length cap, and unlocks .srt subtitle export for editing. Transcripts are AI-generated
-        — review them before publishing.
+        3 reel transcripts a day with no signup. Pro lifts that to 300 a month, supports
+        videos up to 60 minutes, and unlocks .srt subtitle export for editing. Transcripts are
+        AI-generated — review them before publishing.
       </p>
     </SeoLanding>
   );

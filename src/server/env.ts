@@ -19,8 +19,6 @@ export interface AppEnv {
   PAYPAL_ENV: string; // 'sandbox' | 'live'
   PAYPAL_PLAN_MONTHLY: string; // P-xxxx billing plan id (created in dashboard)
   PAYPAL_PLAN_ANNUAL: string; // P-xxxx billing plan id
-  PRICE_LIFETIME: string; // e.g. "149.00"
-
   // secrets (wrangler secret put)
   ALIYUN_ASR_API_KEY: string;
   PAYPAL_CLIENT_ID: string;

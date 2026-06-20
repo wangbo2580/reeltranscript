@@ -3,9 +3,9 @@ import { Button } from "@/components/ui/Button";
 
 const FEATURES = [
   {
-    title: "TikTok + Instagram + Facebook",
+    title: "TikTok + Instagram Beta + Facebook Beta",
     pro: false,
-    body: "Three platforms. One tool. Paste any public video URL and get clean text output.",
+    body: "One workflow for public video links. Instagram and Facebook support are in beta while we validate provider reliability.",
   },
   {
     title: ".SRT Export with Timestamps",
@@ -25,7 +25,7 @@ const FEATURES = [
   {
     title: "No Account Required",
     pro: false,
-    body: "For free use, just paste the link. Email only needed for Pro billing — no password, no profile.",
+    body: "For free use, just paste the link. Google sign-in is only required to link paid Pro access to an account.",
   },
 ];
 

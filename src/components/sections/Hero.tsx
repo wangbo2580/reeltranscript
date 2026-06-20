@@ -14,12 +14,12 @@ export function Hero() {
         <h1 className="h-display mb-5 text-4xl font-extrabold text-ink sm:text-5xl lg:text-[4rem]">
           Social Videos to Text.
           <br />
-          <span className="text-irislight">In seconds.</span>
+          <span className="text-irislight">Without manual typing.</span>
         </h1>
 
         <p className="mx-auto mb-10 max-w-[480px] text-[17px] leading-[1.7] text-muted sm:text-lg">
-          Paste a TikTok, Instagram Reel, or Facebook video URL. Get the full text
-          transcript instantly. 3 free per day.
+          Paste a public TikTok, Instagram Reel, or Facebook video URL and turn the
+          spoken audio into editable text. 3 free per day.
         </p>
 
         <div className="mx-auto max-w-[640px]">

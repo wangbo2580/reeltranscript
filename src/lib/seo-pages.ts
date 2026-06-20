@@ -3,15 +3,10 @@
 export type SeoCard = { href: string; title: string; desc: string };
 
 export const SEO_CARDS: SeoCard[] = [
-  { href: "/", title: "All Platforms", desc: "TikTok, Instagram & Facebook in one tool" },
-  { href: "/tiktok-to-text", title: "TikTok to Text", desc: "Transcribe TikTok videos instantly" },
-  { href: "/instagram", title: "Instagram Reels to Text", desc: "Transcribe Reels and Stories free" },
-  {
-    href: "/transcribe-instagram-video",
-    title: "Transcribe Instagram Videos",
-    desc: "Reels, feed videos & Stories to text",
-  },
-  { href: "/facebook", title: "Facebook to Text", desc: "Transcribe Facebook & Watch videos" },
+  { href: "/", title: "All Platforms", desc: "TikTok plus Instagram and Facebook beta support" },
+  { href: "/tiktok-to-text", title: "TikTok to Text", desc: "Turn public TikTok audio into text" },
+  { href: "/instagram", title: "Instagram Reels to Text", desc: "Public Reel transcription in beta" },
+  { href: "/facebook", title: "Facebook to Text", desc: "Public Facebook and Watch links (beta)" },
   { href: "/reel-transcript", title: "Reel Transcript", desc: "Any short-form reel to clean text" },
 ];
 
@@ -30,7 +25,7 @@ export const BLOG_POSTS: BlogMeta[] = [
     slug: "instagram-reel-to-text",
     title: "How to Convert an Instagram Reel to Text",
     description:
-      "A step-by-step guide to turning any Instagram Reel into a clean, copy-ready text transcript — no app, no login, in about ten seconds.",
+      "A step-by-step guide to turning a public Instagram Reel into a clean, copy-ready text transcript with no app or login required.",
     date: "2026-06-16",
   },
   {
@@ -44,7 +39,7 @@ export const BLOG_POSTS: BlogMeta[] = [
     slug: "transcribe-tiktok-video",
     title: "How to Transcribe a TikTok Video Fast",
     description:
-      "The fastest way to transcribe a TikTok video into text — paste the link, get the transcript, copy or download as .srt. No software, no signup.",
+      "A link-based way to transcribe a public TikTok video into text, then copy it or download subtitles. No software or signup.",
     date: "2026-06-16",
   },
 ];
@@ -54,7 +49,6 @@ export const STATIC_ROUTES = [
   "/",
   "/instagram",
   "/tiktok-to-text",
-  "/transcribe-instagram-video",
   "/facebook",
   "/reel-transcript",
   "/compare/reeltranscript-vs-tokscript",
