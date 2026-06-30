@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { SITE } from "@/lib/site";
 import { STATIC_ROUTES } from "@/lib/seo-pages";
 import { LONGTAIL_PAGES } from "@/lib/longtail-pages";
+import { TOOL_ROUTES } from "@/lib/funnel-tools";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();
@@ -27,5 +28,15 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.7,
   }));
 
-  return [...staticEntries, ...longtailEntries];
+  const toolEntries = [
+    { url: `${SITE.url}/tools`, lastModified: now, changeFrequency: "monthly" as const, priority: 0.7 },
+    ...TOOL_ROUTES.map((route) => ({
+      url: `${SITE.url}${route}`,
+      lastModified: now,
+      changeFrequency: "monthly" as const,
+      priority: 0.65,
+    })),
+  ];
+
+  return [...staticEntries, ...longtailEntries, ...toolEntries];
 }

@@ -13,8 +13,9 @@ export const SITE = {
 export type NavItem = { label: string; href: string };
 
 export const NAV: NavItem[] = [
-  { label: "Instagram", href: "/instagram" },
   { label: "TikTok to Text", href: "/tiktok-to-text" },
+  { label: "Instagram", href: "/instagram" },
+  { label: "Tools", href: "/tools" },
   { label: "Blog", href: "/blog" },
   { label: "Pricing", href: "/#pricing" },
   { label: "FAQ", href: "/#faq" },

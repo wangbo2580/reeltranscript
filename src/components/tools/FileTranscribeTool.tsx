@@ -1,0 +1,251 @@
+"use client";
+
+import Link from "next/link";
+import { useRef, useState } from "react";
+import { trackEvent } from "@/lib/analytics";
+import { RESULT_DISCLAIMER } from "@/lib/site";
+import { useAuth } from "@/lib/useAuth";
+
+type TranscriptResult = {
+  transcript: string;
+  language?: string;
+  timestamps?: Array<{ start: number; end: number; text: string }>;
+};
+
+type Status = "idle" | "reading" | "uploading" | "transcribing" | "error" | "done";
+
+const ACCEPT = "audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/aac,audio/ogg,.mp3,.m4a,.wav,.aac,.ogg";
+
+// Read duration locally for instant UX (the server still enforces the real limit after ASR).
+function readDuration(file: File): Promise<number> {
+  return new Promise((resolve) => {
+    const el = document.createElement("audio");
+    el.preload = "metadata";
+    el.onloadedmetadata = () => {
+      URL.revokeObjectURL(el.src);
+      resolve(Number.isFinite(el.duration) ? el.duration : 0);
+    };
+    el.onerror = () => resolve(0);
+    el.src = URL.createObjectURL(file);
+  });
+}
+
+export function FileTranscribeTool() {
+  const [status, setStatus] = useState<Status>("idle");
+  const [fileName, setFileName] = useState("");
+  const [error, setError] = useState("");
+  const [result, setResult] = useState<TranscriptResult | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [downloadingSrt, setDownloadingSrt] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const auth = useAuth();
+
+  const busy = status === "reading" || status === "uploading" || status === "transcribing";
+
+  async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setError("");
+    setResult(null);
+    setFileName(file.name);
+
+    setStatus("reading");
+    const durationSec = await readDuration(file);
+    trackEvent("tool_submit", { location: "tool", tool: "mp3-to-text" });
+
+    try {
+      // 1. Upload to R2 (we get back an opaque key; the file is deleted after transcription).
+      setStatus("uploading");
+      const form = new FormData();
+      form.append("file", file);
+      const up = await fetch("/api/upload", { method: "POST", body: form });
+      if (!up.ok) {
+        const body = (await up.json().catch(() => null)) as { error?: string } | null;
+        setStatus("error");
+        setError(body?.error || "Upload failed. Please try a smaller or different file.");
+        return;
+      }
+      const { fileKey } = (await up.json()) as { fileKey: string };
+
+      // 2. Transcribe by key — reuses the same ASR + limits as URL transcription.
+      setStatus("transcribing");
+      const res = await fetch("/api/transcribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fileKey, durationSec }),
+      });
+
+      if (res.status === 429) {
+        setStatus("error");
+        setError("You've hit today's free limit (3 per day). Upgrade to Pro for 300/month.");
+        trackEvent("rate_limited", { location: "tool", tool: "mp3-to-text" });
+        return;
+      }
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as { error?: string } | null;
+        setStatus("error");
+        setError(body?.error || "Transcription failed. Please try another file.");
+        return;
+      }
+
+      const data = (await res.json()) as TranscriptResult;
+      setResult(data);
+      setStatus("done");
+      trackEvent("tool_result_view", { location: "tool", tool: "mp3-to-text" });
+    } catch {
+      setStatus("error");
+      setError("Couldn't reach the transcription service. Please try again in a moment.");
+    } finally {
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  }
+
+  function handleCopy() {
+    if (!result) return;
+    navigator.clipboard.writeText(result.transcript).then(() => {
+      setCopied(true);
+      trackEvent("copy_result_click", { tool: "mp3-to-text" });
+      setTimeout(() => setCopied(false), 2000);
+    });
+  }
+
+  function handleDownloadTxt() {
+    if (!result) return;
+    const blob = new Blob([result.transcript], { type: "text/plain;charset=utf-8" });
+    const href = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = href;
+    a.download = "transcript.txt";
+    a.click();
+    URL.revokeObjectURL(href);
+    trackEvent("download_click", { format: "txt", tool: "mp3-to-text" });
+  }
+
+  async function handleDownloadSrt() {
+    if (!result?.timestamps?.length) return;
+    setDownloadingSrt(true);
+    try {
+      const response = await fetch("/api/export/srt", {
+        method: "POST",
+        credentials: "include",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ timestamps: result.timestamps, filename: "transcript" }),
+      });
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(body?.error || "SRT export failed.");
+      }
+      const blob = await response.blob();
+      const href = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = href;
+      a.download = "transcript.srt";
+      a.click();
+      URL.revokeObjectURL(href);
+      trackEvent("download_click", { format: "srt", tool: "mp3-to-text" });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "SRT export failed.");
+    } finally {
+      setDownloadingSrt(false);
+    }
+  }
+
+  const statusLabel =
+    status === "reading"
+      ? "Reading file…"
+      : status === "uploading"
+        ? "Uploading…"
+        : status === "transcribing"
+          ? "Transcribing…"
+          : "Choose audio file";
+
+  return (
+    <div className="relative z-10 w-full text-left">
+      <div className="rounded-xl border border-line bg-surface p-4 sm:p-5">
+        <button
+          type="button"
+          onClick={() => fileRef.current?.click()}
+          disabled={busy}
+          className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-irislight/35 bg-iris px-6 text-[15px] font-semibold text-white transition-colors hover:bg-irisdeep disabled:opacity-60 sm:w-auto"
+        >
+          {statusLabel}
+        </button>
+        <input
+          ref={fileRef}
+          type="file"
+          accept={ACCEPT}
+          onChange={onFile}
+          disabled={busy}
+          className="hidden"
+        />
+        <p className="mt-3 text-[13px] text-muted">
+          {fileName ? `Selected: ${fileName}` : "MP3, M4A, WAV, AAC, OGG · up to 5 min free"}
+        </p>
+      </div>
+
+      {status === "error" && (
+        <p className="mt-3 text-sm text-red-400" role="alert">
+          {error}
+        </p>
+      )}
+
+      {status === "done" && result && (
+        <div className="mt-4 rounded-xl border border-line bg-surface p-5">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <span className="text-xs font-semibold uppercase tracking-[0.07em] text-irislight">
+              Transcript{result.language ? ` · ${result.language}` : ""}
+            </span>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={handleCopy}
+                className="rounded-lg border border-line px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:border-iris hover:text-body"
+              >
+                {copied ? "Copied ✓" : "Copy"}
+              </button>
+              <button
+                type="button"
+                onClick={handleDownloadTxt}
+                className="rounded-lg border border-line px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:border-iris hover:text-body"
+              >
+                Download .txt
+              </button>
+              {auth.plan === "pro" && result.timestamps?.length ? (
+                <button
+                  type="button"
+                  disabled={downloadingSrt}
+                  onClick={handleDownloadSrt}
+                  className="rounded-lg border border-iris/50 px-3 py-1.5 text-xs font-medium text-irislight transition-colors hover:bg-iris/[0.08] disabled:opacity-60"
+                >
+                  {downloadingSrt ? "Preparing…" : "Download .srt"}
+                </button>
+              ) : null}
+            </div>
+          </div>
+          <p className="max-h-72 overflow-y-auto whitespace-pre-wrap break-words text-sm leading-[1.7] text-body">
+            {result.transcript}
+          </p>
+
+          {auth.plan !== "pro" && (
+            <div className="mt-4 flex flex-col gap-3 rounded-xl border border-iris/30 bg-overlay p-4 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-[13px] leading-[1.6] text-body">
+                Need 60-min files, timestamped .srt subtitles, and 300/month? Go Pro.
+              </p>
+              <Link
+                href="/#pricing"
+                onClick={() => trackEvent("bridge_click", { from: "mp3-to-text", to: "/#pricing" })}
+                className="inline-flex min-h-10 flex-shrink-0 items-center justify-center rounded-lg border border-irislight/35 bg-iris px-4 text-[13px] font-semibold text-white transition-colors hover:bg-irisdeep"
+              >
+                Get Pro — $7/mo →
+              </Link>
+            </div>
+          )}
+
+          <p className="mt-4 border-t border-linesub pt-3 text-[11px] text-muted">
+            ⚠️ {RESULT_DISCLAIMER}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}

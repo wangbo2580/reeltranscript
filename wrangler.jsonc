@@ -63,6 +63,19 @@
 	],
 
 	/**
+	 * R2 — temporary audio uploads for /tools/mp3-to-text. Files are deleted right
+	 * after transcription; add a 1-day lifecycle rule as the backstop for abandoned
+	 * uploads. Create the bucket before deploy:
+	 *   npx wrangler r2 bucket create reeltranscript-uploads
+	 */
+	"r2_buckets": [
+		{
+			"binding": "UPLOADS",
+			"bucket_name": "reeltranscript-uploads"
+		}
+	],
+
+	/**
 	 * Non-secret runtime config. Secrets (ALIYUN_ASR_API_KEY, PAYPAL_*, RAPIDAPI_KEY)
 	 * are set via `wrangler secret put` — never put them here.
 	 */

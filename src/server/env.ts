@@ -7,6 +7,7 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
  */
 export interface AppEnv {
   DB: D1Database;
+  UPLOADS: R2Bucket; // temporary audio uploads for /tools/mp3-to-text (deleted right after ASR)
 
   // vars (wrangler.jsonc)
   APP_ORIGIN: string;
