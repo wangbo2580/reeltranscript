@@ -6,7 +6,7 @@
 export const PRIVACY_MD = `# Privacy Policy
 
 **Effective Date:** June 20, 2026
-**Last Updated:** June 20, 2026
+**Last Updated:** July 14, 2026
 
 This Privacy Policy describes how the individual operator of **ReelTranscript**, based in China ("we," "us," or "our"), collects, uses, and protects your information when you use **reeltranscript.com**.
 
@@ -26,7 +26,9 @@ Contact for privacy matters: **privacy@reeltranscript.com**
 
 ### 2.2 Information You Provide
 
-**Video URLs** — When you paste a video URL to request transcription, that URL is processed by our server to extract audio. We do not store the URL after the request is complete.
+**Video URLs** — When you paste a video URL to request transcription, that URL is processed by our server to extract audio. It is not retained after the request unless you explicitly save the result to your Library, in which case the source URL is stored with the saved transcript.
+
+**Saved Library Content (Optional)** — Signed-in users may explicitly save a transcript, its source URL, language, timestamps, structure draft, and tags to their private Library. Saving is optional and is never performed automatically.
 
 **Google Account Details (Signed-in Users)** — If you sign in, Google shares your stable account identifier, email address, and display name with us. We use them to create your account and link paid access to it.
 
@@ -35,8 +37,8 @@ Contact for privacy matters: **privacy@reeltranscript.com**
 ### 2.3 What We Do NOT Collect
 
 - We do not store audio files extracted from videos.
-- We do not store transcription results on our servers.
-- We do not require account registration for free use. Google sign-in is required for paid plans.
+- We do not store transcription results unless a signed-in user explicitly chooses Save to Library.
+- We do not require account registration for the first free use. Google sign-in is required for Library storage and paid plans.
 - We do not collect your name, phone number, or payment card details (payments are processed entirely by PayPal).
 
 ## 3. Why We Collect It (Legal Basis)
@@ -47,6 +49,7 @@ Contact for privacy matters: **privacy@reeltranscript.com**
 | Video URL | Process your transcription request | Contract |
 | Audio data (temporary) | Generate transcript via AI ASR | Contract |
 | Google account details + PayPal subscription data | Manage login, paid access, receipts, and support | Contract / Legal Obligation |
+| Saved Library content | Provide user-requested storage, search, and deletion | Contract |
 | Analytics data | Improve service, understand usage patterns | Consent / Legitimate Interests |
 
 ## 4. Third-Party Services
@@ -71,8 +74,8 @@ We do not sell your personal data to any third party.
 | IP-based usage counter | Cloudflare D1 | 90 days, then automatically deleted |
 | User account + Pro subscription records | Cloudflare D1 | Account lifetime; billing records retained for subscription duration + 3 years |
 | Audio data | Not stored | Processed in memory; immediately discarded |
-| Video URLs | Not stored | Not retained after request completes |
-| Transcription results | Not stored | Returned to you; never saved on our servers |
+| Video URLs | Cloudflare D1 only when saved with a Library item | Until you delete the item or account |
+| Transcription results and structure drafts | Cloudflare D1 only after explicit Save to Library | Until you delete the item or account |
 
 ## 6. Your Rights
 
@@ -155,7 +158,7 @@ You must be at least **13 years old** to use the Service. By using the Service, 
 - Use the Service to transcribe content in violation of applicable laws or the rights of third parties.
 - Circumvent or attempt to circumvent usage limits (e.g., rotating IPs to bypass the free tier).
 - Resell, sublicense, or commercially redistribute the Service itself.
-- Use automated scripts or bots to make bulk requests without prior written permission.
+- Use automated scripts or bots outside the batch tools or APIs explicitly provided by the Service.
 - Use transcription outputs to create content that is defamatory, harassing, or otherwise illegal.
 
 ## 4. Your Content and Responsibility
@@ -166,7 +169,7 @@ You must be at least **13 years old** to use the Service. By using the Service, 
 2. Your use of the transcript does not infringe on the intellectual property rights of the video creator or platform.
 3. The content you transcribe does not violate applicable laws in your jurisdiction.
 
-We are not responsible for the content of videos you submit or transcripts you generate. We do not review, endorse, or store your transcription results.
+We are not responsible for the content of videos you submit or transcripts you generate. We do not review or endorse transcription results. We store them only when a signed-in user explicitly saves them to a private Library.
 
 ## 5. Intellectual Property
 
@@ -241,7 +244,7 @@ Questions about these Terms? **Email:** contact@reeltranscript.com`;
 export const REFUND_MD = `# Refund Policy
 
 **Effective Date:** June 20, 2026
-**Last Updated:** June 20, 2026
+**Last Updated:** July 14, 2026
 
 This policy applies to all purchases made through **reeltranscript.com**, processed by **PayPal**.
 
@@ -395,7 +398,7 @@ export const DMCA_MD = `# Copyright & DMCA Policy
 
 ## About This Policy
 
-ReelTranscript is a tool that transcribes publicly accessible social media videos upon user request. We do not host, store, or distribute video content. Transcription is performed in real time and results are not retained on our servers.
+ReelTranscript is a tool that transcribes publicly accessible social media videos upon user request. We do not host, store, or distribute source video or audio content. A transcript is retained only when a signed-in user explicitly saves it to a private Library.
 
 Nevertheless, we respect intellectual property rights and provide a process for copyright owners to report concerns.
 
@@ -403,10 +406,11 @@ Nevertheless, we respect intellectual property rights and provide a process for 
 
 - We do not store video files.
 - We do not store audio files.
-- We do not store transcription results.
-- We store only IP-based rate-limiting counters and Pro subscription records.
+- We store transcript text and its source URL only after an explicit Save to Library action.
+- Saved Library items are private to the account and can be deleted by the user.
+- We also store IP-based rate-limiting counters and subscription records.
 
-As a result, standard DMCA "takedown" requests for content removal may not apply in the traditional sense, since we do not host the content.
+We can remove a saved Library item or block a source URL when a valid infringement report identifies material processed through the Service.
 
 ## 2. Copyright Infringement Reporting
 

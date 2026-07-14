@@ -93,7 +93,7 @@ export const LONGTAIL_PAGES: LongtailPage[] = [
       },
       {
         heading: ".srt is a Pro feature",
-        body: "Free users get the full plain-text transcript — good for reading and copy-pasting, but without timestamps. Pro ($7/month) unlocks .srt download, 300 transcripts per month, and videos up to 60 minutes. The free version is a good way to check accuracy before upgrading.",
+        body: "Free users get the full plain-text transcript — good for reading and copy-pasting, but without timestamps. Pro ($8/month) unlocks .srt and .vtt downloads, 300 transcripts per month, and videos up to 60 minutes. This page remains out of the search index until timestamp quality passes real-source testing.",
       },
     ],
   },

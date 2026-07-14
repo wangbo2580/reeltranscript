@@ -18,7 +18,7 @@ const dmSans = localFont({
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
   title: {
-    default: "TikTok & Instagram Transcript Tool — Free | ReelTranscript",
+    default: "TikTok Transcript Generator & Script Extractor | ReelTranscript",
     template: "%s | ReelTranscript",
   },
   description: SITE.description,
@@ -28,13 +28,13 @@ export const metadata: Metadata = {
     type: "website",
     siteName: SITE.name,
     url: SITE.url,
-    title: "TikTok & Instagram Transcript Tool — Free | ReelTranscript",
+    title: "TikTok Transcript Generator & Script Extractor | ReelTranscript",
     description: SITE.description,
     images: [{ url: "/og-image.png", width: 1200, height: 630, alt: SITE.name }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "TikTok & Instagram Transcript Tool — Free",
+    title: "TikTok Transcript Generator & Script Extractor",
     description: SITE.description,
     images: ["/og-image.png"],
   },

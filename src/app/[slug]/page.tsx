@@ -20,6 +20,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     title: page.meta.title,
     description: page.meta.description,
     alternates: { canonical: `/${page.slug}` },
+    // These long-tail experiments stay available for QA but remain out of the
+    // index until their specific promise is verified with real source URLs.
+    robots: { index: false, follow: true },
     openGraph: {
       title: `${page.meta.title} | ReelTranscript`,
       description: page.meta.description,

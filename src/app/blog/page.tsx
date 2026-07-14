@@ -8,7 +8,7 @@ import { BLOG_POSTS } from "@/lib/seo-pages";
 export const metadata: Metadata = {
   title: "Blog — Transcription Guides & Tips",
   description:
-    "Practical guides on transcribing TikTok, Instagram, and Facebook videos — how-tos, workflows, and tips for creators and editors.",
+    "Practical guides for TikTok transcript research, Instagram Reel transcription, script extraction, captions, and creator workflows.",
   alternates: { canonical: "/blog" },
 };
 

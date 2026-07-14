@@ -1,6 +1,7 @@
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { Hero } from "@/components/sections/Hero";
+import { SampleResult } from "@/components/sections/SampleResult";
 import { HowItWorks } from "@/components/sections/HowItWorks";
 import { UseCases } from "@/components/sections/UseCases";
 import { Features } from "@/components/sections/Features";
@@ -26,8 +27,10 @@ const jsonLd = {
   },
   featureList: [
     "Transcribe TikTok videos to text",
-    "Transcribe Instagram Reels to text",
-    "Transcribe Facebook videos to text",
+    "Extract Hook, Problem, Solution, Proof, and CTA",
+    "Save transcripts to an opt-in searchable Library",
+    "Compare up to 10 short videos in a batch",
+    "Transcribe public Instagram Reels in beta",
     "30+ languages auto-detected",
     ".srt subtitle export",
   ],
@@ -57,6 +60,8 @@ export default function HomePage() {
       <Header />
       <main id="top">
         <Hero />
+        <Divider />
+        <SampleResult />
         <Divider />
         <HowItWorks />
         <Divider />

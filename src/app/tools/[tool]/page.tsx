@@ -6,6 +6,8 @@ import { FileTranscribeTool } from "@/components/tools/FileTranscribeTool";
 import { AudioExtractTool } from "@/components/tools/AudioExtractTool";
 import { FUNNEL_TOOLS, getTool, type FunnelTool } from "@/lib/funnel-tools";
 
+const INDEXED_TOOLS = new Set(["srt-to-txt", "vtt-to-srt", "srt-editor", "mp3-to-text"]);
+
 export const dynamicParams = false;
 
 type Params = { params: Promise<{ tool: string }> };
@@ -22,6 +24,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     title: t.meta.title,
     description: t.meta.description,
     alternates: { canonical: `/tools/${t.slug}` },
+    robots: INDEXED_TOOLS.has(t.slug) ? { index: true, follow: true } : { index: false, follow: true },
     openGraph: {
       title: `${t.meta.title} | ReelTranscript`,
       description: t.meta.description,

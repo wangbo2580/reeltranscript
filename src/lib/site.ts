@@ -7,15 +7,16 @@ export const SITE = {
   url: "https://reeltranscript.com",
   supportEmail: "support@reeltranscript.com",
   description:
-    "Paste a TikTok, Instagram Reel, or Facebook link and turn its spoken audio into text. 3 free per day, no signup.",
+    "Paste a public TikTok link to get the transcript, timestamps, and an evidence-first Hook, Problem, Solution, Proof, and CTA draft.",
 } as const;
 
 export type NavItem = { label: string; href: string };
 
 export const NAV: NavItem[] = [
-  { label: "TikTok to Text", href: "/tiktok-to-text" },
-  { label: "Instagram", href: "/instagram" },
-  { label: "Tools", href: "/tools" },
+  { label: "Script Extractor", href: "/tiktok-script-extractor" },
+  { label: "Instagram Beta", href: "/instagram-transcript-generator" },
+  { label: "Library", href: "/library" },
+  { label: "Batch", href: "/batch" },
   { label: "Blog", href: "/blog" },
   { label: "Pricing", href: "/#pricing" },
   { label: "FAQ", href: "/#faq" },
@@ -25,7 +26,6 @@ export const NAV: NavItem[] = [
 export const PLATFORMS = [
   "TikTok",
   "Instagram Reels (Beta)",
-  "Facebook Videos (Beta)",
   "30+ Languages",
 ] as const;
 
@@ -63,18 +63,20 @@ export const PRICING: Plan[] = [
     id: "pro",
     name: "Pro",
     badge: "Popular",
-    price: "$7",
+    price: "$8",
     priceSuffix: "/mo",
-    priceNote: "or $49/year — save $35",
+    priceNote: "or $49/year — save $47",
     featured: true,
-    cta: { label: "Get Pro — $7/month", note: "Cancel anytime · Auto-renews monthly" },
+    cta: { label: "Get Pro — $8/month", note: "Cancel anytime · Auto-renews monthly" },
     features: [
       "300 transcripts per month",
       "Videos up to 60 minutes",
-      ".txt + .srt subtitle export",
-      "Google sign-in and account-based access",
+      "Batch research — up to 10 URLs",
+      "Unlimited searchable Script Library",
+      "Hook, Problem, Solution, Proof & CTA extraction",
+      ".txt + .srt + CSV export",
     ],
-    smallPrint: "Renews automatically at $7/month. Cancel anytime from your account.",
+    smallPrint: "Renews automatically at $8/month. Cancel anytime from your account.",
   },
 ];
 
@@ -84,11 +86,11 @@ export type Faq = { q: string; a: string };
 export const FAQS: Faq[] = [
   {
     q: "Is ReelTranscript free to use?",
-    a: "Yes. 3 free transcripts per day, no account required, no credit card. Pro unlocks 300 per month, videos up to 60 minutes, and .srt subtitle export.",
+    a: "Yes. You can try a public TikTok transcript without an account. Free accounts get 3 per day and can save up to 20 items. Pro adds batch research, unlimited Library storage, and export tools.",
   },
   {
     q: "Which platforms are supported?",
-    a: "TikTok is supported, with Instagram Reels and Facebook videos currently in beta. Public links work best; private, deleted, restricted, or region-locked videos may not be accessible.",
+    a: "TikTok is the stable launch focus. Public Instagram Reels are available in beta. Private, deleted, restricted, or region-locked videos cannot be accessed.",
   },
   {
     q: "How accurate is the transcription?",
@@ -96,19 +98,19 @@ export const FAQS: Faq[] = [
   },
   {
     q: "Can I use the transcripts commercially?",
-    a: "Yes. You own the transcript output. We don't store, use, or retain your transcripts after delivery. You're responsible for ensuring you have the right to transcribe the videos you submit.",
+    a: "You may use the output when you have the rights to do so. Source media is not retained. Transcript content is stored only when a signed-in user explicitly chooses Save to Library.",
   },
   {
     q: "Do I need to create an account?",
-    a: "Not for free use — just paste the link and go. Pro requires Google sign-in so paid access can be linked to your account.",
+    a: "Not for the first transcript. Sign-in is required only to save to Library, use account-based limits, or upgrade.",
   },
   {
     q: "Is my video or transcript stored anywhere?",
-    a: "No. Audio is processed in real time and not retained on any server. We don't store video files, audio, or transcript content. The only data we keep: IP-based rate-limiting counters (90 days) and billing records for Pro subscribers.",
+    a: "Source video and audio are processed temporarily and not retained. Transcript content is stored only when you explicitly click Save to Library, and you can delete saved items at any time.",
   },
   {
     q: "What's the difference between Free and Pro?",
-    a: "Free: 3 transcripts per day, 5-minute limit, .txt output, no account needed. Pro: 300 transcripts per month, videos up to 60 minutes, and .txt plus .srt download — $7/month or $49/year.",
+    a: "Free: 3 transcripts per day, 5-minute limit, 20 saved Library items, and TXT output. Pro: 300 per month, batch research, unlimited Library storage, videos up to 60 minutes, and SRT/VTT/CSV export — $8/month or $49/year.",
   },
 ];
 
@@ -129,4 +131,4 @@ export const TRADEMARK_NOTICE =
 
 // Inline disclaimer shown under every transcript result.
 export const RESULT_DISCLAIMER =
-  "AI-generated transcript — accuracy may vary. Review before use.";
+  "AI-generated transcript and rule-based structure draft — accuracy may vary. Review both against the source before use.";

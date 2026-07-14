@@ -7,7 +7,7 @@ There are three realistic ways to turn a TikTok into text in 2026. Here is what 
 
 ## 1. A free transcript tool (fastest)
 
-Paste the video link into a tool like [ReelTranscript](/tiktok-to-text), let it process the audio, and you get text you can copy plus a downloadable file.
+Paste the video link into [ReelTranscript](/), let it process the audio, and you get text you can copy plus a downloadable file.
 
 **Best for:** speed, accuracy on clear speech, and getting a file you can actually use. The free tier covers a few videos a day with no account.
 
@@ -31,7 +31,7 @@ Play the video at 0.5x speed and type. For a 30-second clip it is fine; for anyt
 
 ## Which should you use?
 
-If you just need the words once, the auto-caption route is free and built in. If you need a clean, exportable transcript — especially a **.srt subtitle file** for editing — a dedicated tool is faster and far less frustrating. Start with the [TikTok to text tool](/tiktok-to-text) and only fall back to manual typing for tiny quotes.
+If you just need the words once, the auto-caption route is free and built in. If you need a clean, exportable transcript — especially a **.srt subtitle file** for editing — a dedicated tool is faster and far less frustrating. Start with the [TikTok transcript tool](/) and only fall back to manual typing for tiny quotes.
 
 > Transcripts are AI-generated and may contain errors. Review before quoting or publishing.
 `,
@@ -42,7 +42,7 @@ Turning a public Instagram Reel into text only takes a few steps. Here is the wh
 ## The quick version
 
 1. Open the Reel and tap **Share → Copy link**.
-2. Paste the link into the [Instagram transcript tool](/instagram).
+2. Paste the link into the [Instagram transcript tool](/instagram-transcript-generator).
 3. Press Transcribe, wait for processing, and copy the text — or download it.
 
 That's it. No app to install, no account to create. Language is detected automatically, so a Reel in Portuguese comes back in Portuguese.
@@ -64,7 +64,7 @@ The transcript is a starting point, not the finish line:
 
 Accuracy varies with audio quality, language, accents, background music, and overlapping speakers. Always read the transcript before you publish — and remember you're responsible for having the right to use any video you transcribe.
 
-Ready to try it? Head to the [Instagram transcript tool](/instagram) and paste a public Reel link.
+Ready to try it? Head to the [Instagram transcript tool](/instagram-transcript-generator) and paste a public Reel link.
 `,
 
   "tiktok-script-extractor": `
@@ -77,7 +77,7 @@ A good TikTok is engineered. The first line stops the scroll, the middle deliver
 ## How to extract a script
 
 1. Copy the video link.
-2. Paste it into the [TikTok script extractor](/tiktok-to-text).
+2. Paste it into the [TikTok script extractor](/tiktok-script-extractor).
 3. Read the transcript as a script: mark the hook (first 1–2 sentences), the body, and the call to action.
 
 Because the transcript is plain text, you can drop it into a doc and annotate it.
@@ -96,7 +96,7 @@ Run your past uploads through the extractor and you'll spot what your best-perfo
 
 > Only transcribe content you have the right to use, and treat extracted scripts as research, not something to copy word-for-word. Transcripts are AI-generated and may contain errors.
 
-Start pulling scripts with the [free TikTok transcript tool](/tiktok-to-text).
+Start pulling scripts with the [free TikTok transcript tool](/).
 `,
 
   "transcribe-tiktok-video": `
@@ -105,7 +105,7 @@ One convenient way to transcribe a TikTok video is to let a tool process the pub
 ## The link-based method
 
 1. Tap **Share → Copy link** on the TikTok.
-2. Paste it into the [TikTok to text tool](/tiktok-to-text).
+2. Paste it into the [TikTok transcript tool](/).
 3. Press Transcribe and wait for the audio to process.
 4. Copy it, or download as **.txt**. Pro users can export **.srt** with timestamps.
 

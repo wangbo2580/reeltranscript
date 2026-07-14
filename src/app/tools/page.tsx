@@ -5,6 +5,8 @@ import { Footer } from "@/components/layout/Footer";
 import { SectionLabel } from "@/components/ui/SectionLabel";
 import { FUNNEL_TOOLS } from "@/lib/funnel-tools";
 
+const LAUNCH_TOOL_SLUGS = new Set(["srt-to-txt", "vtt-to-srt", "srt-editor", "mp3-to-text"]);
+
 export const metadata: Metadata = {
   title: "Free Video & Subtitle Tools — ReelTranscript",
   description:
@@ -35,7 +37,7 @@ export default function ToolsIndexPage() {
 
         <section className="px-6 pb-[80px]">
           <div className="mx-auto grid max-w-[900px] grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {FUNNEL_TOOLS.map((t) => (
+            {FUNNEL_TOOLS.filter((tool) => LAUNCH_TOOL_SLUGS.has(tool.slug)).map((t) => (
               <Link
                 key={t.slug}
                 href={`/tools/${t.slug}`}

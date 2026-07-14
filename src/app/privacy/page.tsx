@@ -5,7 +5,7 @@ import { PRIVACY_MD } from "@/content/legal";
 export const metadata: Metadata = {
   title: "Privacy Policy",
   description:
-    "How ReelTranscript handles your data. We process audio in real time and do not store transcripts. IP rate-limiting data retained 90 days.",
+    "How ReelTranscript processes source media, handles rate limits, and stores transcripts only after an explicit Save to Library action.",
   alternates: { canonical: "/privacy" },
 };
 

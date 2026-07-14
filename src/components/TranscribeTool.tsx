@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { trackEvent } from "@/lib/analytics";
 import { RESULT_DISCLAIMER } from "@/lib/site";
 import { loadHistory, addHistory, clearHistory, type HistoryItem } from "@/lib/history";
 import { useAuth } from "@/lib/useAuth";
+import { analyzeTranscript, detectPlatform, type ScriptAnalysis } from "@/lib/script-analysis";
+import { ScriptAnalysisPanel } from "@/components/results/ScriptAnalysisPanel";
 
 type TranscriptResult = {
   transcript: string;
@@ -38,20 +41,27 @@ export function TranscribeTool({
   const [copied, setCopied] = useState(false);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const auth = useAuth();
-  const [downloadingSrt, setDownloadingSrt] = useState(false);
+  const [downloadingFormat, setDownloadingFormat] = useState<"srt" | "vtt" | null>(null);
+  const [sourceUrl, setSourceUrl] = useState("");
+  const [analysis, setAnalysis] = useState<ScriptAnalysis | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveMessage, setSaveMessage] = useState("");
 
   const showHistory = !compact;
 
   useEffect(() => {
     // History is intentionally browser-only and loaded after hydration.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (showHistory) setHistory(loadHistory());
+    if (!showHistory) return;
+    const timer = window.setTimeout(() => setHistory(loadHistory()), 0);
+    return () => window.clearTimeout(timer);
   }, [showHistory]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
     setResult(null);
+    setAnalysis(null);
+    setSaveMessage("");
 
     if (!isSupportedUrl(url)) {
       setStatus("error");
@@ -85,6 +95,8 @@ export function TranscribeTool({
 
       const data = (await res.json()) as TranscriptResult;
       setResult(data);
+      setSourceUrl(url.trim());
+      setAnalysis(analyzeTranscript(data.transcript));
       setStatus("done");
       trackEvent("tool_result_view", { location: compact ? "seo_page" : "hero" });
 
@@ -110,8 +122,40 @@ export function TranscribeTool({
       language: item.language,
       timestamps: item.timestamps,
     });
+    setSourceUrl(item.url);
+    setAnalysis(analyzeTranscript(item.transcript));
     setStatus("done");
     setError("");
+    setSaveMessage("");
+  }
+
+  async function handleSave() {
+    if (!result || !sourceUrl || !analysis) return;
+    setSaving(true);
+    setSaveMessage("");
+    try {
+      const response = await fetch("/api/library", {
+        method: "POST",
+        credentials: "include",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          sourceUrl,
+          platform: detectPlatform(sourceUrl),
+          transcript: result.transcript,
+          language: result.language,
+          timestamps: result.timestamps,
+          analysis,
+        }),
+      });
+      const body = (await response.json().catch(() => null)) as { error?: string } | null;
+      if (!response.ok) throw new Error(body?.error || "Could not save this transcript.");
+      setSaveMessage("Saved to your Library.");
+      trackEvent("library_save", { platform: detectPlatform(sourceUrl) });
+    } catch (cause) {
+      setSaveMessage(cause instanceof Error ? cause.message : "Could not save this transcript.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   function handleCopy() {
@@ -135,11 +179,11 @@ export function TranscribeTool({
     trackEvent("download_click", { format: "txt" });
   }
 
-  async function handleDownloadSrt() {
+  async function handleDownloadSubtitle(format: "srt" | "vtt") {
     if (!result?.timestamps?.length) return;
-    setDownloadingSrt(true);
+    setDownloadingFormat(format);
     try {
-      const response = await fetch("/api/export/srt", {
+      const response = await fetch(`/api/export/${format}`, {
         method: "POST",
         credentials: "include",
         headers: { "content-type": "application/json" },
@@ -147,20 +191,20 @@ export function TranscribeTool({
       });
       if (!response.ok) {
         const body = (await response.json().catch(() => null)) as { error?: string } | null;
-        throw new Error(body?.error || "SRT export failed.");
+        throw new Error(body?.error || `${format.toUpperCase()} export failed.`);
       }
       const blob = await response.blob();
       const href = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = href;
-      a.download = "transcript.srt";
+      a.download = `transcript.${format}`;
       a.click();
       URL.revokeObjectURL(href);
-      trackEvent("download_click", { format: "srt" });
+      trackEvent("download_click", { format });
     } catch (error) {
-      setError(error instanceof Error ? error.message : "SRT export failed.");
+      setError(error instanceof Error ? error.message : `${format.toUpperCase()} export failed.`);
     } finally {
-      setDownloadingSrt(false);
+      setDownloadingFormat(null);
     }
   }
 
@@ -218,22 +262,57 @@ export function TranscribeTool({
                 Download .txt
               </button>
               {auth.plan === "pro" && result.timestamps?.length ? (
-                <button
-                  type="button"
-                  disabled={downloadingSrt}
-                  onClick={handleDownloadSrt}
-                  className="rounded-lg border border-iris/50 px-3 py-1.5 text-xs font-medium text-irislight transition-colors hover:bg-iris/[0.08] disabled:opacity-60"
-                >
-                  {downloadingSrt ? "Preparing…" : "Download .srt"}
-                </button>
+                <>
+                  {(["srt", "vtt"] as const).map((format) => (
+                    <button
+                      key={format}
+                      type="button"
+                      disabled={downloadingFormat !== null}
+                      onClick={() => void handleDownloadSubtitle(format)}
+                      className="rounded-lg border border-iris/50 px-3 py-1.5 text-xs font-medium text-irislight transition-colors hover:bg-iris/[0.08] disabled:opacity-60"
+                    >
+                      {downloadingFormat === format
+                        ? "Preparing…"
+                        : `Download .${format}`}
+                    </button>
+                  ))}
+                </>
               ) : null}
             </div>
           </div>
           <p className="max-h-72 overflow-y-auto whitespace-pre-wrap break-words text-sm leading-[1.7] text-body">
             {result.transcript}
           </p>
+          {analysis ? <ScriptAnalysisPanel analysis={analysis} /> : null}
+          <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-linesub pt-4">
+            {auth.authenticated ? (
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => void handleSave()}
+                className="rounded-lg border border-iris/50 bg-iris/[0.08] px-3.5 py-2 text-xs font-semibold text-irislight disabled:opacity-60"
+              >
+                {saving ? "Saving…" : "Save to Library"}
+              </button>
+            ) : (
+              <Link
+                href="/api/auth/login"
+                prefetch={false}
+                className="rounded-lg border border-iris/50 bg-iris/[0.08] px-3.5 py-2 text-xs font-semibold text-irislight"
+              >
+                Sign in to save
+              </Link>
+            )}
+            <Link href="/library" className="rounded-lg border border-line px-3.5 py-2 text-xs font-medium text-muted">
+              Open Library
+            </Link>
+            <Link href="/batch" className="rounded-lg border border-line px-3.5 py-2 text-xs font-medium text-muted">
+              Compare up to 10 videos
+            </Link>
+            {saveMessage ? <span className="text-xs text-muted" role="status">{saveMessage}</span> : null}
+          </div>
           <p className="mt-4 border-t border-linesub pt-3 text-[11px] text-muted">
-            ⚠️ {RESULT_DISCLAIMER}
+            {RESULT_DISCLAIMER}
           </p>
         </div>
       )}

@@ -99,7 +99,7 @@ export function Pricing() {
                       onClick={() => handleCheckout("monthly")}
                       className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-irislight/35 bg-iris text-[15px] font-semibold text-white transition-colors hover:bg-irisdeep disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                      {checkoutPlan === "monthly" ? "Opening PayPal…" : "Get Pro — $7/month"}
+                      {checkoutPlan === "monthly" ? "Opening PayPal…" : "Get Pro — $8/month"}
                     </button>
                     <button
                       type="button"

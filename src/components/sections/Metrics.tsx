@@ -1,9 +1,9 @@
 const METRICS = [
   { value: "3", label: "Free per day, no account" },
   { value: "30+", label: "Languages auto-detected" },
-  { value: "<10s", label: "Most videos" },
-  { value: "0", label: "Transcripts stored" },
-  { value: "3", label: "Platforms in one" },
+  { value: "5", label: "Reviewable script sections" },
+  { value: "20", label: "Free Library items" },
+  { value: "10", label: "URLs per Pro batch" },
 ];
 
 export function Metrics() {

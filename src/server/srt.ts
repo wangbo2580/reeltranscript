@@ -13,6 +13,10 @@ function srtTime(seconds: number): string {
   return `${pad(h)}:${pad(m)}:${pad(s)},${pad(millis, 3)}`;
 }
 
+function vttTime(seconds: number): string {
+  return srtTime(seconds).replace(",", ".");
+}
+
 export function segmentsToSrt(segments: Segment[]): string {
   return segments
     .map((seg, i) => {
@@ -20,4 +24,15 @@ export function segmentsToSrt(segments: Segment[]): string {
       return `${i + 1}\n${srtTime(seg.start)} --> ${srtTime(seg.end)}\n${text}\n`;
     })
     .join("\n");
+}
+
+export function segmentsToVtt(segments: Segment[]): string {
+  const cues = segments
+    .map((segment) => {
+      const text = segment.text.trim();
+      return `${vttTime(segment.start)} --> ${vttTime(segment.end)}\n${text}`;
+    })
+    .join("\n\n");
+
+  return `WEBVTT\n\n${cues}\n`;
 }

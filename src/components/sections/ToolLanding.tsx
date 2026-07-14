@@ -22,14 +22,24 @@ type Props = {
 const VALUE_ANCHORS = [
   "Accurate AI transcription",
   "Files up to 60 minutes",
-  ".srt subtitles with timestamps",
+  ".srt and .vtt subtitles with timestamps",
   "30+ languages",
-  "300 transcripts / month",
+  "Batch workspace for up to 10 URLs",
+  "Unlimited saved transcript Library",
 ];
+
+const LAUNCH_TOOL_HREFS = new Set([
+  "/tools/srt-to-txt",
+  "/tools/vtt-to-srt",
+  "/tools/srt-editor",
+  "/tools/mp3-to-text",
+]);
 
 export function ToolLanding({ slug, h1, h1Accent, subhead, steps, sections, faqs, tool }: Props) {
   const href = `/tools/${slug}`;
-  const relatedTools = TOOL_CARDS.filter((c) => c.href !== href).slice(0, 6);
+  const relatedTools = TOOL_CARDS.filter(
+    (card) => card.href !== href && LAUNCH_TOOL_HREFS.has(card.href),
+  );
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -149,7 +159,7 @@ export function ToolLanding({ slug, h1, h1Accent, subhead, steps, sections, faqs
                 <div className="mb-1 text-[13px] font-semibold text-ink">
                   Transcribe more with Pro
                 </div>
-                <div className="mb-3.5 text-xs text-muted">$7/month · cancel anytime</div>
+                <div className="mb-3.5 text-xs text-muted">$8/month · cancel anytime</div>
                 <ul className="mb-4 flex flex-col gap-1.5">
                   {VALUE_ANCHORS.map((v) => (
                     <li key={v} className="flex items-start gap-2 text-[13px] text-body">
@@ -162,7 +172,7 @@ export function ToolLanding({ slug, h1, h1Accent, subhead, steps, sections, faqs
                   href="/#pricing"
                   className="inline-flex min-h-10 w-full items-center justify-center rounded-lg border border-irislight/35 bg-iris px-4 text-[13px] font-semibold text-white transition-colors hover:bg-irisdeep"
                 >
-                  Get Pro — $7/mo
+                  Get Pro — $8/mo
                 </Link>
               </div>
             </aside>

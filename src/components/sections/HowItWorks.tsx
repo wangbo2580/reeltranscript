@@ -4,17 +4,17 @@ const STEPS = [
   {
     n: "1",
     title: "Paste the Link",
-    body: "Any TikTok, Instagram Reel, or Facebook video URL. Public videos only — no login, no extension needed.",
+    body: "Start with a public TikTok URL. Instagram Reels are available in beta. No extension or account is required for the first result.",
   },
   {
     n: "2",
-    title: "AI Transcribes",
-    body: "Our AI detects the language automatically and converts every spoken word to clean, readable text.",
+    title: "Review the Transcript",
+    body: "Speech recognition returns readable text and available timestamps. The result stays unsaved unless you explicitly choose otherwise.",
   },
   {
     n: "3",
-    title: "Copy or Download",
-    body: "Copy to clipboard, or download as .txt. Pro users also get .srt subtitle files with timestamps.",
+    title: "Map and Reuse the Structure",
+    body: "Review the Hook, Problem, Solution, Proof, and CTA draft. Save selected research or compare up to 10 videos with Pro.",
   },
 ];
 
@@ -25,7 +25,7 @@ export function HowItWorks() {
         <div className="mb-12">
           <SectionLabel>How It Works</SectionLabel>
           <h2 className="mt-3 text-3xl font-bold tracking-[-0.03em] text-ink">
-            From URL to text in three steps
+            From URL to reviewable script research
           </h2>
         </div>
 

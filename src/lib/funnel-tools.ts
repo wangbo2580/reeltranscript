@@ -229,7 +229,7 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
       { n: "3", t: "Copy or download", d: ".txt for everyone; .srt with timestamps on Pro" },
     ],
     bridge: {
-      line: "Need long files, speaker-ready .srt, or 300/month? Pro is $7/month.",
+      line: "Need long files, subtitle exports, a saved Library, or batch research? Pro is $8/month.",
       ctaLabel: "See Pro",
       ctaHref: "/#pricing",
     },
@@ -242,7 +242,7 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
       {
         heading: "Free vs Pro",
         body:
-          "Free gives you 3 transcripts per day for files up to 5 minutes, with no account needed. Pro ($7/month) raises that to 300 per month, files up to 60 minutes, and adds .srt subtitle export — ideal for podcasters, journalists, and creators who transcribe regularly.",
+          "Free gives you 3 transcripts per day for files up to 5 minutes, with no account needed. Pro ($8/month) handles files up to 60 minutes and adds .srt/.vtt export, an unlimited saved Library, and a batch workspace for recurring research.",
       },
       {
         heading: "Accurate, but always review",
@@ -266,7 +266,7 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
       },
       {
         q: "Is my audio stored?",
-        a: "No. Your file is processed for transcription and deleted right after — we don't keep your audio or the transcript on our servers.",
+        a: "The uploaded audio is processed for transcription and not retained by ReelTranscript. The transcript is only stored in your cloud Library if you sign in and explicitly choose Save.",
       },
       {
         q: "Can I get subtitles (.srt) with timestamps?",

@@ -2,28 +2,28 @@ import { SectionLabel } from "@/components/ui/SectionLabel";
 
 const CASES = [
   {
-    role: "Content Creator",
+    role: "UGC Creator",
     before:
       "Manually re-watching your 3-minute video and typing out the script for your caption. 30 minutes of work.",
     after:
-      "Paste the URL, let the audio process, then trim the transcript into a caption.",
-    bridge: "Paste the link → Get the text",
+      "Paste the URL, review the transcript and Hook/Proof/CTA draft, then save the useful structure.",
+    bridge: "Transcript → Structure → Your next brief",
   },
   {
-    role: "Video Editor",
+    role: "Content Strategist",
     before:
-      "Creating subtitles manually in Premiere. A 5-minute video takes 45 minutes to caption, one word at a time.",
+      "Saving promising videos in scattered bookmarks with no searchable record of what each script actually said.",
     after:
-      "Download the .srt file with timestamps and import it into Premiere, CapCut, or DaVinci.",
-    bridge: "Download .srt → Import into editor",
+      "Save selected transcripts to a searchable Library and return to the exact source URL when writing a brief.",
+    bridge: "Save → Tag → Search",
   },
   {
-    role: "Researcher / Marketer",
+    role: "Agency / Media Buyer",
     before:
       "Watching 10 competitor videos to understand their messaging. No searchable record left behind.",
     after:
-      "Transcribe the videos, search with Ctrl+F, and review quotes, keywords, and talking points.",
-    bridge: "Transcribe → Search → Analyze",
+      "Process 10 links in a batch, compare Hook and CTA patterns, and export the evidence as CSV.",
+    bridge: "Batch → Compare → Export",
   },
 ];
 

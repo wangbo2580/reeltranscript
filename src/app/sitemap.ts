@@ -1,8 +1,7 @@
 import type { MetadataRoute } from "next";
 import { SITE } from "@/lib/site";
 import { STATIC_ROUTES } from "@/lib/seo-pages";
-import { LONGTAIL_PAGES } from "@/lib/longtail-pages";
-import { TOOL_ROUTES } from "@/lib/funnel-tools";
+const LAUNCH_TOOLS = ["srt-to-txt", "vtt-to-srt", "srt-editor", "mp3-to-text"] as const;
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();
@@ -21,22 +20,17 @@ export default function sitemap(): MetadataRoute.Sitemap {
             : 0.5,
   }));
 
-  const longtailEntries = LONGTAIL_PAGES.map((p) => ({
-    url: `${SITE.url}/${p.slug}`,
-    lastModified: now,
-    changeFrequency: "monthly" as const,
-    priority: 0.7,
-  }));
-
   const toolEntries = [
     { url: `${SITE.url}/tools`, lastModified: now, changeFrequency: "monthly" as const, priority: 0.7 },
-    ...TOOL_ROUTES.map((route) => ({
-      url: `${SITE.url}${route}`,
+    ...LAUNCH_TOOLS.map((slug) => ({
+      url: `${SITE.url}/tools/${slug}`,
       lastModified: now,
       changeFrequency: "monthly" as const,
       priority: 0.65,
     })),
   ];
 
-  return [...staticEntries, ...longtailEntries, ...toolEntries];
+  // Timestamp-dependent long-tail pages stay out of the launch sitemap until
+  // real URL tests confirm stable timestamp output across supported sources.
+  return [...staticEntries, ...toolEntries];
 }

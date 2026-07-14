@@ -3,11 +3,10 @@
 export type SeoCard = { href: string; title: string; desc: string };
 
 export const SEO_CARDS: SeoCard[] = [
-  { href: "/", title: "All Platforms", desc: "TikTok plus Instagram and Facebook beta support" },
-  { href: "/tiktok-to-text", title: "TikTok to Text", desc: "Turn public TikTok audio into text" },
-  { href: "/instagram", title: "Instagram Reels to Text", desc: "Public Reel transcription in beta" },
-  { href: "/facebook", title: "Facebook to Text", desc: "Public Facebook and Watch links (beta)" },
-  { href: "/reel-transcript", title: "Reel Transcript", desc: "Any short-form reel to clean text" },
+  { href: "/", title: "TikTok Transcript Generator", desc: "Turn a public TikTok into text and script structure" },
+  { href: "/tiktok-script-extractor", title: "TikTok Script Extractor", desc: "Review the Hook, Problem, Solution, Proof, and CTA" },
+  { href: "/instagram-transcript-generator", title: "Instagram Reel Transcript", desc: "Public Reel transcription in beta" },
+  { href: "/tools/mp3-to-text", title: "MP3 to Text", desc: "Upload an audio file for transcription" },
 ];
 
 // Blog posts (informational). Single source for the blog index + sitemap.
@@ -29,13 +28,6 @@ export const BLOG_POSTS: BlogMeta[] = [
     date: "2026-06-16",
   },
   {
-    slug: "tiktok-script-extractor",
-    title: "TikTok Script Extractor: Pull the Script From Any Video",
-    description:
-      "How creators extract the script, hook, and structure from a TikTok video — for swipe files, research, and repurposing — using a free transcript tool.",
-    date: "2026-06-16",
-  },
-  {
     slug: "transcribe-tiktok-video",
     title: "How to Transcribe a TikTok Video Fast",
     description:
@@ -47,11 +39,8 @@ export const BLOG_POSTS: BlogMeta[] = [
 // Routes that exist as static pages (drives sitemap.ts).
 export const STATIC_ROUTES = [
   "/",
-  "/instagram",
-  "/tiktok-to-text",
-  "/facebook",
-  "/reel-transcript",
-  "/compare/reeltranscript-vs-tokscript",
+  "/tiktok-script-extractor",
+  "/instagram-transcript-generator",
   "/blog",
   ...BLOG_POSTS.map((p) => `/blog/${p.slug}`),
   "/privacy",

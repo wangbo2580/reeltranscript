@@ -5,8 +5,8 @@ import { segmentsToSrt, type Segment } from "@/server/srt";
 
 export const dynamic = "force-dynamic";
 
-// Pro-only. We don't store transcripts, so the client posts back the timestamps
-// it already received from /api/transcribe, and we render a .srt file.
+// Pro-only. Export uses the timestamps already returned to the client. Saving a
+// transcript to the cloud Library remains a separate, explicit user action.
 export async function POST(req: Request): Promise<Response> {
   const env = getEnv();
 

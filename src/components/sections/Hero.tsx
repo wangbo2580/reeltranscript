@@ -12,14 +12,14 @@ export function Hero() {
         </div>
 
         <h1 className="h-display mb-5 text-4xl font-extrabold text-ink sm:text-5xl lg:text-[4rem]">
-          Social Videos to Text.
+          TikTok Transcript Generator.
           <br />
-          <span className="text-irislight">Without manual typing.</span>
+          <span className="text-irislight">From video to script structure.</span>
         </h1>
 
         <p className="mx-auto mb-10 max-w-[480px] text-[17px] leading-[1.7] text-muted sm:text-lg">
-          Paste a public TikTok, Instagram Reel, or Facebook video URL and turn the
-          spoken audio into editable text. 3 free per day.
+          Paste a public TikTok URL. Get the full transcript, timestamps, and a reviewable
+          Hook, Problem, Solution, Proof, and CTA draft.
         </p>
 
         <div className="mx-auto max-w-[640px]">
@@ -27,7 +27,7 @@ export function Hero() {
         </div>
 
         <p className="mt-5 text-[13px] text-muted">
-          3 free per day &nbsp;·&nbsp; No signup &nbsp;·&nbsp; No credit card
+          Try without signup &nbsp;·&nbsp; Save only when you choose &nbsp;·&nbsp; No credit card
         </p>
 
         <div className="mt-5 flex flex-wrap justify-center gap-2">

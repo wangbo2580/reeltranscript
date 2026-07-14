@@ -3,9 +3,9 @@ import { Button } from "@/components/ui/Button";
 
 const FEATURES = [
   {
-    title: "TikTok + Instagram Beta + Facebook Beta",
+    title: "TikTok First, Instagram Beta",
     pro: false,
-    body: "One workflow for public video links. Instagram and Facebook support are in beta while we validate provider reliability.",
+    body: "TikTok is the stable launch focus. Public Instagram Reels stay in beta until provider reliability clears the launch gate.",
   },
   {
     title: ".SRT Export with Timestamps",
@@ -18,14 +18,14 @@ const FEATURES = [
     body: "No dropdowns to configure. English, Spanish, Korean, Japanese, Chinese — detected from the audio.",
   },
   {
-    title: "Transcripts Are Not Stored",
+    title: "Save Only When You Choose",
     pro: false,
-    body: "Audio is processed and immediately discarded. We don't store your video, audio, or transcript after delivery.",
+    body: "Source media is processed temporarily and discarded. Transcript text is stored only after you explicitly choose Save to Library.",
   },
   {
     title: "No Account Required",
     pro: false,
-    body: "For free use, just paste the link. Google sign-in is only required to link paid Pro access to an account.",
+    body: "Try the core tool without signing in. An account is required only for Library storage, batch research, and Pro access.",
   },
 ];
 
