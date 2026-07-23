@@ -42,6 +42,12 @@ export function Header() {
                 </span>
               )}
               <span className="max-w-[160px] truncate text-sm text-muted">{auth.email}</span>
+              <Link
+                href="/account"
+                className="text-sm font-medium text-muted transition-colors hover:text-body"
+              >
+                Account
+              </Link>
               <button
                 type="button"
                 onClick={signOut}
@@ -101,18 +107,27 @@ export function Header() {
             ))}
 
             {auth.authenticated ? (
-              <div className="mt-2 flex items-center justify-between rounded-lg border border-line px-3 py-2.5">
-                <span className="max-w-[180px] truncate text-sm text-muted">
+              <div className="mt-2 flex flex-col gap-2 rounded-lg border border-line px-3 py-2.5">
+                <span className="max-w-full truncate text-sm text-muted">
                   {isPro ? "Pro · " : ""}
                   {auth.email}
                 </span>
-                <button
-                  type="button"
-                  onClick={signOut}
-                  className="text-sm font-medium text-muted hover:text-body"
-                >
-                  Sign out
-                </button>
+                <div className="flex items-center justify-between">
+                  <Link
+                    href="/account"
+                    onClick={() => setOpen(false)}
+                    className="text-sm font-medium text-muted hover:text-body"
+                  >
+                    Account
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={signOut}
+                    className="text-sm font-medium text-muted hover:text-body"
+                  >
+                    Sign out
+                  </button>
+                </div>
               </div>
             ) : (
               <>

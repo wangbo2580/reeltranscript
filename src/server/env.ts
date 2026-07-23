@@ -18,15 +18,16 @@ export interface AppEnv {
   UPLOAD_HOURLY_LIMIT: string;
   FUNASR_BASE_URL: string;
   FUNASR_MODEL: string;
-  PAYPAL_ENV: string; // 'sandbox' | 'live'
-  PAYPAL_PLAN_MONTHLY: string; // P-xxxx billing plan id (created in dashboard)
-  PAYPAL_PLAN_ANNUAL: string; // P-xxxx billing plan id
+  // Creem (Merchant of Record). test|prod picks the API base; product ids and
+  // the API base must never be taken from client input.
+  CREEM_MODE: string; // 'test' | 'prod'
+  CREEM_PRODUCT_MONTHLY: string; // Creem product id (monthly)
+  CREEM_PRODUCT_ANNUAL: string; // Creem product id (annual)
   // secrets (wrangler secret put)
   ALIYUN_ASR_API_KEY: string;
   RATE_LIMIT_SECRET: string; // HMAC key for pseudonymous IP identifiers (openssl rand -hex 32)
-  PAYPAL_CLIENT_ID: string;
-  PAYPAL_CLIENT_SECRET: string;
-  PAYPAL_WEBHOOK_ID: string;
+  CREEM_API_KEY: string; // Creem secret API key (test/prod distinct)
+  CREEM_WEBHOOK_SECRET: string; // HMAC key to verify creem-signature
   RAPIDAPI_KEY?: string; // optional: Instagram/Facebook media resolution
 
   // auth (Google OAuth + session)

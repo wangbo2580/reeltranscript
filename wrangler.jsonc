@@ -44,14 +44,13 @@
 			"GOOGLE_CLIENT_SECRET",
 			"GOOGLE_REDIRECT_URI",
 			"SESSION_SECRET",
-			"PAYPAL_CLIENT_ID",
-			"PAYPAL_CLIENT_SECRET",
-			"PAYPAL_WEBHOOK_ID"
+			"CREEM_API_KEY",
+			"CREEM_WEBHOOK_SECRET"
 		]
 	},
 
 	/**
-	 * D1 — usage counters (anonymous IP rate limiting) + PayPal orders.
+	 * D1 — usage counters (anonymous IP rate limiting) + Creem orders/subscriptions.
 	 * Database "reeltranscript" created; id below. Apply schema before deploy:
 	 *   npx wrangler d1 migrations apply reeltranscript --remote
 	 */
@@ -77,8 +76,9 @@
 	],
 
 	/**
-	 * Non-secret runtime config. Secrets (ALIYUN_ASR_API_KEY, PAYPAL_*, RAPIDAPI_KEY)
-	 * are set via `wrangler secret put` — never put them here.
+	 * Non-secret runtime config. Secrets (ALIYUN_ASR_API_KEY, RATE_LIMIT_SECRET,
+	 * CREEM_API_KEY, CREEM_WEBHOOK_SECRET, RAPIDAPI_KEY) are set via
+	 * `wrangler secret put` — never put them here.
 	 */
 	"vars": {
 		"APP_ORIGIN": "https://reeltranscript.com",
@@ -91,10 +91,10 @@
 		// current DashScope docs before launch (region + model id may change).
 		"FUNASR_BASE_URL": "https://dashscope-intl.aliyuncs.com",
 		"FUNASR_MODEL": "fun-asr-mtl-2025-08-25",
-		// PayPal: "sandbox" while testing, "live" after switching to production app.
-		"PAYPAL_ENV": "sandbox",
-		// Billing plan ids — create plans in the PayPal dashboard, then paste P-xxx here.
-		"PAYPAL_PLAN_MONTHLY": "PLACEHOLDER_P_MONTHLY",
-		"PAYPAL_PLAN_ANNUAL": "PLACEHOLDER_P_ANNUAL"
+		// Creem: "test" uses test-api.creem.io, "prod" uses api.creem.io.
+		"CREEM_MODE": "test",
+		// Creem product ids — create products in the Creem dashboard, then paste here.
+		"CREEM_PRODUCT_MONTHLY": "PLACEHOLDER_CREEM_MONTHLY",
+		"CREEM_PRODUCT_ANNUAL": "PLACEHOLDER_CREEM_ANNUAL"
 	}
 }

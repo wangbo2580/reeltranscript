@@ -5,7 +5,7 @@ import { currentUser, isPro, buildSessionCookie } from "@/server/auth";
 export const dynamic = "force-dynamic";
 
 // Returns the current user + plan. Re-issues the session cookie so a plan change
-// (e.g. right after a PayPal upgrade) is reflected without re-login.
+// (e.g. right after a Creem upgrade) is reflected without re-login.
 export async function GET(req: Request): Promise<Response> {
   const env = getEnv();
   const user = await currentUser(req, env);

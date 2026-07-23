@@ -32,14 +32,16 @@ Contact for privacy matters: **privacy@reeltranscript.com**
 
 **Google Account Details (Signed-in Users)** — If you sign in, Google shares your stable account identifier, email address, and display name with us. We use them to create your account and link paid access to it.
 
-**PayPal Purchase Details (Paid Users)** — PayPal sends us purchase and subscription identifiers needed to activate and manage your plan. Payment card details remain with PayPal.
+**Payment Details (Paid Users)** — Payments are handled by **Creem**, our Merchant of Record. Creem sends us your email and the order/subscription identifiers needed to activate and manage your plan. Your payment card details are handled entirely by Creem and its payment partners and are never received or stored by us.
+
+**Locally Cached Transcripts** — Your recent transcripts are cached in your browser's local storage, on your device only. This history is never uploaded to us and can be cleared from the tool at any time.
 
 ### 2.3 What We Do NOT Collect
 
 - We do not store audio files extracted from videos.
 - We do not store transcription results unless a signed-in user explicitly chooses Save to Library.
 - We do not require account registration for the first free use. Google sign-in is required for Library storage and paid plans.
-- We do not collect your name, phone number, or payment card details (payments are processed entirely by PayPal).
+- We do not collect your name, phone number, or payment card details (payments are processed entirely by Creem as Merchant of Record).
 
 ## 3. Why We Collect It (Legal Basis)
 
@@ -48,7 +50,7 @@ Contact for privacy matters: **privacy@reeltranscript.com**
 | IP address + usage count | Enforce free-tier daily limits; prevent abuse | Legitimate Interests |
 | Video URL | Process your transcription request | Contract |
 | Audio data (temporary) | Generate transcript via AI ASR | Contract |
-| Google account details + PayPal subscription data | Manage login, paid access, receipts, and support | Contract / Legal Obligation |
+| Google account details + Creem subscription data | Manage login, paid access, receipts, and support | Contract / Legal Obligation |
 | Saved Library content | Provide user-requested storage, search, and deletion | Contract |
 | Analytics data | Improve service, understand usage patterns | Consent / Legitimate Interests |
 
@@ -59,8 +61,10 @@ We share data with the following service providers:
 | Service | Purpose | Data Shared | Region |
 |:--|:--|:--|:--|
 | Alibaba Cloud — FunASR | AI speech-to-text transcription | Audio data (temporary, deleted after processing) | Singapore |
-| PayPal | Payment processing for Pro subscriptions | Order confirmation and email | Global |
-| Cloudflare | Hosting, CDN, DDoS protection, DNS | IP addresses (standard transit) | Global |
+| Creem (Merchant of Record) | Payment processing, tax calculation, invoicing for Pro subscriptions | Email and order/subscription identifiers | Global |
+| tikwm.com | Resolves public TikTok video URLs to a media file for transcription | Submitted TikTok URL | Global |
+| RapidAPI provider (when Instagram/Facebook is enabled) | Resolves public Instagram/Facebook video URLs | Submitted video URL | Global |
+| Cloudflare | Hosting, CDN, DDoS protection, DNS, and temporary audio upload storage (R2) | IP addresses (standard transit); uploaded audio (temporary) | Global |
 | Plausible Analytics | Privacy-friendly website analytics | No personal data; no cookies | EU |
 | Google Analytics 4 | Website traffic analysis | Anonymized session data; IP anonymization enabled | Global |
 | Microsoft Clarity | Session replay and heatmap analysis | Anonymized click/scroll behavior | Global |
@@ -73,7 +77,7 @@ We do not sell your personal data to any third party.
 |:--|:--|:--|
 | IP-based usage counter | Cloudflare D1 | 90 days, then automatically deleted |
 | User account + Pro subscription records | Cloudflare D1 | Account lifetime; billing records retained for subscription duration + 3 years |
-| Audio data | Not stored | Processed in memory; immediately discarded |
+| Audio data | Audio uploaded via the file tool is stored briefly in Cloudflare R2; audio from a submitted URL is streamed to the transcription provider | Deleted immediately after transcription (short time-to-live); not retained |
 | Video URLs | Cloudflare D1 only when saved with a Library item | Until you delete the item or account |
 | Transcription results and structure drafts | Cloudflare D1 only after explicit Save to Library | Until you delete the item or account |
 
@@ -195,6 +199,8 @@ The free tier provides **3 transcriptions per day** per IP address, with a maxim
 
 We offer monthly and annual subscription plans as described on our Pricing page. Plan features and limits are as specified on the Pricing page at the time of purchase.
 
+Payments are processed by **Creem**, which acts as the **Merchant of Record** for your purchase. Creem handles payment processing, applicable taxes, and invoicing. ReelTranscript remains responsible for delivering the Service, providing support, and the content and compliance of the Service itself.
+
 ### 7.2 Automatic Renewal
 
 **Monthly and Annual plans renew automatically** unless you cancel before the next billing date. You will be charged the then-current subscription price at each renewal. Monthly renews every 30 days; Annual renews every 12 months.
@@ -246,7 +252,7 @@ export const REFUND_MD = `# Refund Policy
 **Effective Date:** June 20, 2026
 **Last Updated:** July 14, 2026
 
-This policy applies to all purchases made through **reeltranscript.com**, processed by **PayPal**.
+This policy applies to all purchases made through **reeltranscript.com**, processed by **Creem**, our Merchant of Record.
 
 ## 1. Monthly and Annual Subscriptions
 
@@ -254,7 +260,7 @@ This policy applies to all purchases made through **reeltranscript.com**, proces
 
 First-time subscribers (new accounts only) may request a full refund within **7 days** of their initial purchase, provided the refund request is submitted within 7 days of the purchase date and the subscriber has used fewer than **20 transcriptions** under the plan.
 
-**To request a refund**, contact us at **support@reeltranscript.com** with your PayPal order ID and email address. We will process eligible refunds within **5 business days**. The refund will appear in your PayPal account within **5–10 business days** after processing.
+**To request a refund**, contact us at **support@reeltranscript.com** with your Creem order ID (from your email receipt) and account email address. Eligible refunds are processed through Creem within **5 business days**. The refund will appear on your original payment method within **5–10 business days** after processing.
 
 ### Not Eligible for Refund
 
@@ -267,7 +273,7 @@ The following are not eligible for refunds:
 
 ## 2. Subscription Cancellation
 
-You may cancel your subscription at any time through PayPal's automatic-payment settings, or by emailing **support@reeltranscript.com** with your account email and "Cancel Subscription" in the subject line.
+You may cancel your subscription at any time through the Creem customer portal (open it via **Manage billing** on your account page), or by emailing **support@reeltranscript.com** with your account email and "Cancel Subscription" in the subject line.
 
 Upon cancellation, your subscription will remain active until the end of your current billing period, you will not be charged again after cancellation, and you will not receive a prorated refund for the unused portion of your current billing period.
 
@@ -277,7 +283,7 @@ If you have an issue with a charge, please contact us at **support@reeltranscrip
 
 ## 4. Taxes
 
-Prices shown on our Pricing page may exclude applicable sales tax or VAT. Any applicable taxes will be displayed at checkout before you confirm your purchase.
+Prices shown on our Pricing page may exclude applicable sales tax, VAT, or GST. As our Merchant of Record, **Creem** calculates and collects any applicable taxes, which are displayed at checkout before you confirm your purchase.
 
 ## 5. Contact
 
@@ -286,7 +292,7 @@ For refund requests or billing questions:
 **Email:** support@reeltranscript.com
 **Response time:** Within 2 business days
 
-Please include your PayPal order ID, account email, and reason for the refund request.`;
+Please include your Creem order ID (from your receipt), account email, and reason for the refund request.`;
 
 export const COOKIE_MD = `# Cookie Policy
 
