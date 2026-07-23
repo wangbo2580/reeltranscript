@@ -39,6 +39,7 @@
 	"secrets": {
 		"required": [
 			"ALIYUN_ASR_API_KEY",
+			"RATE_LIMIT_SECRET",
 			"GOOGLE_CLIENT_ID",
 			"GOOGLE_CLIENT_SECRET",
 			"GOOGLE_REDIRECT_URI",
@@ -85,6 +86,7 @@
 		"FREE_MAX_DURATION_SEC": "300",
 		"HARD_MAX_DURATION_SEC": "3600",
 		"ABUSE_HOURLY_LIMIT": "20",
+		"UPLOAD_HOURLY_LIMIT": "12",
 		// Aliyun DashScope Fun-ASR (Singapore / international endpoint). Verify against
 		// current DashScope docs before launch (region + model id may change).
 		"FUNASR_BASE_URL": "https://dashscope-intl.aliyuncs.com",

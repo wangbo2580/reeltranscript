@@ -10,6 +10,15 @@ export const SITE = {
     "Paste a public TikTok link to get the transcript, timestamps, and an evidence-first Hook, Problem, Solution, Proof, and CTA draft.",
 } as const;
 
+// Single source of truth for price strings shown in prose/CTAs (the PRICING
+// table below is the structured version). Keep both in sync — never hardcode a
+// price string in a component.
+export const PRICE = {
+  proMonthly: "$8",
+  proMonthlyPerMo: "$8/mo",
+  proAnnual: "$49",
+} as const;
+
 export type NavItem = { label: string; href: string };
 
 export const NAV: NavItem[] = [

@@ -26,7 +26,7 @@ If you're weighing a **tokscript alternative**, here's a factual side-by-side so
 |---|---|---|
 | Platforms | TikTok, Instagram, Facebook | TikTok |
 | Free tier | 3 per day, no signup | Yes |
-| Monthly plan | $7/month | Annual only |
+| Monthly plan | $8/month | Annual only |
 | Annual plan | $49/year | $39/year |
 | .srt subtitle export | Yes (Pro) | — |
 

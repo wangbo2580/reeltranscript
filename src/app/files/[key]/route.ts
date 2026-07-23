@@ -8,6 +8,11 @@ export const dynamic = "force-dynamic";
 // pattern prevents enumerating or traversing the bucket.
 const KEY_RE = /^[0-9a-f-]{36}\.(mp3|m4a|aac|wav|ogg)$/i;
 
+// Short serving window: the ASR provider fetches within seconds. Anything older
+// is an abandoned/leaked upload — delete it and 404 rather than serve it. An R2
+// lifecycle rule is the final backstop, not the only cleanup path.
+const TTL_MS = 30 * 60 * 1000;
+
 type Params = { params: Promise<{ key: string }> };
 
 export async function GET(_req: Request, { params }: Params): Promise<Response> {
@@ -20,6 +25,15 @@ export async function GET(_req: Request, { params }: Params): Promise<Response> 
   const object = await env.UPLOADS.get(key);
   if (!object) {
     return new Response("Not found", { status: 404 });
+  }
+
+  const uploadedAt = object.customMetadata?.uploadedAt;
+  if (uploadedAt) {
+    const ageMs = Date.now() - Date.parse(uploadedAt);
+    if (Number.isFinite(ageMs) && ageMs > TTL_MS) {
+      await env.UPLOADS.delete(key).catch(() => {});
+      return new Response("Not found", { status: 404 });
+    }
   }
 
   const headers = new Headers();

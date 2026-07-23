@@ -5,6 +5,7 @@ import { resolveMediaUrl, MediaResolveError } from "@/server/media";
 import { transcribe, TranscribeError } from "@/server/funasr";
 import { currentUser, isPro } from "@/server/auth";
 import { reserveProMonthly, refundProMonthly } from "@/server/usage";
+import { classifyDuration } from "@/lib/duration";
 
 export const dynamic = "force-dynamic";
 
@@ -97,11 +98,23 @@ export async function POST(req: Request): Promise<Response> {
     // 6. Transcribe (Aliyun Fun-ASR, async submit + poll)
     const result = await transcribe(env, mediaUrl);
 
-    // 7. Safety: hard-cap enforcement when duration wasn't known up front
-    if (result.durationSec > hardMax) {
+    // 7. Authoritative length enforcement (post-ASR). The pre-ASR gate only fires
+    //    when the length was known up front; for uploads and resolvers without a
+    //    duration we couldn't tell yet. Now we have the provider's duration (and
+    //    segment end times as a fallback), so enforce both the free 5-min limit
+    //    AND the 60-min hard cap here. A free request we still can't measure is
+    //    rejected — that's the path that otherwise bypasses the free limit.
+    const verdict = classifyDuration({
+      pro,
+      reportedSec: result.durationSec,
+      segments: result.segments,
+      freeMax,
+      hardMax,
+    });
+    if (!verdict.ok) {
       await refund();
       await cleanup();
-      return errorJson("This file is too long (max 60 minutes).", 400);
+      return errorJson(verdict.message, verdict.status);
     }
 
     await cleanup();

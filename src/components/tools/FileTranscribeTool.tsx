@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { trackEvent } from "@/lib/analytics";
-import { RESULT_DISCLAIMER } from "@/lib/site";
+import { PRICE, RESULT_DISCLAIMER } from "@/lib/site";
 import { useAuth } from "@/lib/useAuth";
+import { TranscriptBody, type TranscriptViewMode } from "@/components/results/TranscriptBody";
 
 type TranscriptResult = {
   transcript: string;
@@ -37,6 +38,7 @@ export function FileTranscribeTool() {
   const [result, setResult] = useState<TranscriptResult | null>(null);
   const [copied, setCopied] = useState(false);
   const [downloadingSrt, setDownloadingSrt] = useState(false);
+  const [viewMode, setViewMode] = useState<TranscriptViewMode>("plain");
   const fileRef = useRef<HTMLInputElement>(null);
   const auth = useAuth();
 
@@ -90,6 +92,7 @@ export function FileTranscribeTool() {
 
       const data = (await res.json()) as TranscriptResult;
       setResult(data);
+      setViewMode("plain");
       setStatus("done");
       trackEvent("tool_result_view", { location: "tool", tool: "mp3-to-text" });
     } catch {
@@ -222,9 +225,13 @@ export function FileTranscribeTool() {
               ) : null}
             </div>
           </div>
-          <p className="max-h-72 overflow-y-auto whitespace-pre-wrap break-words text-sm leading-[1.7] text-body">
-            {result.transcript}
-          </p>
+          <TranscriptBody
+            transcript={result.transcript}
+            segments={result.timestamps}
+            idPrefix="mp3"
+            mode={viewMode}
+            onModeChange={setViewMode}
+          />
 
           {auth.plan !== "pro" && (
             <div className="mt-4 flex flex-col gap-3 rounded-xl border border-iris/30 bg-overlay p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -236,7 +243,7 @@ export function FileTranscribeTool() {
                 onClick={() => trackEvent("bridge_click", { from: "mp3-to-text", to: "/#pricing" })}
                 className="inline-flex min-h-10 flex-shrink-0 items-center justify-center rounded-lg border border-irislight/35 bg-iris px-4 text-[13px] font-semibold text-white transition-colors hover:bg-irisdeep"
               >
-                Get Pro — $7/mo →
+                Get Pro — {PRICE.proMonthlyPerMo} →
               </Link>
             </div>
           )}

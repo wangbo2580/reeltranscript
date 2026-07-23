@@ -8,6 +8,7 @@ import { loadHistory, addHistory, clearHistory, type HistoryItem } from "@/lib/h
 import { useAuth } from "@/lib/useAuth";
 import { analyzeTranscript, detectPlatform, type ScriptAnalysis } from "@/lib/script-analysis";
 import { ScriptAnalysisPanel } from "@/components/results/ScriptAnalysisPanel";
+import { TranscriptBody, type TranscriptViewMode } from "@/components/results/TranscriptBody";
 
 type TranscriptResult = {
   transcript: string;
@@ -25,14 +26,29 @@ function isSupportedUrl(value: string): boolean {
   return SUPPORTED.some((d) => v.includes(d));
 }
 
+function downloadBlob(blob: Blob, filename: string) {
+  const href = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = href;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(href);
+}
+
 type Props = {
   placeholder?: string;
   compact?: boolean;
+  /** "script-extractor" puts the structure draft first and adds CSV/JSON export. */
+  mode?: "transcript" | "script-extractor";
+  /** Analytics location label; defaults from `compact`. */
+  trackLocation?: string;
 };
 
 export function TranscribeTool({
   placeholder = "https://www.tiktok.com/@creator/video/...",
   compact = false,
+  mode = "transcript",
+  trackLocation,
 }: Props) {
   const [url, setUrl] = useState("");
   const [status, setStatus] = useState<Status>("idle");
@@ -46,7 +62,12 @@ export function TranscribeTool({
   const [analysis, setAnalysis] = useState<ScriptAnalysis | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState("");
+  const [viewMode, setViewMode] = useState<TranscriptViewMode>("plain");
+  const [highlight, setHighlight] = useState<number | null>(null);
 
+  const isExtractor = mode === "script-extractor";
+  const track = trackLocation ?? (compact ? "seo_page" : "hero");
+  const idPrefix = isExtractor ? "ext" : compact ? "seo" : "hero";
   const showHistory = !compact;
 
   useEffect(() => {
@@ -56,12 +77,28 @@ export function TranscribeTool({
     return () => window.clearTimeout(timer);
   }, [showHistory]);
 
+  function resetView() {
+    setViewMode("plain");
+    setHighlight(null);
+  }
+
+  function handleSeek(segmentIndex: number) {
+    setViewMode("timestamped");
+    setHighlight(segmentIndex);
+    requestAnimationFrame(() => {
+      document
+        .getElementById(`${idPrefix}-seg-${segmentIndex}`)
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
     setResult(null);
     setAnalysis(null);
     setSaveMessage("");
+    resetView();
 
     if (!isSupportedUrl(url)) {
       setStatus("error");
@@ -70,7 +107,7 @@ export function TranscribeTool({
     }
 
     setStatus("loading");
-    trackEvent("tool_submit", { location: compact ? "seo_page" : "hero" });
+    trackEvent("tool_submit", { location: track });
 
     try {
       const res = await fetch("/api/transcribe", {
@@ -82,7 +119,7 @@ export function TranscribeTool({
       if (res.status === 429) {
         setStatus("error");
         setError("You've hit today's free limit (3 per day). Upgrade to Pro for 300/month.");
-        trackEvent("rate_limited", { location: compact ? "seo_page" : "hero" });
+        trackEvent("rate_limited", { location: track });
         return;
       }
 
@@ -96,9 +133,9 @@ export function TranscribeTool({
       const data = (await res.json()) as TranscriptResult;
       setResult(data);
       setSourceUrl(url.trim());
-      setAnalysis(analyzeTranscript(data.transcript));
+      setAnalysis(analyzeTranscript(data.transcript, data.timestamps));
       setStatus("done");
-      trackEvent("tool_result_view", { location: compact ? "seo_page" : "hero" });
+      trackEvent("tool_result_view", { location: track });
 
       if (showHistory) {
         setHistory(
@@ -123,10 +160,11 @@ export function TranscribeTool({
       timestamps: item.timestamps,
     });
     setSourceUrl(item.url);
-    setAnalysis(analyzeTranscript(item.transcript));
+    setAnalysis(analyzeTranscript(item.transcript, item.timestamps));
     setStatus("done");
     setError("");
     setSaveMessage("");
+    resetView();
   }
 
   async function handleSave() {
@@ -162,21 +200,48 @@ export function TranscribeTool({
     if (!result) return;
     navigator.clipboard.writeText(result.transcript).then(() => {
       setCopied(true);
-      trackEvent("copy_result_click");
+      trackEvent("copy_result_click", { location: track });
       setTimeout(() => setCopied(false), 2000);
     });
   }
 
   function handleDownloadTxt() {
     if (!result) return;
-    const blob = new Blob([result.transcript], { type: "text/plain;charset=utf-8" });
-    const href = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = href;
-    a.download = "transcript.txt";
-    a.click();
-    URL.revokeObjectURL(href);
-    trackEvent("download_click", { format: "txt" });
+    downloadBlob(new Blob([result.transcript], { type: "text/plain;charset=utf-8" }), "transcript.txt");
+    trackEvent("download_click", { format: "txt", location: track });
+  }
+
+  function handleExportCsv() {
+    if (!result || !analysis) return;
+    const cell = (value: string) => `"${value.replaceAll('"', '""')}"`;
+    const header = ["source_url", "language", "hook", "problem", "solution", "proof", "cta", "transcript"];
+    const row = [
+      sourceUrl,
+      result.language ?? "",
+      analysis.hook.text,
+      analysis.problem.text,
+      analysis.solution.text,
+      analysis.proof.text,
+      analysis.cta.text,
+      result.transcript,
+    ]
+      .map(cell)
+      .join(",");
+    downloadBlob(new Blob([`${header.join(",")}\n${row}`], { type: "text/csv;charset=utf-8" }), "script.csv");
+    trackEvent("download_click", { format: "csv", location: track });
+  }
+
+  function handleExportJson() {
+    if (!result || !analysis) return;
+    const payload = {
+      sourceUrl,
+      language: result.language ?? null,
+      transcript: result.transcript,
+      timestamps: result.timestamps ?? [],
+      analysis,
+    };
+    downloadBlob(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }), "script.json");
+    trackEvent("download_click", { format: "json", location: track });
   }
 
   async function handleDownloadSubtitle(format: "srt" | "vtt") {
@@ -194,19 +259,29 @@ export function TranscribeTool({
         throw new Error(body?.error || `${format.toUpperCase()} export failed.`);
       }
       const blob = await response.blob();
-      const href = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = href;
-      a.download = `transcript.${format}`;
-      a.click();
-      URL.revokeObjectURL(href);
-      trackEvent("download_click", { format });
+      downloadBlob(blob, `transcript.${format}`);
+      trackEvent("download_click", { format, location: track });
     } catch (error) {
       setError(error instanceof Error ? error.message : `${format.toUpperCase()} export failed.`);
     } finally {
       setDownloadingFormat(null);
     }
   }
+
+  const transcriptBlock = result ? (
+    <TranscriptBody
+      transcript={result.transcript}
+      segments={result.timestamps}
+      idPrefix={idPrefix}
+      mode={viewMode}
+      onModeChange={setViewMode}
+      highlightIndex={highlight}
+    />
+  ) : null;
+
+  const analysisBlock = analysis ? (
+    <ScriptAnalysisPanel analysis={analysis} onSeek={handleSeek} />
+  ) : null;
 
   return (
     <div className="relative z-10 w-full">
@@ -229,7 +304,11 @@ export function TranscribeTool({
             disabled={status === "loading"}
             className="inline-flex min-h-11 items-center justify-center rounded-lg border border-irislight/35 bg-iris px-6 text-[15px] font-semibold text-white transition-colors hover:bg-irisdeep disabled:opacity-60"
           >
-            {status === "loading" ? "Transcribing…" : "Transcribe Now — Free"}
+            {status === "loading"
+              ? "Transcribing…"
+              : isExtractor
+                ? "Extract Script — Free"
+                : "Transcribe Now — Free"}
           </button>
         </div>
       </form>
@@ -244,9 +323,10 @@ export function TranscribeTool({
         <div className="mt-4 rounded-xl border border-line bg-surface p-5 text-left">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs font-semibold uppercase tracking-[0.07em] text-irislight">
-              Transcript{result.language ? ` · ${result.language}` : ""}
+              {isExtractor ? "Script structure" : "Transcript"}
+              {result.language ? ` · ${result.language}` : ""}
             </span>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={handleCopy}
@@ -261,6 +341,24 @@ export function TranscribeTool({
               >
                 Download .txt
               </button>
+              {isExtractor ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleExportCsv}
+                    className="rounded-lg border border-line px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:border-iris hover:text-body"
+                  >
+                    Export .csv
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleExportJson}
+                    className="rounded-lg border border-line px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:border-iris hover:text-body"
+                  >
+                    Export .json
+                  </button>
+                </>
+              ) : null}
               {auth.plan === "pro" && result.timestamps?.length ? (
                 <>
                   {(["srt", "vtt"] as const).map((format) => (
@@ -271,19 +369,37 @@ export function TranscribeTool({
                       onClick={() => void handleDownloadSubtitle(format)}
                       className="rounded-lg border border-iris/50 px-3 py-1.5 text-xs font-medium text-irislight transition-colors hover:bg-iris/[0.08] disabled:opacity-60"
                     >
-                      {downloadingFormat === format
-                        ? "Preparing…"
-                        : `Download .${format}`}
+                      {downloadingFormat === format ? "Preparing…" : `Download .${format}`}
                     </button>
                   ))}
                 </>
               ) : null}
             </div>
           </div>
-          <p className="max-h-72 overflow-y-auto whitespace-pre-wrap break-words text-sm leading-[1.7] text-body">
-            {result.transcript}
-          </p>
-          {analysis ? <ScriptAnalysisPanel analysis={analysis} /> : null}
+
+          {sourceUrl ? (
+            <a
+              href={sourceUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="mb-3 block max-w-full truncate text-[11px] text-muted underline decoration-linesub underline-offset-4"
+            >
+              Source: {sourceUrl}
+            </a>
+          ) : null}
+
+          {isExtractor ? (
+            <>
+              {analysisBlock}
+              <div className="mt-5 border-t border-linesub pt-4">{transcriptBlock}</div>
+            </>
+          ) : (
+            <>
+              {transcriptBlock}
+              {analysisBlock}
+            </>
+          )}
+
           <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-linesub pt-4">
             {auth.authenticated ? (
               <button

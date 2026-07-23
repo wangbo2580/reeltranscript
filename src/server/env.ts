@@ -15,6 +15,7 @@ export interface AppEnv {
   FREE_MAX_DURATION_SEC: string;
   HARD_MAX_DURATION_SEC: string;
   ABUSE_HOURLY_LIMIT: string;
+  UPLOAD_HOURLY_LIMIT: string;
   FUNASR_BASE_URL: string;
   FUNASR_MODEL: string;
   PAYPAL_ENV: string; // 'sandbox' | 'live'
@@ -22,6 +23,7 @@ export interface AppEnv {
   PAYPAL_PLAN_ANNUAL: string; // P-xxxx billing plan id
   // secrets (wrangler secret put)
   ALIYUN_ASR_API_KEY: string;
+  RATE_LIMIT_SECRET: string; // HMAC key for pseudonymous IP identifiers (openssl rand -hex 32)
   PAYPAL_CLIENT_ID: string;
   PAYPAL_CLIENT_SECRET: string;
   PAYPAL_WEBHOOK_ID: string;

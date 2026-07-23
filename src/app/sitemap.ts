@@ -3,10 +3,14 @@ import { SITE } from "@/lib/site";
 import { STATIC_ROUTES } from "@/lib/seo-pages";
 const LAUNCH_TOOLS = ["srt-to-txt", "vtt-to-srt", "srt-editor", "mp3-to-text"] as const;
 
+// Routes intentionally kept out of the sitemap (noindex beta pages). The
+// Instagram tool stays out until its resolver passes the real-URL success gate.
+const SITEMAP_EXCLUDE = new Set<string>(["/instagram-transcript-generator"]);
+
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();
 
-  const staticEntries = STATIC_ROUTES.map((route) => ({
+  const staticEntries = STATIC_ROUTES.filter((route) => !SITEMAP_EXCLUDE.has(route)).map((route) => ({
     url: `${SITE.url}${route === "/" ? "" : route}`,
     lastModified: now,
     changeFrequency: (route === "/" ? "weekly" : "monthly") as "weekly" | "monthly",

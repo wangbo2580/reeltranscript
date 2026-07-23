@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import type { ScriptAnalysis } from "@/lib/script-analysis";
+import type { Segment } from "@/server/srt";
 import { ScriptAnalysisPanel } from "@/components/results/ScriptAnalysisPanel";
+import { TranscriptBody, type TranscriptViewMode } from "@/components/results/TranscriptBody";
 import { useAuth } from "@/lib/useAuth";
 
 type LibraryItem = {
@@ -13,6 +15,7 @@ type LibraryItem = {
   title: string | null;
   transcript: string;
   language: string | null;
+  timestamps: Segment[];
   analysis: ScriptAnalysis | null;
   tags: string[];
   createdAt: string;
@@ -28,6 +31,18 @@ export function LibraryClient() {
   const [draftTitle, setDraftTitle] = useState("");
   const [draftTags, setDraftTags] = useState("");
   const [savingMetadata, setSavingMetadata] = useState(false);
+  const [viewMode, setViewMode] = useState<TranscriptViewMode>("plain");
+  const [highlight, setHighlight] = useState<number | null>(null);
+
+  function seekTo(segmentIndex: number) {
+    setViewMode("timestamped");
+    setHighlight(segmentIndex);
+    requestAnimationFrame(() => {
+      document
+        .getElementById(`lib-seg-${segmentIndex}`)
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  }
 
   const load = useCallback(async (search = "") => {
     setLoading(true);
@@ -75,6 +90,8 @@ export function LibraryClient() {
     setSelected(item);
     setDraftTitle(item.title ?? "");
     setDraftTags(item.tags.join(", "));
+    setViewMode("plain");
+    setHighlight(null);
   }
 
   async function saveMetadata(item: LibraryItem) {
@@ -198,9 +215,16 @@ export function LibraryClient() {
                 Delete
               </button>
             </div>
-            <p className="mt-5 max-h-72 overflow-y-auto whitespace-pre-wrap text-sm leading-7 text-body">
-              {selected.transcript}
-            </p>
+            <div className="mt-5">
+              <TranscriptBody
+                transcript={selected.transcript}
+                segments={selected.timestamps}
+                idPrefix="lib"
+                mode={viewMode}
+                onModeChange={setViewMode}
+                highlightIndex={highlight}
+              />
+            </div>
             <form
               onSubmit={(event) => {
                 event.preventDefault();
@@ -237,7 +261,9 @@ export function LibraryClient() {
                 </button>
               </div>
             </form>
-            {selected.analysis ? <ScriptAnalysisPanel analysis={selected.analysis} /> : null}
+            {selected.analysis ? (
+              <ScriptAnalysisPanel analysis={selected.analysis} onSeek={seekTo} />
+            ) : null}
           </>
         ) : (
           <div className="flex min-h-[360px] items-center justify-center text-center">

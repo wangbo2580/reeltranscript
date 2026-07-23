@@ -23,6 +23,8 @@ export default function TikTokScriptExtractorPage() {
       placeholder="https://www.tiktok.com/@creator/video/..."
       platform="TikTok"
       currentSlug="/tiktok-script-extractor"
+      toolMode="script-extractor"
+      trackLocation="script_extractor"
     >
       <h2>Study the script, not a made-up virality score</h2>
       <p>

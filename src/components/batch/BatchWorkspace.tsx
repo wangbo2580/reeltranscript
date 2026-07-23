@@ -56,10 +56,11 @@ export function BatchWorkspace() {
         const body = (await response.json().catch(() => null)) as {
           transcript?: string;
           language?: string;
+          timestamps?: Array<{ start: number; end: number; text: string }>;
           error?: string;
         } | null;
         if (!response.ok || !body?.transcript) throw new Error(body?.error || "Transcription failed.");
-        const analysis = analyzeTranscript(body.transcript);
+        const analysis = analyzeTranscript(body.transcript, body.timestamps);
         setRows((current) =>
           current.map((row, rowIndex) =>
             rowIndex === index
@@ -88,11 +89,11 @@ export function BatchWorkspace() {
       [
         row.url,
         row.language ?? "",
-        row.analysis!.hook,
-        row.analysis!.problem,
-        row.analysis!.solution,
-        row.analysis!.proof,
-        row.analysis!.cta,
+        row.analysis!.hook.text,
+        row.analysis!.problem.text,
+        row.analysis!.solution.text,
+        row.analysis!.proof.text,
+        row.analysis!.cta.text,
         row.transcript!,
       ]
         .map(csvCell)
@@ -169,10 +170,10 @@ export function BatchWorkspace() {
                 <tr key={row.url} className="border-b border-linesub align-top">
                   <td className="max-w-48 truncate p-2 text-body">{row.url}</td>
                   <td className="p-2 text-muted">{row.status === "error" ? row.error : row.status}</td>
-                  <td className="max-w-52 p-2 text-body">{row.analysis?.hook}</td>
-                  <td className="max-w-52 p-2 text-body">{row.analysis?.problem}</td>
-                  <td className="max-w-52 p-2 text-body">{row.analysis?.solution}</td>
-                  <td className="max-w-52 p-2 text-body">{row.analysis?.cta}</td>
+                  <td className="max-w-52 p-2 text-body">{row.analysis?.hook.text}</td>
+                  <td className="max-w-52 p-2 text-body">{row.analysis?.problem.text}</td>
+                  <td className="max-w-52 p-2 text-body">{row.analysis?.solution.text}</td>
+                  <td className="max-w-52 p-2 text-body">{row.analysis?.cta.text}</td>
                 </tr>
               ))}
             </tbody>
