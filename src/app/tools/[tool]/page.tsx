@@ -8,8 +8,6 @@ import { FUNNEL_TOOLS, getTool, type FunnelTool } from "@/lib/funnel-tools";
 
 const INDEXED_TOOLS = new Set(["srt-to-txt", "vtt-to-srt", "srt-editor", "mp3-to-text"]);
 
-export const dynamicParams = false;
-
 type Params = { params: Promise<{ tool: string }> };
 
 export function generateStaticParams() {
