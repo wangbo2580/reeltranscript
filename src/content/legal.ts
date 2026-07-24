@@ -20,7 +20,7 @@ Contact for privacy matters: **privacy@reeltranscript.com**
 
 ### 2.1 Information We Collect Automatically
 
-**IP Address** — We collect your IP address solely to enforce free-tier usage limits (3 transcriptions per day). We store only an anonymized rate-limit counter linked to your IP and the date — we do not build profiles or use your IP for any other purpose.
+**IP Address** — We use your IP address solely to enforce usage limits and prevent abuse. We store only a pseudonymous HMAC-based counter linked to a time window, not the raw IP address. We do not use this counter to build advertising profiles.
 
 **Usage Analytics** — We collect anonymized, aggregated data about how visitors use our site. See Section 4 (Third-Party Services) for details.
 
@@ -28,20 +28,24 @@ Contact for privacy matters: **privacy@reeltranscript.com**
 
 **Video URLs** — When you paste a video URL to request transcription, that URL is processed by our server to extract audio. It is not retained after the request unless you explicitly save the result to your Library, in which case the source URL is stored with the saved transcript.
 
+**Temporary Audio Uploads** — When you upload an audio file, it is stored in a private Cloudflare R2 bucket under a random identifier for up to 30 minutes so the transcription provider can fetch it. The file is deleted after processing, and an automated cleanup removes abandoned uploads.
+
+**Device History (Optional)** — The website stores up to 20 recent transcript results in your browser local storage for convenience. This device-only history is not uploaded to our database and can be cleared from the transcript interface or through browser settings.
+
+**Batch Draft Recovery (Optional)** — The Batch workspace keeps its current input and completed rows in your browser local storage for up to 24 hours so an accidental refresh does not erase your work. You can remove the draft at any time with **Clear draft**. It is not uploaded to our database unless you explicitly choose **Save completed to Library**.
+
 **Saved Library Content (Optional)** — Signed-in users may explicitly save a transcript, its source URL, language, timestamps, structure draft, and tags to their private Library. Saving is optional and is never performed automatically.
 
 **Google Account Details (Signed-in Users)** — If you sign in, Google shares your stable account identifier, email address, and display name with us. We use them to create your account and link paid access to it.
 
-**Payment Details (Paid Users)** — Payments are handled by **Creem**, our Merchant of Record. Creem sends us your email and the order/subscription identifiers needed to activate and manage your plan. Your payment card details are handled entirely by Creem and its payment partners and are never received or stored by us.
-
-**Locally Cached Transcripts** — Your recent transcripts are cached in your browser's local storage, on your device only. This history is never uploaded to us and can be cleared from the tool at any time.
+**Creem Purchase Details (Paid Users)** — Creem, our Merchant of Record, sends us customer, checkout, order, and subscription identifiers needed to activate and manage your plan. Payment card and billing details remain with Creem and its payment partners.
 
 ### 2.3 What We Do NOT Collect
 
-- We do not store audio files extracted from videos.
+- We do not retain source video or audio after processing; uploaded audio may be held temporarily as described above.
 - We do not store transcription results unless a signed-in user explicitly chooses Save to Library.
 - We do not require account registration for the first free use. Google sign-in is required for Library storage and paid plans.
-- We do not collect your name, phone number, or payment card details (payments are processed entirely by Creem as Merchant of Record).
+- We do not collect payment card details. Google may provide a display name when you sign in, and Creem handles checkout and billing information as Merchant of Record.
 
 ## 3. Why We Collect It (Legal Basis)
 
@@ -50,7 +54,7 @@ Contact for privacy matters: **privacy@reeltranscript.com**
 | IP address + usage count | Enforce free-tier daily limits; prevent abuse | Legitimate Interests |
 | Video URL | Process your transcription request | Contract |
 | Audio data (temporary) | Generate transcript via AI ASR | Contract |
-| Google account details + Creem subscription data | Manage login, paid access, receipts, and support | Contract / Legal Obligation |
+| Google account details + Creem subscription data | Manage login, paid access, receipts, tax records, and support | Contract / Legal Obligation |
 | Saved Library content | Provide user-requested storage, search, and deletion | Contract |
 | Analytics data | Improve service, understand usage patterns | Consent / Legitimate Interests |
 
@@ -61,10 +65,9 @@ We share data with the following service providers:
 | Service | Purpose | Data Shared | Region |
 |:--|:--|:--|:--|
 | Alibaba Cloud — FunASR | AI speech-to-text transcription | Audio data (temporary, deleted after processing) | Singapore |
-| Creem (Merchant of Record) | Payment processing, tax calculation, invoicing for Pro subscriptions | Email and order/subscription identifiers | Global |
-| tikwm.com | Resolves public TikTok video URLs to a media file for transcription | Submitted TikTok URL | Global |
-| RapidAPI provider (when Instagram/Facebook is enabled) | Resolves public Instagram/Facebook video URLs | Submitted video URL | Global |
-| Cloudflare | Hosting, CDN, DDoS protection, DNS, and temporary audio upload storage (R2) | IP addresses (standard transit); uploaded audio (temporary) | Global |
+| TikWM / configured RapidAPI resolver | Resolve a public social-media URL to temporary media | Submitted public video URL | Global |
+| Creem | Merchant of Record, payment processing, tax, invoices, refunds, and subscription management | Email and billing/order information | Global |
+| Cloudflare | Hosting, CDN, DDoS protection, DNS, D1 data storage, and temporary R2 audio storage | IP addresses (standard transit), account/Library records, and temporary uploaded audio | Global |
 | Plausible Analytics | Privacy-friendly website analytics | No personal data; no cookies | EU |
 | Google Analytics 4 | Website traffic analysis | Anonymized session data; IP anonymization enabled | Global |
 | Microsoft Clarity | Session replay and heatmap analysis | Anonymized click/scroll behavior | Global |
@@ -77,7 +80,9 @@ We do not sell your personal data to any third party.
 |:--|:--|:--|
 | IP-based usage counter | Cloudflare D1 | 90 days, then automatically deleted |
 | User account + Pro subscription records | Cloudflare D1 | Account lifetime; billing records retained for subscription duration + 3 years |
-| Audio data | Audio uploaded via the file tool is stored briefly in Cloudflare R2; audio from a submitted URL is streamed to the transcription provider | Deleted immediately after transcription (short time-to-live); not retained |
+| Uploaded audio | Private Cloudflare R2 temporary object | Deleted after processing; abandoned uploads expire after approximately 30 minutes, with a 1-day lifecycle backstop |
+| Recent device history | Browser local storage | Up to 20 items, until cleared by you or browser storage is removed |
+| Batch workspace draft | Browser local storage | Up to 24 hours, or until you choose Clear draft |
 | Video URLs | Cloudflare D1 only when saved with a Library item | Until you delete the item or account |
 | Transcription results and structure drafts | Cloudflare D1 only after explicit Save to Library | Until you delete the item or account |
 
@@ -85,7 +90,7 @@ We do not sell your personal data to any third party.
 
 ### 6.1 All Users
 
-You may request **Access** (a copy of data we hold about you), **Deletion** (removal of your personal data), and **Correction** (correction of inaccurate data). To exercise these rights, contact us at **privacy@reeltranscript.com**. We will respond within 30 days.
+You may request **Access** (a copy of data we hold about you), **Deletion** (removal of your personal data), and **Correction** (correction of inaccurate data). You can download your account and saved Library data or delete all Library items from **Account → Your data**. For full account deletion or another privacy request, contact us at **privacy@reeltranscript.com**. We will respond within 30 days.
 
 ### 6.2 European Users (GDPR)
 
@@ -195,11 +200,11 @@ The free tier provides **3 transcriptions per day** per IP address, with a maxim
 
 ## 7. Pro Subscription
 
+Paid subscriptions are sold and billed by **Creem as Merchant of Record**. Creem handles checkout, payment processing, invoices, and applicable indirect taxes. We receive only the identifiers and status information needed to provide your subscription.
+
 ### 7.1 Plans
 
 We offer monthly and annual subscription plans as described on our Pricing page. Plan features and limits are as specified on the Pricing page at the time of purchase.
-
-Payments are processed by **Creem**, which acts as the **Merchant of Record** for your purchase. Creem handles payment processing, applicable taxes, and invoicing. ReelTranscript remains responsible for delivering the Service, providing support, and the content and compliance of the Service itself.
 
 ### 7.2 Automatic Renewal
 
@@ -252,7 +257,7 @@ export const REFUND_MD = `# Refund Policy
 **Effective Date:** June 20, 2026
 **Last Updated:** July 14, 2026
 
-This policy applies to all purchases made through **reeltranscript.com**, processed by **Creem**, our Merchant of Record.
+This policy applies to purchases made through **reeltranscript.com**. **Creem acts as Merchant of Record** and processes checkout, payment, applicable indirect taxes, invoices, refunds, and subscription billing.
 
 ## 1. Monthly and Annual Subscriptions
 
@@ -260,7 +265,7 @@ This policy applies to all purchases made through **reeltranscript.com**, proces
 
 First-time subscribers (new accounts only) may request a full refund within **7 days** of their initial purchase, provided the refund request is submitted within 7 days of the purchase date and the subscriber has used fewer than **20 transcriptions** under the plan.
 
-**To request a refund**, contact us at **support@reeltranscript.com** with your Creem order ID (from your email receipt) and account email address. Eligible refunds are processed through Creem within **5 business days**. The refund will appear on your original payment method within **5–10 business days** after processing.
+**To request a refund**, contact us at **support@reeltranscript.com** with your Creem order ID and account email. We will review eligible requests within **5 business days** and submit approved refunds through Creem. The time for funds to appear depends on the original payment method and financial institution.
 
 ### Not Eligible for Refund
 
@@ -273,7 +278,7 @@ The following are not eligible for refunds:
 
 ## 2. Subscription Cancellation
 
-You may cancel your subscription at any time through the Creem customer portal (open it via **Manage billing** on your account page), or by emailing **support@reeltranscript.com** with your account email and "Cancel Subscription" in the subject line.
+You may cancel your subscription at any time from **Account → Manage subscription**, which opens Creem's secure Customer Portal, or by emailing **support@reeltranscript.com**.
 
 Upon cancellation, your subscription will remain active until the end of your current billing period, you will not be charged again after cancellation, and you will not receive a prorated refund for the unused portion of your current billing period.
 
@@ -283,7 +288,7 @@ If you have an issue with a charge, please contact us at **support@reeltranscrip
 
 ## 4. Taxes
 
-Prices shown on our Pricing page may exclude applicable sales tax, VAT, or GST. As our Merchant of Record, **Creem** calculates and collects any applicable taxes, which are displayed at checkout before you confirm your purchase.
+Creem calculates and displays applicable sales tax, VAT, or GST at checkout as Merchant of Record before you confirm your purchase.
 
 ## 5. Contact
 
@@ -292,7 +297,7 @@ For refund requests or billing questions:
 **Email:** support@reeltranscript.com
 **Response time:** Within 2 business days
 
-Please include your Creem order ID (from your receipt), account email, and reason for the refund request.`;
+Please include your Creem order ID, account email, and reason for the refund request.`;
 
 export const COOKIE_MD = `# Cookie Policy
 
@@ -411,7 +416,7 @@ Nevertheless, we respect intellectual property rights and provide a process for 
 ## 1. What We Do and Don't Store
 
 - We do not store video files.
-- We do not store audio files.
+- We retain uploaded audio only temporarily for transcription and delete it after processing; abandoned uploads are automatically expired.
 - We store transcript text and its source URL only after an explicit Save to Library action.
 - Saved Library items are private to the account and can be deleted by the user.
 - We also store IP-based rate-limiting counters and subscription records.

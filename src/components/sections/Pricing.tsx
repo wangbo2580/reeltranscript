@@ -2,59 +2,34 @@
 
 import { SectionLabel } from "@/components/ui/SectionLabel";
 import { PRICING } from "@/lib/site";
-import { trackEvent } from "@/lib/analytics";
+import { failureCategory, trackEvent, trackEventOncePerSession } from "@/lib/analytics";
 import { useAuth } from "@/lib/useAuth";
-import { useEffect, useRef, useState } from "react";
-
-const PENDING_PLAN_COOKIE = "rt_pending_plan";
-
-function setPendingPlan(plan: string) {
-  document.cookie = `${PENDING_PLAN_COOKIE}=${plan}; Max-Age=900; Path=/; SameSite=Lax`;
-}
-function takePendingPlan(): string | null {
-  const match = document.cookie.match(/(?:^|;\s*)rt_pending_plan=([^;]+)/);
-  if (!match) return null;
-  document.cookie = `${PENDING_PLAN_COOKIE}=; Max-Age=0; Path=/; SameSite=Lax`;
-  return match[1];
-}
+import { useCallback, useEffect, useRef, useState } from "react";
 
 export function Pricing() {
   const auth = useAuth();
   const [checkoutPlan, setCheckoutPlan] = useState<string | null>(null);
   const [checkoutError, setCheckoutError] = useState("");
-  const resumedRef = useRef(false);
-
-  useEffect(() => {
-    trackEvent("pricing_view");
-  }, []);
-
-  // Resume a checkout the user started before being sent to sign in.
-  useEffect(() => {
-    if (auth.loading || !auth.authenticated || resumedRef.current) return;
-    const pending = takePendingPlan();
-    if (pending === "monthly" || pending === "annual") {
-      resumedRef.current = true;
-      void handleCheckout(pending);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [auth.loading, auth.authenticated]);
+  const autoCheckoutStarted = useRef(false);
+  const sectionRef = useRef<HTMLElement>(null);
 
   function handleFree() {
     trackEvent("pricing_cta_click", { plan: "free" });
     document.getElementById("top")?.scrollIntoView({ behavior: "smooth" });
   }
 
-  async function handleCheckout(plan: "monthly" | "annual") {
-    trackEvent("checkout_start", { plan });
+  const handleCheckout = useCallback(async (plan: "monthly" | "annual") => {
+    trackEvent("pricing_cta_click", { plan });
     setCheckoutError("");
     if (!auth.authenticated) {
-      // Remember the choice across the OAuth round trip, then sign in.
-      setPendingPlan(plan);
-      window.location.href = "/api/auth/login";
+      trackEvent("checkout_login_required", { plan, provider: "creem" });
+      const returnTo = `/?checkout=${plan}#pricing`;
+      window.location.href = `/api/auth/login?returnTo=${encodeURIComponent(returnTo)}`;
       return;
     }
     setCheckoutPlan(plan);
     try {
+      trackEvent("checkout_start", { plan, provider: "creem" });
       const response = await fetch("/api/checkout/creem", {
         method: "POST",
         credentials: "include",
@@ -68,17 +43,47 @@ export function Pricing() {
       if (!response.ok || !body?.checkoutUrl) {
         throw new Error(body?.error || "Couldn't start checkout.");
       }
-      trackEvent("checkout_redirect", { plan });
+      trackEvent("checkout_created", { plan, provider: "creem" });
+      trackEvent("checkout_redirect", { plan, provider: "creem" });
       window.location.href = body.checkoutUrl;
     } catch (error) {
-      trackEvent("checkout_error", { plan });
-      setCheckoutError(error instanceof Error ? error.message : "Couldn't start checkout.");
+      const message = error instanceof Error ? error.message : "Couldn't start checkout.";
+      setCheckoutError(message);
+      trackEvent("checkout_error", {
+        plan,
+        provider: "creem",
+        reason: failureCategory(message),
+      });
       setCheckoutPlan(null);
     }
-  }
+  }, [auth.authenticated]);
+
+  useEffect(() => {
+    if (auth.loading || !auth.authenticated || autoCheckoutStarted.current) return;
+    const pendingPlan = new URLSearchParams(window.location.search).get("checkout");
+    if (pendingPlan !== "monthly" && pendingPlan !== "annual") return;
+    autoCheckoutStarted.current = true;
+    const timer = window.setTimeout(() => void handleCheckout(pendingPlan), 0);
+    return () => window.clearTimeout(timer);
+  }, [auth.authenticated, auth.loading, handleCheckout]);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        trackEventOncePerSession("pricing_view", { location: "homepage" });
+        observer.disconnect();
+      },
+      { threshold: 0.35 },
+    );
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, []);
 
   return (
-    <section id="pricing" className="scroll-mt-20 px-6 py-[88px]">
+    <section ref={sectionRef} id="pricing" className="scroll-mt-20 px-6 py-[88px]">
       <div className="mx-auto max-w-[1100px]">
         <SectionLabel>Pricing</SectionLabel>
         <h2 className="mb-2 mt-3 text-3xl font-bold tracking-[-0.03em] text-ink">
@@ -131,7 +136,7 @@ export function Pricing() {
                       onClick={() => handleCheckout("monthly")}
                       className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-irislight/35 bg-iris text-[15px] font-semibold text-white transition-colors hover:bg-irisdeep disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                      {checkoutPlan === "monthly" ? "Opening checkout…" : "Get Pro — $8/month"}
+                      {checkoutPlan === "monthly" ? "Opening secure checkout…" : "Get Pro — $8/month"}
                     </button>
                     <button
                       type="button"
@@ -139,7 +144,7 @@ export function Pricing() {
                       onClick={() => handleCheckout("annual")}
                       className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-iris/50 bg-transparent text-[14px] font-semibold text-irislight transition-colors hover:bg-iris/[0.08] disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                      {checkoutPlan === "annual" ? "Opening checkout…" : "Save with annual — $49/year"}
+                      {checkoutPlan === "annual" ? "Opening secure checkout…" : "Save with annual — $49/year"}
                     </button>
                   </div>
                   {auth.plan === "pro" && (

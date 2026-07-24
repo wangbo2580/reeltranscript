@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { trackEvent } from "@/lib/analytics";
+import { failureCategory, trackEvent } from "@/lib/analytics";
 import { PRICE, RESULT_DISCLAIMER } from "@/lib/site";
 import { useAuth } from "@/lib/useAuth";
 import { TranscriptBody, type TranscriptViewMode } from "@/components/results/TranscriptBody";
@@ -26,7 +26,10 @@ function readDuration(file: File): Promise<number> {
       URL.revokeObjectURL(el.src);
       resolve(Number.isFinite(el.duration) ? el.duration : 0);
     };
-    el.onerror = () => resolve(0);
+    el.onerror = () => {
+      URL.revokeObjectURL(el.src);
+      resolve(0);
+    };
     el.src = URL.createObjectURL(file);
   });
 }
@@ -63,8 +66,15 @@ export function FileTranscribeTool() {
       const up = await fetch("/api/upload", { method: "POST", body: form });
       if (!up.ok) {
         const body = (await up.json().catch(() => null)) as { error?: string } | null;
+        const message = body?.error || "Upload failed. Please try a smaller or different file.";
         setStatus("error");
-        setError(body?.error || "Upload failed. Please try a smaller or different file.");
+        setError(message);
+        trackEvent("transcribe_failure", {
+          location: "tool",
+          tool: "mp3-to-text",
+          stage: "upload",
+          reason: failureCategory(message, up.status),
+        });
         return;
       }
       const { fileKey } = (await up.json()) as { fileKey: string };
@@ -81,12 +91,25 @@ export function FileTranscribeTool() {
         setStatus("error");
         setError("You've hit today's free limit (3 per day). Upgrade to Pro for 300/month.");
         trackEvent("rate_limited", { location: "tool", tool: "mp3-to-text" });
+        trackEvent("transcribe_failure", {
+          location: "tool",
+          tool: "mp3-to-text",
+          stage: "transcribe",
+          reason: "rate_limit",
+        });
         return;
       }
       if (!res.ok) {
         const body = (await res.json().catch(() => null)) as { error?: string } | null;
+        const message = body?.error || "Transcription failed. Please try another file.";
         setStatus("error");
-        setError(body?.error || "Transcription failed. Please try another file.");
+        setError(message);
+        trackEvent("transcribe_failure", {
+          location: "tool",
+          tool: "mp3-to-text",
+          stage: "transcribe",
+          reason: failureCategory(message, res.status),
+        });
         return;
       }
 
@@ -97,7 +120,13 @@ export function FileTranscribeTool() {
       trackEvent("tool_result_view", { location: "tool", tool: "mp3-to-text" });
     } catch {
       setStatus("error");
-      setError("Couldn't reach the transcription service. Please try again in a moment.");
+      const message = "Couldn't reach the transcription service. Please try again in a moment.";
+      setError(message);
+      trackEvent("transcribe_failure", {
+        location: "tool",
+        tool: "mp3-to-text",
+        reason: failureCategory(message),
+      });
     } finally {
       if (fileRef.current) fileRef.current.value = "";
     }

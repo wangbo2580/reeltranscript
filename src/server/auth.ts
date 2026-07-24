@@ -4,6 +4,7 @@ import { signSession, verifySession } from "./session";
 
 export const SESSION_COOKIE = "rt_session";
 export const STATE_COOKIE = "rt_oauth_state";
+export const RETURN_TO_COOKIE = "rt_auth_return";
 const SESSION_TTL = 60 * 60 * 24 * 7; // 7 days
 
 export type UserRow = {

@@ -5,6 +5,7 @@ import { resolveMediaUrl, MediaResolveError } from "@/server/media";
 import { transcribe, TranscribeError } from "@/server/funasr";
 import { currentUser, isPro } from "@/server/auth";
 import { reserveProMonthly, refundProMonthly } from "@/server/usage";
+import { isOwnedLiveUpload, removeUpload, uploadOwnerHash } from "@/server/uploads";
 import { classifyDuration } from "@/lib/duration";
 
 export const dynamic = "force-dynamic";
@@ -32,6 +33,13 @@ export async function POST(req: Request): Promise<Response> {
   const pro = user ? isPro(user) : false;
   const ip = clientIp(req);
 
+  if (fileKey) {
+    const ownerHash = await uploadOwnerHash(env, { userId: user?.id, ip });
+    if (!(await isOwnedLiveUpload(env, fileKey, ownerHash))) {
+      return errorJson("Upload not found or expired.", 404);
+    }
+  }
+
   // 3. Reserve a slot
   if (pro) {
     const ok = await reserveProMonthly(env, user!.id);
@@ -53,7 +61,7 @@ export async function POST(req: Request): Promise<Response> {
   };
   // Uploaded files are temporary — always remove them once we're done.
   const cleanup = async () => {
-    if (fileKey) await env.UPLOADS.delete(fileKey).catch(() => {});
+    if (fileKey) await removeUpload(env, fileKey).catch(() => {});
   };
 
   try {
@@ -71,6 +79,7 @@ export async function POST(req: Request): Promise<Response> {
     } else {
       const media = await resolveMediaUrl(env, url!);
       mediaUrl = media.mediaUrl;
+      console.info("media resolved", { platform: media.platform, provider: media.provider });
       knownDuration =
         typeof media.durationSec === "number" && media.durationSec > 0
           ? media.durationSec
@@ -98,12 +107,8 @@ export async function POST(req: Request): Promise<Response> {
     // 6. Transcribe (Aliyun Fun-ASR, async submit + poll)
     const result = await transcribe(env, mediaUrl);
 
-    // 7. Authoritative length enforcement (post-ASR). The pre-ASR gate only fires
-    //    when the length was known up front; for uploads and resolvers without a
-    //    duration we couldn't tell yet. Now we have the provider's duration (and
-    //    segment end times as a fallback), so enforce both the free 5-min limit
-    //    AND the 60-min hard cap here. A free request we still can't measure is
-    //    rejected — that's the path that otherwise bypasses the free limit.
+    // 7. Authoritative post-ASR gate. Use the largest provider/segment signal
+    // so a short client-reported duration cannot bypass the cost caps.
     const verdict = classifyDuration({
       pro,
       reportedSec: result.durationSec,
@@ -124,6 +129,7 @@ export async function POST(req: Request): Promise<Response> {
       transcript: result.transcript,
       language: result.language,
       timestamps: result.segments,
+      durationSec: verdict.durationSec,
     });
   } catch (err) {
     await refund(); // failed jobs must not burn the user's quota

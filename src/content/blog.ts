@@ -67,38 +67,6 @@ Accuracy varies with audio quality, language, accents, background music, and ove
 Ready to try it? Head to the [Instagram transcript tool](/instagram-transcript-generator) and paste a public Reel link.
 `,
 
-  "tiktok-script-extractor": `
-Creators don't just want a transcript — they want the **script**: the hook, the structure, and the exact phrasing that made a video work. Here's how to extract it from any TikTok.
-
-## Why the script matters more than the captions
-
-A good TikTok is engineered. The first line stops the scroll, the middle delivers, and the last line drives a comment or a follow. When you pull the full script as text, you can see that structure laid out — something you can't do while the video is playing.
-
-## How to extract a script
-
-1. Copy the video link.
-2. Paste it into the [TikTok script extractor](/tiktok-script-extractor).
-3. Read the transcript as a script: mark the hook (first 1–2 sentences), the body, and the call to action.
-
-Because the transcript is plain text, you can drop it into a doc and annotate it.
-
-## Building a swipe file
-
-The real payoff is a **swipe file** — a searchable collection of hooks and structures that work in your niche:
-
-- Save the first line of every high-performing video you transcribe.
-- Group them by pattern: question hooks, "stop doing X" hooks, story hooks.
-- When you script your own video, start from a pattern that's already proven.
-
-## Use it on your own videos too
-
-Run your past uploads through the extractor and you'll spot what your best-performing scripts had in common. That's faster than guessing — and it's the same loop top creators run.
-
-> Only transcribe content you have the right to use, and treat extracted scripts as research, not something to copy word-for-word. Transcripts are AI-generated and may contain errors.
-
-Start pulling scripts with the [free TikTok transcript tool](/).
-`,
-
   "transcribe-tiktok-video": `
 One convenient way to transcribe a TikTok video is to let a tool process the public link. Here's the workflow and how to get a cleaner result.
 

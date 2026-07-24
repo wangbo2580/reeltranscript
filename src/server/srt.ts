@@ -3,6 +3,27 @@
 
 export type Segment = { start: number; end: number; text: string };
 
+export function normalizeSegments(value: unknown): Segment[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((item): item is Segment => {
+      if (!item || typeof item !== "object") return false;
+      const segment = item as Partial<Segment>;
+      return (
+        typeof segment.start === "number" &&
+        Number.isFinite(segment.start) &&
+        segment.start >= 0 &&
+        typeof segment.end === "number" &&
+        Number.isFinite(segment.end) &&
+        segment.end >= segment.start &&
+        typeof segment.text === "string" &&
+        segment.text.trim().length > 0 &&
+        segment.text.length <= 2_000
+      );
+    })
+    .slice(0, 2_000);
+}
+
 function srtTime(seconds: number): string {
   const ms = Math.max(0, Math.round(seconds * 1000));
   const h = Math.floor(ms / 3_600_000);

@@ -1,114 +1,163 @@
 import type { AppEnv } from "./env";
-import { hmacHex } from "./http";
-
-// Creem REST client via fetch (no SDK — Cloudflare Workers compatible).
-// The API base is fixed by CREEM_MODE and must never come from client input.
-//
-// Verified against Creem docs 2026-07-23:
-//   POST /v1/checkouts                → { id, checkout_url }
-//   GET  /v1/checkouts?checkout_id=   → { status, order, subscription, customer, metadata, request_id }
-//   POST /v1/customers/billing        → { customer_portal_link }
-//   webhook header: creem-signature = HMAC-SHA256(rawBody, CREEM_WEBHOOK_SECRET) hex
-// Field names still to reconfirm against a REAL test-mode call before go-live.
-
-export class CreemError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-  ) {
-    super(message);
-  }
-}
+import type { PaidPlan } from "./billing";
 
 function apiBase(env: AppEnv): string {
   return env.CREEM_MODE === "prod" ? "https://api.creem.io" : "https://test-api.creem.io";
 }
 
-async function creemFetch<T>(env: AppEnv, path: string, init: RequestInit): Promise<T> {
-  if (!env.CREEM_API_KEY) throw new CreemError("Creem is not configured on the server.", 503);
-  const res = await fetch(`${apiBase(env)}${path}`, {
-    ...init,
-    headers: {
-      "x-api-key": env.CREEM_API_KEY,
-      "Content-Type": "application/json",
-      ...init.headers,
-    },
-  });
-  const body = (await res.json().catch(() => null)) as T | null;
-  if (!res.ok || body === null) {
-    throw new CreemError(`Creem request failed (${path}, HTTP ${res.status}).`, res.status || 502);
+function externalHttpsUrl(value: string, label: string): string {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:") throw new Error();
+    return url.toString();
+  } catch {
+    throw new Error(`Creem returned an invalid ${label} URL`);
   }
-  return body;
 }
 
-export type CheckoutObject = {
+async function creemRequest<T>(
+  env: AppEnv,
+  path: string,
+  body: Record<string, unknown>,
+): Promise<T> {
+  if (!env.CREEM_API_KEY) throw new Error("CREEM_API_KEY is not configured");
+  const response = await fetch(`${apiBase(env)}${path}`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-api-key": env.CREEM_API_KEY },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(12_000),
+  });
+  const payload = (await response.json().catch(() => null)) as
+    | (T & { message?: string; error?: string; trace_id?: string })
+    | null;
+  if (!response.ok || !payload) {
+    const detail = payload?.message || payload?.error || `HTTP ${response.status}`;
+    throw new Error(`Creem request failed: ${detail}`);
+  }
+  return payload;
+}
+
+export type CreemCheckout = {
   id?: string;
   status?: string;
   request_id?: string;
+  metadata?: Record<string, unknown> | null;
   order?: unknown;
   subscription?: unknown;
   customer?: unknown;
-  metadata?: Record<string, unknown> | null;
+  product?: unknown;
 };
 
-export async function createCheckout(
+export async function getCreemCheckout(
   env: AppEnv,
-  opts: {
+  checkoutId: string,
+): Promise<CreemCheckout> {
+  if (!env.CREEM_API_KEY) throw new Error("CREEM_API_KEY is not configured");
+  const response = await fetch(
+    `${apiBase(env)}/v1/checkouts?checkout_id=${encodeURIComponent(checkoutId)}`,
+    {
+      method: "GET",
+      headers: { "x-api-key": env.CREEM_API_KEY },
+      signal: AbortSignal.timeout(12_000),
+    },
+  );
+  const payload = (await response.json().catch(() => null)) as
+    | (CreemCheckout & { message?: string; error?: string })
+    | null;
+  if (!response.ok || !payload) {
+    const detail = payload?.message || payload?.error || `HTTP ${response.status}`;
+    throw new Error(`Creem checkout lookup failed: ${detail}`);
+  }
+  if (payload.id !== checkoutId) throw new Error("Creem returned a different checkout");
+  return payload;
+}
+
+export async function createCreemCheckout(
+  env: AppEnv,
+  input: {
     productId: string;
     requestId: string;
-    successUrl: string;
-    email?: string | null;
-    metadata: Record<string, string>;
+    userId: string;
+    email: string | null;
+    plan: PaidPlan;
   },
-): Promise<{ id: string; checkoutUrl: string }> {
-  const body = await creemFetch<{ id?: string; checkout_url?: string }>(env, "/v1/checkouts", {
-    method: "POST",
-    body: JSON.stringify({
-      product_id: opts.productId,
-      request_id: opts.requestId,
-      success_url: opts.successUrl,
-      ...(opts.email ? { customer: { email: opts.email } } : {}),
-      metadata: opts.metadata,
-    }),
-  });
-  if (!body.id || !body.checkout_url) {
-    throw new CreemError("Creem checkout response missing id/url.", 502);
-  }
-  return { id: body.id, checkoutUrl: body.checkout_url };
-}
-
-export async function getCheckout(env: AppEnv, checkoutId: string): Promise<CheckoutObject> {
-  return creemFetch<CheckoutObject>(
+): Promise<{ checkoutId: string; checkoutUrl: string }> {
+  const payload = await creemRequest<{ id: string; checkout_url: string }>(
     env,
-    `/v1/checkouts?checkout_id=${encodeURIComponent(checkoutId)}`,
-    { method: "GET" },
+    "/v1/checkouts",
+    {
+      product_id: input.productId,
+      request_id: input.requestId,
+      success_url: `${env.APP_ORIGIN}/pro/success`,
+      ...(input.email ? { customer: { email: input.email } } : {}),
+      metadata: { userId: input.userId, plan: input.plan },
+    },
   );
+  if (!payload.id || !payload.checkout_url) throw new Error("Creem returned no checkout URL");
+  return {
+    checkoutId: payload.id,
+    checkoutUrl: externalHttpsUrl(payload.checkout_url, "checkout"),
+  };
 }
 
-export async function createBillingPortalLink(env: AppEnv, customerId: string): Promise<string> {
-  const body = await creemFetch<{ customer_portal_link?: string }>(env, "/v1/customers/billing", {
-    method: "POST",
-    body: JSON.stringify({ customer_id: customerId }),
-  });
-  if (!body.customer_portal_link) throw new CreemError("Creem portal response missing link.", 502);
-  return body.customer_portal_link;
+export async function createCustomerPortal(
+  env: AppEnv,
+  customerId: string,
+): Promise<string> {
+  const payload = await creemRequest<{ customer_portal_link: string }>(
+    env,
+    "/v1/customers/billing",
+    { customer_id: customerId },
+  );
+  if (!payload.customer_portal_link) throw new Error("Creem returned no portal link");
+  return externalHttpsUrl(payload.customer_portal_link, "customer portal");
 }
 
-/** Constant-time hex compare (avoid leaking via early-exit timing). */
-function timingSafeEqualHex(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i += 1) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
+function constantTimeHexEqual(left: string, right: string): boolean {
+  if (!/^[a-f0-9]{64}$/i.test(left) || !/^[a-f0-9]{64}$/i.test(right)) return false;
+  let difference = 0;
+  for (let index = 0; index < left.length; index++) {
+    difference |= left.charCodeAt(index) ^ right.charCodeAt(index);
+  }
+  return difference === 0;
 }
 
-/** Verify the creem-signature header: HMAC-SHA256(rawBody, secret) as hex. */
-export async function verifyWebhookSignature(
-  secret: string,
+export async function verifyCreemWebhook(
   rawBody: string,
   signature: string | null,
+  secret: string,
 ): Promise<boolean> {
-  if (!secret || !signature) return false;
-  const expected = await hmacHex(secret, rawBody);
-  return timingSafeEqualHex(expected, signature.trim().toLowerCase());
+  if (!signature || !secret) return false;
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const digest = await crypto.subtle.sign("HMAC", key, encoder.encode(rawBody));
+  const expected = [...new Uint8Array(digest)]
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+  return constantTimeHexEqual(expected, signature.trim());
+}
+
+export function planFromProduct(env: AppEnv, productId: string | null): PaidPlan | null {
+  if (productId && productId === env.CREEM_PRODUCT_MONTHLY) return "monthly";
+  if (productId && productId === env.CREEM_PRODUCT_ANNUAL) return "annual";
+  return null;
+}
+
+export function fallbackPeriodEnd(plan: PaidPlan, now = new Date()): string {
+  const end = new Date(now);
+  const originalDay = end.getUTCDate();
+  const months = plan === "annual" ? 12 : 1;
+  end.setUTCDate(1);
+  end.setUTCMonth(end.getUTCMonth() + months);
+  const lastDay = new Date(
+    Date.UTC(end.getUTCFullYear(), end.getUTCMonth() + 1, 0),
+  ).getUTCDate();
+  end.setUTCDate(Math.min(originalDay, lastDay));
+  return end.toISOString();
 }

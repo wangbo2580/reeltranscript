@@ -44,6 +44,9 @@ async function submitTask(env: AppEnv, mediaUrl: string): Promise<string> {
       body: JSON.stringify({
         model: env.FUNASR_MODEL,
         input: { file_urls: [mediaUrl] },
+        // Required by workspace-specific Model Studio endpoints and accepted by
+        // the legacy international endpoint.
+        parameters: {},
       }),
     },
   );
@@ -113,11 +116,17 @@ async function fetchTranscript(url: string): Promise<TranscribeResult> {
       text: (s.text ?? "").trim(),
     }));
 
+  const lastSegmentEnd = segments.reduce(
+    (maximum, segment) => Math.max(maximum, segment.end),
+    0,
+  );
+  const reportedDuration = (t.content_duration_in_milliseconds ?? 0) / 1000;
+
   return {
     transcript: t.text.trim(),
     language: data?.properties?.language,
     segments,
-    durationSec: Math.round((t.content_duration_in_milliseconds ?? 0) / 1000),
+    durationSec: Math.max(reportedDuration, lastSegmentEnd),
   };
 }
 

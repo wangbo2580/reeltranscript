@@ -51,23 +51,48 @@ export async function GET(req: Request): Promise<Response> {
   if (!user) return errorJson("Please sign in to view your library.", 401);
 
   const query = new URL(req.url).searchParams.get("q")?.trim().slice(0, 120) ?? "";
+  const requestedPage = Number.parseInt(new URL(req.url).searchParams.get("page") ?? "1", 10);
+  const page = Number.isFinite(requestedPage) ? Math.max(1, Math.min(requestedPage, 10_000)) : 1;
+  const pageSize = 25;
+  const offset = (page - 1) * pageSize;
   const statement = query
     ? env.DB.prepare(
         `SELECT * FROM saved_transcripts
           WHERE user_id = ?1
             AND (transcript LIKE ?2 OR title LIKE ?2 OR source_url LIKE ?2 OR tags_json LIKE ?2)
           ORDER BY created_at DESC
-          LIMIT 50`,
-      ).bind(user.id, `%${query}%`)
+          LIMIT ?3 OFFSET ?4`,
+      ).bind(user.id, `%${query}%`, pageSize, offset)
     : env.DB.prepare(
         `SELECT * FROM saved_transcripts
           WHERE user_id = ?1
           ORDER BY created_at DESC
-          LIMIT 50`,
-      ).bind(user.id);
+          LIMIT ?2 OFFSET ?3`,
+      ).bind(user.id, pageSize, offset);
 
-  const result = await statement.all<LibraryRow>();
-  return json({ items: result.results.map(serializeRow), query });
+  const countStatement = query
+    ? env.DB.prepare(
+        `SELECT COUNT(*) AS total FROM saved_transcripts
+          WHERE user_id = ?1
+            AND (transcript LIKE ?2 OR title LIKE ?2 OR source_url LIKE ?2 OR tags_json LIKE ?2)`,
+      ).bind(user.id, `%${query}%`)
+    : env.DB.prepare(`SELECT COUNT(*) AS total FROM saved_transcripts WHERE user_id = ?1`).bind(
+        user.id,
+      );
+
+  const [result, count] = await Promise.all([
+    statement.all<LibraryRow>(),
+    countStatement.first<{ total: number }>(),
+  ]);
+  const total = count?.total ?? 0;
+  return json({
+    items: result.results.map(serializeRow),
+    query,
+    page,
+    pageSize,
+    total,
+    hasMore: offset + result.results.length < total,
+  });
 }
 
 export async function POST(req: Request): Promise<Response> {
@@ -104,6 +129,14 @@ export async function POST(req: Request): Promise<Response> {
     }
   }
 
+  const duplicate = await env.DB.prepare(
+    `SELECT id FROM saved_transcripts
+      WHERE user_id = ?1 AND source_url = ?2 AND transcript = ?3 LIMIT 1`,
+  )
+    .bind(user.id, sourceUrl, transcript)
+    .first<{ id: string }>();
+  if (duplicate) return json({ id: duplicate.id, saved: true, duplicate: true });
+
   const id = crypto.randomUUID();
   const tags = (body?.tags ?? [])
     .filter((tag): tag is string => typeof tag === "string")
@@ -132,4 +165,15 @@ export async function POST(req: Request): Promise<Response> {
     .run();
 
   return json({ id, saved: true }, 201);
+}
+
+export async function DELETE(req: Request): Promise<Response> {
+  const env = getEnv();
+  const user = await currentUser(req, env);
+  if (!user) return errorJson("Please sign in to manage your library.", 401);
+
+  const result = await env.DB.prepare(`DELETE FROM saved_transcripts WHERE user_id = ?1`)
+    .bind(user.id)
+    .run();
+  return json({ deleted: result.meta.changes });
 }

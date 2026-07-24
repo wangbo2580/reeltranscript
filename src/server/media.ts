@@ -1,4 +1,5 @@
 import type { AppEnv } from "./env";
+import { parseSocialUrl } from "@/lib/media-url";
 
 // Resolve a social video page URL → a direct, publicly-fetchable media URL that
 // DashScope Fun-ASR can download. CF Workers cannot run yt-dlp (no subprocess),
@@ -14,6 +15,7 @@ import type { AppEnv } from "./env";
 export type ResolvedMedia = {
   mediaUrl: string;
   platform: "tiktok" | "instagram" | "facebook";
+  provider: "tikwm" | "rapidapi";
   durationSec?: number; // known up-front for TikTok; lets us reject long videos pre-ASR
 };
 
@@ -24,15 +26,6 @@ export class MediaResolveError extends Error {
   ) {
     super(message);
   }
-}
-
-function detectPlatform(url: string): ResolvedMedia["platform"] | null {
-  const u = url.toLowerCase();
-  if (u.includes("tiktok.com")) return "tiktok";
-  if (u.includes("instagram.com")) return "instagram";
-  if (u.includes("facebook.com") || u.includes("fb.watch") || u.includes("fb.com"))
-    return "facebook";
-  return null;
 }
 
 async function resolveTikTok(url: string): Promise<ResolvedMedia> {
@@ -62,16 +55,17 @@ async function resolveTikTok(url: string): Promise<ResolvedMedia> {
   if (!mediaUrl) {
     throw new MediaResolveError("No downloadable video found for this TikTok link.", 400);
   }
-  return { mediaUrl, platform: "tiktok", durationSec: data.data.duration };
+  return { mediaUrl, platform: "tiktok", provider: "tikwm", durationSec: data.data.duration };
 }
 
 async function resolveViaRapidApi(
   env: AppEnv,
   url: string,
-  platform: "instagram" | "facebook",
+  platform: "tiktok" | "instagram" | "facebook",
 ): Promise<ResolvedMedia> {
   if (!env.RAPIDAPI_KEY) {
-    const name = platform === "instagram" ? "Instagram" : "Facebook";
+    const name =
+      platform === "instagram" ? "Instagram" : platform === "facebook" ? "Facebook" : "TikTok";
     throw new MediaResolveError(
       `${name} support is being configured. TikTok works right now — try a TikTok link.`,
       503,
@@ -132,17 +126,31 @@ async function resolveViaRapidApi(
       ? Math.round(data.duration / 1000)
       : undefined;
 
-  return { mediaUrl: pick.url, platform, durationSec };
+  return { mediaUrl: pick.url, platform, provider: "rapidapi", durationSec };
 }
 
 export async function resolveMediaUrl(env: AppEnv, url: string): Promise<ResolvedMedia> {
-  const platform = detectPlatform(url);
-  if (!platform) {
+  const parsed = parseSocialUrl(url);
+  if (!parsed) {
     throw new MediaResolveError(
       "Unsupported link. Paste a TikTok, Instagram, or Facebook video URL.",
       400,
     );
   }
-  if (platform === "tiktok") return resolveTikTok(url);
-  return resolveViaRapidApi(env, url, platform);
+  const { platform } = parsed;
+  if (platform === "tiktok") {
+    try {
+      return await resolveTikTok(parsed.url);
+    } catch (error) {
+      if (!env.RAPIDAPI_KEY) throw error;
+      console.warn("media resolver fallback", {
+        platform,
+        primary: "tikwm",
+        fallback: "rapidapi",
+        reason: error instanceof Error ? error.message : "unknown",
+      });
+      return resolveViaRapidApi(env, parsed.url, platform);
+    }
+  }
+  return resolveViaRapidApi(env, parsed.url, platform);
 }

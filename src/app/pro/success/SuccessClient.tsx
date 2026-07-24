@@ -2,21 +2,18 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { trackEvent } from "@/lib/analytics";
+import { trackEvent, trackEventOncePerSession } from "@/lib/analytics";
 
 type State = "working" | "success" | "pending" | "error";
 
 export function SuccessClient() {
   const [state, setState] = useState<State>("working");
-  const [message, setMessage] = useState("Confirming your purchase…");
+  const [message, setMessage] = useState("Confirming your Creem subscription…");
 
   useEffect(() => {
     let cancelled = false;
-    trackEvent("checkout_completed", { location: "success" });
 
     async function confirm() {
-      // Nudge a server-side reconciliation in case the webhook is delayed. Creem
-      // appends the checkout id to the success_url.
       const checkoutId = new URLSearchParams(window.location.search).get("checkout_id");
       if (checkoutId) {
         await fetch("/api/billing/reconcile", {
@@ -27,30 +24,41 @@ export function SuccessClient() {
         }).catch(() => {});
       }
 
-      for (let attempt = 0; attempt < 8 && !cancelled; attempt += 1) {
-        const response = await fetch("/api/auth/me", { credentials: "include", cache: "no-store" });
-        const auth = (await response.json().catch(() => null)) as { plan?: string } | null;
-        if (auth?.plan === "pro") {
+      for (let attempt = 0; attempt < 12; attempt += 1) {
+        const response = await fetch("/api/billing/status", {
+          credentials: "include",
+          cache: "no-store",
+        });
+        const payload = (await response.json().catch(() => null)) as
+          | { pro?: boolean; billing?: { status?: string } }
+          | null;
+        if (payload?.pro) {
           if (!cancelled) {
             setState("success");
-            setMessage("Pro is active. Your account is ready.");
-            trackEvent("subscription_active", { location: "success" });
+            setMessage("Pro is active. Your account and billing portal are ready.");
+            trackEvent("subscription_confirmed", { provider: "creem" });
+            trackEventOncePerSession("checkout_completed", { provider: "creem" });
+            trackEventOncePerSession("subscription_active", { provider: "creem" });
           }
           return;
         }
-        await new Promise((resolve) => setTimeout(resolve, 1500));
+        await new Promise((resolve) => window.setTimeout(resolve, 2_000));
       }
 
       if (!cancelled) {
         setState("pending");
-        setMessage("Your payment went through. Pro can take a moment to activate.");
+        setMessage(
+          "Payment was submitted. Creem is still sending the signed confirmation; check Account shortly.",
+        );
+        trackEvent("checkout_confirmation_pending", { provider: "creem" });
       }
     }
 
-    confirm().catch(() => {
+    void confirm().catch(() => {
       if (!cancelled) {
         setState("error");
-        setMessage("We couldn't confirm the purchase. Please contact support.");
+        setMessage("We couldn't confirm the subscription. Check Account or contact support.");
+        trackEvent("checkout_confirmation_error", { provider: "creem" });
       }
     });
     return () => {
@@ -70,26 +78,23 @@ export function SuccessClient() {
         <p className="mt-4 leading-7 text-muted">{message}</p>
         <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
           <Link
-            href="/"
+            href="/account"
             className="inline-flex min-h-11 items-center justify-center rounded-lg bg-iris px-5 font-semibold text-white"
+          >
+            Open Account
+          </Link>
+          <Link
+            href="/"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-line px-5 font-semibold text-body"
           >
             Back to ReelTranscript
           </Link>
-          <Link
-            href="/account"
-            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-line px-5 font-semibold text-body"
-          >
-            Manage plan
-          </Link>
-          {state === "pending" || state === "error" ? (
-            <a
-              href="mailto:support@reeltranscript.com"
-              className="inline-flex min-h-11 items-center justify-center rounded-lg border border-line px-5 font-semibold text-body"
-            >
-              Contact support
-            </a>
-          ) : null}
         </div>
+        {state === "pending" || state === "error" ? (
+          <a href="mailto:support@reeltranscript.com" className="mt-5 inline-block text-sm text-irislight">
+            Contact support
+          </a>
+        ) : null}
       </div>
     </div>
   );

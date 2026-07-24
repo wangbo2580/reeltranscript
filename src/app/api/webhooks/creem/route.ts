@@ -1,68 +1,291 @@
-import { getEnv } from "@/server/env";
+import {
+  beginWebhookEvent,
+  completeWebhookEvent,
+  failWebhookEvent,
+  findBillingUserId,
+  findPlanForSubscription,
+  grantEntitlement,
+  recordCheckoutCompleted,
+  revokeEntitlementForSubscription,
+  syncEntitlementPeriod,
+  upsertSubscription,
+  type BillingStatus,
+  type PaidPlan,
+} from "@/server/billing";
+import {
+  fallbackPeriodEnd,
+  planFromProduct,
+  verifyCreemWebhook,
+} from "@/server/creem";
+import { getEnv, type AppEnv } from "@/server/env";
 import { json } from "@/server/http";
-import { verifyWebhookSignature } from "@/server/creem";
-import { processEvent, type CreemWebhookEvent } from "@/server/billing";
 
 export const dynamic = "force-dynamic";
 
-// Creem webhook. Order matters:
-//   1. Verify the creem-signature over the RAW body BEFORE trusting anything.
-//   2. Claim the event id — but the claim is NOT a hard lock. Only a 'processed'
-//      row short-circuits; a 'processing' row (from a crashed earlier attempt)
-//      is re-claimed. Handlers are idempotent, so re-processing is safe.
-//   3. On any DB failure, mark 'failed' and return non-2xx so Creem retries
-//      (30s / 1m / 5m / 1h). Never insert the id as done before the work runs —
-//      that was the old PayPal bug that could permanently drop an entitlement.
+type UnknownRecord = Record<string, unknown>;
+type CreemEvent = { id?: string; eventType?: string; created_at?: number; object?: unknown };
+
+function record(value: unknown): UnknownRecord {
+  return value && typeof value === "object" ? (value as UnknownRecord) : {};
+}
+function stringValue(value: unknown): string | null {
+  return typeof value === "string" && value.length > 0 ? value : null;
+}
+
+function objectId(value: unknown): string | null {
+  return stringValue(value) ?? stringValue(record(value).id);
+}
+
+function metadataOf(value: UnknownRecord): UnknownRecord {
+  return record(value.metadata);
+}
+
+function productIdOf(value: UnknownRecord): string | null {
+  const direct = objectId(value.product);
+  if (direct) return direct;
+  const firstItem = Array.isArray(value.items) ? record(value.items[0]) : {};
+  return stringValue(firstItem.product_id);
+}
+
+function customerOf(value: UnknownRecord): { id: string | null; email: string | null } {
+  const customer = record(value.customer);
+  return {
+    id: objectId(value.customer),
+    email: stringValue(customer.email),
+  };
+}
+
+function isoEventTime(event: CreemEvent): string {
+  return typeof event.created_at === "number"
+    ? new Date(event.created_at).toISOString()
+    : new Date().toISOString();
+}
+
+function statusOf(value: unknown, fallback: BillingStatus): BillingStatus {
+  const allowed: BillingStatus[] = [
+    "pending",
+    "active",
+    "trialing",
+    "scheduled_cancel",
+    "past_due",
+    "canceled",
+    "expired",
+    "paused",
+    "refunded",
+    "disputed",
+  ];
+  return allowed.includes(value as BillingStatus) ? (value as BillingStatus) : fallback;
+}
+
+async function identityForSubscription(
+  env: AppEnv,
+  subscription: UnknownRecord,
+): Promise<{ userId: string; plan: PaidPlan; productId: string; customerId: string | null }> {
+  const subscriptionId = stringValue(subscription.id);
+  if (!subscriptionId) throw new Error("Creem event is missing subscription id");
+  const metadata = metadataOf(subscription);
+  const customer = customerOf(subscription);
+  const userId = await findBillingUserId(env, {
+    metadataUserId: stringValue(metadata.userId),
+    subscriptionId,
+    customerId: customer.id,
+    email: customer.email,
+  });
+  if (!userId) throw new Error("Could not map Creem subscription to a user");
+
+  const productId = productIdOf(subscription);
+  const metadataPlan = stringValue(metadata.plan);
+  const plan =
+    planFromProduct(env, productId) ??
+    (metadataPlan === "monthly" || metadataPlan === "annual" ? metadataPlan : null) ??
+    (await findPlanForSubscription(env, subscriptionId));
+  if (!plan) throw new Error("Could not map Creem product to a plan");
+  return {
+    userId,
+    plan,
+    productId:
+      productId ?? (plan === "monthly" ? env.CREEM_PRODUCT_MONTHLY : env.CREEM_PRODUCT_ANNUAL),
+    customerId: customer.id,
+  };
+}
+
+async function syncSubscriptionEvent(
+  env: AppEnv,
+  event: CreemEvent,
+  subscription: UnknownRecord,
+  status: BillingStatus,
+): Promise<void> {
+  const subscriptionId = stringValue(subscription.id);
+  if (!subscriptionId) throw new Error("Creem event is missing subscription id");
+  const identity = await identityForSubscription(env, subscription);
+  const currentPeriodEnd = stringValue(subscription.current_period_end_date);
+  const cancelAtPeriodEnd =
+    status === "scheduled_cancel" ||
+    (status === "canceled" &&
+      Boolean(currentPeriodEnd && new Date(currentPeriodEnd).getTime() > Date.now()));
+  const applied = await upsertSubscription(env, {
+    subscriptionId,
+    ...identity,
+    status,
+    currentPeriodEnd,
+    cancelAtPeriodEnd,
+    canceledAt: stringValue(subscription.canceled_at),
+    eventAt: isoEventTime(event),
+  });
+  if (!applied) return;
+
+  if (status === "scheduled_cancel" || status === "past_due") {
+    await syncEntitlementPeriod(env, identity.userId, identity.plan, currentPeriodEnd);
+  }
+  if (status === "canceled") {
+    if (currentPeriodEnd && new Date(currentPeriodEnd).getTime() > Date.now()) {
+      await syncEntitlementPeriod(env, identity.userId, identity.plan, currentPeriodEnd);
+    } else {
+      await revokeEntitlementForSubscription(env, subscriptionId);
+    }
+  }
+  if (
+    status === "expired" ||
+    status === "paused" ||
+    status === "refunded" ||
+    status === "disputed"
+  ) {
+    await revokeEntitlementForSubscription(env, subscriptionId);
+  }
+}
+
+async function processEvent(env: AppEnv, event: CreemEvent): Promise<void> {
+  const object = record(event.object);
+  const eventType = event.eventType;
+
+  if (eventType === "checkout.completed") {
+    const requestId = stringValue(object.request_id);
+    if (!requestId) throw new Error("Creem checkout is missing request_id");
+    const order = record(object.order);
+    const subscriptionValue = object.subscription;
+    const subscription = record(subscriptionValue);
+    const subscriptionId = objectId(subscriptionValue);
+    const customerId = objectId(object.customer) ?? objectId(order.customer) ?? objectId(subscription.customer);
+    await recordCheckoutCompleted(env, {
+      requestId,
+      checkoutId: stringValue(object.id),
+      orderId: stringValue(order.id),
+      subscriptionId,
+      customerId,
+    });
+    if (subscriptionId) {
+      const checkoutMetadata = metadataOf(object);
+      const userId = await findBillingUserId(env, {
+        metadataUserId: stringValue(checkoutMetadata.userId),
+        subscriptionId,
+        customerId,
+      });
+      const productId = productIdOf(subscription) ?? objectId(object.product) ?? objectId(order.product);
+      const plan = planFromProduct(env, productId);
+      if (userId && plan && productId) {
+        await upsertSubscription(env, {
+          subscriptionId,
+          userId,
+          plan,
+          productId,
+          customerId,
+          status: "pending",
+          currentPeriodEnd: stringValue(subscription.current_period_end_date),
+          eventAt: isoEventTime(event),
+        });
+      }
+    }
+    return;
+  }
+
+  if (eventType === "subscription.paid") {
+    const subscriptionId = stringValue(object.id);
+    if (!subscriptionId) throw new Error("Paid event is missing subscription id");
+    const identity = await identityForSubscription(env, object);
+    await grantEntitlement(env, {
+      subscriptionId,
+      ...identity,
+      status: "active",
+      currentPeriodEnd:
+        stringValue(object.current_period_end_date) ?? fallbackPeriodEnd(identity.plan),
+      cancelAtPeriodEnd: false,
+      eventAt: isoEventTime(event),
+    });
+    return;
+  }
+
+  const directStatuses: Record<string, BillingStatus> = {
+    "subscription.active": "active",
+    "subscription.trialing": "trialing",
+    "subscription.scheduled_cancel": "scheduled_cancel",
+    "subscription.past_due": "past_due",
+    "subscription.canceled": "canceled",
+    "subscription.expired": "expired",
+    "subscription.paused": "paused",
+  };
+  if (eventType && directStatuses[eventType]) {
+    await syncSubscriptionEvent(env, event, object, directStatuses[eventType]);
+    return;
+  }
+  if (eventType === "subscription.update") {
+    await syncSubscriptionEvent(env, event, object, statusOf(object.status, "active"));
+    return;
+  }
+
+  if (eventType === "refund.created") {
+    const transaction = record(object.transaction);
+    const refundAmount = Number(object.refund_amount ?? 0);
+    const paidAmount = Number(transaction.amount_paid ?? transaction.amount ?? 0);
+    const subscription = record(object.subscription);
+    if (stringValue(subscription.id) && paidAmount > 0 && refundAmount >= paidAmount) {
+      await syncSubscriptionEvent(env, event, subscription, "refunded");
+    }
+    return;
+  }
+
+  if (eventType === "dispute.created") {
+    const subscription = record(object.subscription);
+    if (stringValue(subscription.id)) {
+      await syncSubscriptionEvent(env, event, subscription, "disputed");
+    }
+  }
+}
+
 export async function POST(req: Request): Promise<Response> {
   const env = getEnv();
-  const rawBody = await req.text();
-  const signature = req.headers.get("creem-signature");
-
-  const valid = await verifyWebhookSignature(env.CREEM_WEBHOOK_SECRET, rawBody, signature).catch(
-    () => false,
-  );
-  if (!valid) return json({ error: "invalid signature" }, 400);
-
-  let event: CreemWebhookEvent;
-  try {
-    event = JSON.parse(rawBody) as CreemWebhookEvent;
-  } catch {
-    return json({ error: "invalid json" }, 400);
+  const declaredLength = Number(req.headers.get("content-length") ?? 0);
+  if (Number.isFinite(declaredLength) && declaredLength > 1_000_000) {
+    return json({ error: "payload too large" }, 413);
   }
-  const eventId = event.id;
-  if (!eventId) return json({ ok: true }); // nothing to key on — ack and move on
+  const rawBody = await req.text();
+  if (rawBody.length > 1_000_000) return json({ error: "payload too large" }, 413);
+  const valid = await verifyCreemWebhook(
+    rawBody,
+    req.headers.get("creem-signature"),
+    env.CREEM_WEBHOOK_SECRET,
+  ).catch(() => false);
+  if (!valid) return json({ error: "invalid signature" }, 401);
 
-  const existing = await env.DB.prepare(`SELECT status FROM webhook_events WHERE event_id = ?1`)
-    .bind(eventId)
-    .first<{ status: string | null }>();
-  if (existing?.status === "processed") return json({ ok: true, duplicate: true });
-
-  await env.DB.prepare(
-    `INSERT INTO webhook_events (event_id, event_type, status, attempts, received_at, updated_at)
-     VALUES (?1, ?2, 'processing', 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-     ON CONFLICT(event_id) DO UPDATE SET
-       attempts = attempts + 1, status = 'processing', updated_at = CURRENT_TIMESTAMP`,
-  )
-    .bind(eventId, event.eventType ?? null)
-    .run();
+  let event: CreemEvent;
+  try {
+    event = JSON.parse(rawBody) as CreemEvent;
+  } catch {
+    return json({ error: "invalid event" }, 400);
+  }
+  if (!event.id || !event.eventType || !event.object) {
+    return json({ error: "invalid event" }, 400);
+  }
+  if (!(await beginWebhookEvent(env, event.id, event.eventType))) {
+    return json({ ok: true, duplicate: true });
+  }
 
   try {
     await processEvent(env, event);
-    await env.DB.prepare(
-      `UPDATE webhook_events SET status = 'processed', processed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE event_id = ?1`,
-    )
-      .bind(eventId)
-      .run();
+    await completeWebhookEvent(env, event.id);
     return json({ ok: true });
-  } catch (err) {
-    console.error("creem webhook processing error", eventId, err);
-    await env.DB.prepare(
-      `UPDATE webhook_events SET status = 'failed', last_error = ?2, updated_at = CURRENT_TIMESTAMP WHERE event_id = ?1`,
-    )
-      .bind(eventId, String(err).slice(0, 300))
-      .run()
-      .catch(() => {});
-    // Non-2xx → Creem retries with backoff.
-    return json({ error: "processing failed" }, 500);
+  } catch (error) {
+    await failWebhookEvent(env, event.id, error);
+    console.error("creem webhook error", { eventId: event.id, eventType: event.eventType, error });
+    return json({ error: "webhook processing failed" }, 500);
   }
 }

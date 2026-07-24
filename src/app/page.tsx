@@ -11,6 +11,7 @@ import { Faq } from "@/components/sections/Faq";
 import { FinalCta } from "@/components/sections/FinalCta";
 import { Divider } from "@/components/ui/Divider";
 import { SITE, FAQS } from "@/lib/site";
+import { safeJsonLd } from "@/lib/json-ld";
 
 const jsonLd = {
   "@context": "https://schema.org",
@@ -51,11 +52,11 @@ export default function HomePage() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(faqLd) }}
       />
       <Header />
       <main id="top">

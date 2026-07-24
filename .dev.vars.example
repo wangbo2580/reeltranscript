@@ -3,9 +3,9 @@
 # `wrangler secret put` instead — never commit real secrets.
 
 ALIYUN_ASR_API_KEY=""
-PAYPAL_CLIENT_ID=""
-PAYPAL_CLIENT_SECRET=""
-PAYPAL_WEBHOOK_ID=""
+CREEM_API_KEY=""
+CREEM_WEBHOOK_SECRET=""
+RATE_LIMIT_SECRET=""
 
 # Auth (Google OAuth + session). SESSION_SECRET = `openssl rand -hex 32`.
 GOOGLE_CLIENT_ID=""

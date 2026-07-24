@@ -1,47 +1,69 @@
-# OpenNext Starter
+# ReelTranscript
 
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+Next.js 16 application deployed to Cloudflare Workers with OpenNext. D1 stores
+accounts, quotas, saved transcripts, and Creem billing state; R2 stores audio
+uploads temporarily while Alibaba Cloud Fun-ASR fetches them.
 
-## Getting Started
-
-Read the documentation at https://opennext.js.org/cloudflare.
-
-## Develop
-
-Run the Next.js development server:
+## Local setup
 
 ```bash
+npm install
+copy .dev.vars.example .dev.vars
+npx wrangler d1 migrations apply reeltranscript --local
 npm run dev
-# or similar package manager command
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Do not commit `.dev.vars`. Generate independent random values for
+`SESSION_SECRET` and `RATE_LIMIT_SECRET`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Required runtime secrets
 
-## Preview
+- `ALIYUN_ASR_API_KEY`
+- `GOOGLE_CLIENT_ID`
+- `GOOGLE_CLIENT_SECRET`
+- `GOOGLE_REDIRECT_URI`
+- `SESSION_SECRET`
+- `RATE_LIMIT_SECRET`
+- `CREEM_API_KEY`
+- `CREEM_WEBHOOK_SECRET`
 
-Preview the application locally on the Cloudflare runtime:
+Set production secrets with `wrangler secret put`. Creem Test Mode and
+production use separate API keys, webhook secrets, and product IDs.
+
+## Creem billing
+
+Runtime vars in `wrangler.jsonc`:
+
+- `CREEM_MODE`: `test` or `prod`
+- `CREEM_PRODUCT_MONTHLY`
+- `CREEM_PRODUCT_ANNUAL`
+
+Register the signed webhook endpoint in Creem:
+
+```text
+https://reeltranscript.com/api/webhooks/creem
+```
+
+Do not put the webhook behind an IP allowlist. Creem does not publish static
+delivery IPs; authenticity is enforced with the `creem-signature` HMAC.
+
+## Verification
 
 ```bash
-npm run preview
-# or similar package manager command
+npm run check
+npx opennextjs-cloudflare build
 ```
+
+`npm run check` runs type checking, ESLint, unit tests, and the production
+Next.js build. Apply D1 migrations before enabling checkout or uploads.
 
 ## Deploy
 
-Deploy the application to Cloudflare:
-
 ```bash
+npx wrangler d1 migrations apply reeltranscript --remote
 npm run deploy
-# or similar package manager command
 ```
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Before switching `CREEM_MODE` to `prod`, complete Creem account review, create
+production products and webhook credentials, and verify a real payment,
+cancellation, portal visit, and refund.

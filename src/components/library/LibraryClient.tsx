@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import type { ScriptAnalysis } from "@/lib/script-analysis";
-import type { Segment } from "@/server/srt";
 import { ScriptAnalysisPanel } from "@/components/results/ScriptAnalysisPanel";
 import { TranscriptBody, type TranscriptViewMode } from "@/components/results/TranscriptBody";
 import { useAuth } from "@/lib/useAuth";
@@ -15,7 +14,7 @@ type LibraryItem = {
   title: string | null;
   transcript: string;
   language: string | null;
-  timestamps: Segment[];
+  timestamps: Array<{ start: number; end: number; text: string }>;
   analysis: ScriptAnalysis | null;
   tags: string[];
   createdAt: string;
@@ -31,35 +30,40 @@ export function LibraryClient() {
   const [draftTitle, setDraftTitle] = useState("");
   const [draftTags, setDraftTags] = useState("");
   const [savingMetadata, setSavingMetadata] = useState(false);
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
   const [viewMode, setViewMode] = useState<TranscriptViewMode>("plain");
-  const [highlight, setHighlight] = useState<number | null>(null);
+  const [highlightedSegment, setHighlightedSegment] = useState<number | null>(null);
 
-  function seekTo(segmentIndex: number) {
-    setViewMode("timestamped");
-    setHighlight(segmentIndex);
-    requestAnimationFrame(() => {
-      document
-        .getElementById(`lib-seg-${segmentIndex}`)
-        ?.scrollIntoView({ behavior: "smooth", block: "center" });
-    });
-  }
-
-  const load = useCallback(async (search = "") => {
+  const load = useCallback(async (search = "", requestedPage = 1, append = false) => {
     setLoading(true);
     setError("");
     try {
-      const response = await fetch(`/api/library${search ? `?q=${encodeURIComponent(search)}` : ""}`, {
+      const params = new URLSearchParams({ page: String(requestedPage) });
+      if (search) params.set("q", search);
+      const response = await fetch(`/api/library?${params.toString()}`, {
         credentials: "include",
       });
       if (!response.ok) {
         const body = (await response.json().catch(() => null)) as { error?: string } | null;
         throw new Error(body?.error || "Could not load your library.");
       }
-      const body = (await response.json()) as { items: LibraryItem[] };
-      setItems(body.items);
-      setSelected((current) =>
-        current ? body.items.find((item) => item.id === current.id) ?? null : null,
-      );
+      const body = (await response.json()) as {
+        items: LibraryItem[];
+        total: number;
+        page: number;
+        hasMore: boolean;
+      };
+      setItems((current) => (append ? [...current, ...body.items] : body.items));
+      if (!append) {
+        setSelected((current) =>
+          current ? body.items.find((item) => item.id === current.id) ?? null : null,
+        );
+      }
+      setTotal(body.total);
+      setPage(body.page);
+      setHasMore(body.hasMore);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not load your library.");
     } finally {
@@ -74,6 +78,7 @@ export function LibraryClient() {
   }, [auth.authenticated, load]);
 
   async function deleteItem(item: LibraryItem) {
+    if (!window.confirm("Delete this saved transcript? This cannot be undone.")) return;
     const response = await fetch(`/api/library/${item.id}`, {
       method: "DELETE",
       credentials: "include",
@@ -83,15 +88,27 @@ export function LibraryClient() {
       return;
     }
     setItems((current) => current.filter((entry) => entry.id !== item.id));
+    setTotal((current) => Math.max(0, current - 1));
     if (selected?.id === item.id) setSelected(null);
   }
 
   function selectItem(item: LibraryItem) {
     setSelected(item);
+    setViewMode("plain");
+    setHighlightedSegment(null);
     setDraftTitle(item.title ?? "");
     setDraftTags(item.tags.join(", "));
-    setViewMode("plain");
-    setHighlight(null);
+  }
+
+  function showEvidence(segmentIndex: number) {
+    setViewMode("timestamped");
+    setHighlightedSegment(segmentIndex);
+    window.requestAnimationFrame(() => {
+      document.getElementById(`lib-seg-${segmentIndex}`)?.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
+    });
   }
 
   async function saveMetadata(item: LibraryItem) {
@@ -149,7 +166,7 @@ export function LibraryClient() {
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            void load(query.trim());
+            void load(query.trim(), 1);
           }}
           className="flex gap-2"
         >
@@ -166,7 +183,7 @@ export function LibraryClient() {
         </form>
         {error ? <p className="mt-3 text-sm text-red-400">{error}</p> : null}
         <div className="mt-4 flex items-center justify-between text-xs text-muted">
-          <span>{items.length} saved</span>
+          <span>{items.length} of {total} saved</span>
           {loading ? <span>Refreshing…</span> : null}
         </div>
         <ul className="mt-2 divide-y divide-linesub">
@@ -183,6 +200,16 @@ export function LibraryClient() {
             </li>
           ))}
         </ul>
+        {hasMore ? (
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => void load(query.trim(), page + 1, true)}
+            className="mt-4 min-h-10 w-full rounded-lg border border-line text-sm font-semibold text-muted hover:border-iris hover:text-body disabled:opacity-50"
+          >
+            {loading ? "Loading…" : "Load more"}
+          </button>
+        ) : null}
         {!loading && items.length === 0 ? (
           <p className="mt-6 text-center text-sm leading-6 text-muted">
             No saved transcripts yet. Run a transcript and choose Save to Library.
@@ -222,7 +249,7 @@ export function LibraryClient() {
                 idPrefix="lib"
                 mode={viewMode}
                 onModeChange={setViewMode}
-                highlightIndex={highlight}
+                highlightIndex={highlightedSegment}
               />
             </div>
             <form
@@ -262,7 +289,7 @@ export function LibraryClient() {
               </div>
             </form>
             {selected.analysis ? (
-              <ScriptAnalysisPanel analysis={selected.analysis} onSeek={seekTo} />
+              <ScriptAnalysisPanel analysis={selected.analysis} onSeek={showEvidence} />
             ) : null}
           </>
         ) : (

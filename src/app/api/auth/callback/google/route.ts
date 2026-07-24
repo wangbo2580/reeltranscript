@@ -1,24 +1,33 @@
 import { getEnv } from "@/server/env";
 import { getCookie, serializeCookie } from "@/server/cookies";
-import { STATE_COOKIE, upsertUser, buildSessionCookie } from "@/server/auth";
+import {
+  RETURN_TO_COOKIE,
+  STATE_COOKIE,
+  upsertUser,
+  buildSessionCookie,
+} from "@/server/auth";
+import { safeReturnTo } from "@/server/safe-return-to";
 
 export const dynamic = "force-dynamic";
 
 function back(env: ReturnType<typeof getEnv>, error?: string): Response {
   const url = `${env.APP_ORIGIN}/${error ? `?auth=${error}` : ""}`;
-  return new Response(null, {
-    status: 302,
-    headers: {
-      location: url,
-      // always clear the state cookie
-      "set-cookie": serializeCookie(STATE_COOKIE, "", {
+  const headers = new Headers({ location: url });
+  for (const name of [STATE_COOKIE, RETURN_TO_COOKIE]) {
+    headers.append(
+      "set-cookie",
+      serializeCookie(name, "", {
         maxAge: 0,
         httpOnly: true,
         secure: true,
         sameSite: "Lax",
         path: "/",
       }),
-    },
+    );
+  }
+  return new Response(null, {
+    status: 302,
+    headers,
   });
 }
 
@@ -28,6 +37,7 @@ export async function GET(req: Request): Promise<Response> {
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state");
   const savedState = getCookie(req, STATE_COOKIE);
+  const returnTo = getCookie(req, RETURN_TO_COOKIE);
 
   // 1. Verify state (CSRF)
   if (!code || !state || !savedState || state !== savedState) {
@@ -69,11 +79,21 @@ export async function GET(req: Request): Promise<Response> {
   const sessionCookie = await buildSessionCookie(env, user);
 
   const headers = new Headers();
-  headers.set("location", `${env.APP_ORIGIN}/`);
+  headers.set("location", `${env.APP_ORIGIN}${safeReturnTo(returnTo, env.APP_ORIGIN)}`);
   headers.append("set-cookie", sessionCookie);
   headers.append(
     "set-cookie",
     serializeCookie(STATE_COOKIE, "", {
+      maxAge: 0,
+      httpOnly: true,
+      secure: true,
+      sameSite: "Lax",
+      path: "/",
+    }),
+  );
+  headers.append(
+    "set-cookie",
+    serializeCookie(RETURN_TO_COOKIE, "", {
       maxAge: 0,
       httpOnly: true,
       secure: true,

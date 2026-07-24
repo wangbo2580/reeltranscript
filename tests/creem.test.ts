@@ -1,0 +1,42 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { fallbackPeriodEnd, planFromProduct, verifyCreemWebhook } from "../src/server/creem";
+import type { AppEnv } from "../src/server/env";
+
+async function signature(payload: string, secret: string): Promise<string> {
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const digest = await crypto.subtle.sign("HMAC", key, encoder.encode(payload));
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+test("verifies Creem webhook signatures against the raw body", async () => {
+  const body = JSON.stringify({ id: "evt_test", eventType: "subscription.paid" });
+  const secret = "test-secret";
+  assert.equal(await verifyCreemWebhook(body, await signature(body, secret), secret), true);
+  assert.equal(await verifyCreemWebhook(`${body} `, await signature(body, secret), secret), false);
+});
+
+test("maps configured product ids and calculates plan periods", () => {
+  const env = { CREEM_PRODUCT_MONTHLY: "prod_month", CREEM_PRODUCT_ANNUAL: "prod_year" } as AppEnv;
+  assert.equal(planFromProduct(env, "prod_month"), "monthly");
+  assert.equal(planFromProduct(env, "prod_year"), "annual");
+  assert.equal(fallbackPeriodEnd("annual", new Date("2026-01-01T00:00:00.000Z")), "2027-01-01T00:00:00.000Z");
+});
+
+test("fallback billing periods clamp calendar month ends", () => {
+  assert.equal(
+    fallbackPeriodEnd("monthly", new Date("2026-01-31T12:00:00.000Z")),
+    "2026-02-28T12:00:00.000Z",
+  );
+  assert.equal(
+    fallbackPeriodEnd("annual", new Date("2024-02-29T12:00:00.000Z")),
+    "2025-02-28T12:00:00.000Z",
+  );
+});

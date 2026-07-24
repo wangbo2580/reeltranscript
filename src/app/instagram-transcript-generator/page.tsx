@@ -6,8 +6,6 @@ export const metadata: Metadata = {
   description:
     "Convert a public Instagram Reel into editable text and a reviewable script structure draft. Beta support, free to try without signup.",
   alternates: { canonical: "/instagram-transcript-generator" },
-  // Beta: kept out of the index (and the sitemap) until the Instagram resolver
-  // passes the real-URL success-rate gate. Still followable for internal links.
   robots: { index: false, follow: true },
   openGraph: {
     title: "Instagram Reel Transcript Generator — Reels to Text",

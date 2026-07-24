@@ -5,6 +5,7 @@ import { SectionLabel } from "@/components/ui/SectionLabel";
 import { SEO_CARDS } from "@/lib/seo-pages";
 import { TOOL_CARDS, type ToolStep, type ToolSection, type ToolFaq } from "@/lib/funnel-tools";
 import { SITE } from "@/lib/site";
+import { safeJsonLd } from "@/lib/json-ld";
 
 type Props = {
   slug: string;
@@ -68,7 +69,7 @@ export function ToolLanding({ slug, h1, h1Accent, subhead, steps, sections, faqs
       <Header />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
       />
       <main id="top">
         {/* Hero */}

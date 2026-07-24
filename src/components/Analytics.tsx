@@ -2,22 +2,20 @@ import Script from "next/script";
 
 // Cookieless analytics only — safe to load without consent.
 // Cookie-based tools (GA4, Clarity) live in CookieConsent and load only after opt-in.
-const PLAUSIBLE_DOMAIN = process.env.NEXT_PUBLIC_PLAUSIBLE_DOMAIN;
-const PLAUSIBLE_SCRIPT_URL =
-  process.env.NEXT_PUBLIC_PLAUSIBLE_SCRIPT_URL || "https://plausible.io/js/script.js";
+const PLAUSIBLE_SCRIPT_URL = process.env.NEXT_PUBLIC_PLAUSIBLE_SCRIPT_URL;
 const AHREFS_ID = process.env.NEXT_PUBLIC_AHREFS_ANALYTICS_ID;
 
 export function AnalyticsScripts() {
   return (
     <>
-      {PLAUSIBLE_DOMAIN && (
-        <Script
-          defer
-          data-domain={PLAUSIBLE_DOMAIN}
-          src={PLAUSIBLE_SCRIPT_URL}
-          strategy="afterInteractive"
-        />
-      )}
+      {PLAUSIBLE_SCRIPT_URL ? (
+        <>
+          <Script async src={PLAUSIBLE_SCRIPT_URL} strategy="afterInteractive" />
+          <Script id="plausible-init" strategy="afterInteractive">
+            {`window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};plausible.init();`}
+          </Script>
+        </>
+      ) : null}
       {AHREFS_ID && (
         <Script
           src="https://analytics.ahrefs.com/analytics.js"

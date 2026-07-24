@@ -4,7 +4,6 @@ import { Footer } from "@/components/layout/Footer";
 import { TranscribeTool } from "@/components/TranscribeTool";
 import { SectionLabel } from "@/components/ui/SectionLabel";
 import { SEO_CARDS } from "@/lib/seo-pages";
-import { PRICE } from "@/lib/site";
 
 type Props = {
   h1: string;
@@ -13,9 +12,8 @@ type Props = {
   placeholder: string;
   platform: string; // platform name used in the How-It-Works sidebar wording
   currentSlug: string;
+  toolMode?: "transcript" | "script";
   children: React.ReactNode; // prose intro block
-  toolMode?: "transcript" | "script-extractor";
-  trackLocation?: string;
 };
 
 export function SeoLanding({
@@ -25,9 +23,8 @@ export function SeoLanding({
   placeholder,
   platform,
   currentSlug,
-  children,
   toolMode = "transcript",
-  trackLocation,
+  children,
 }: Props) {
   const related = SEO_CARDS.filter((c) => c.href !== currentSlug);
 
@@ -49,12 +46,7 @@ export function SeoLanding({
               {subhead}
             </p>
             <div className="mx-auto max-w-[600px]">
-              <TranscribeTool
-                placeholder={placeholder}
-                compact
-                mode={toolMode}
-                trackLocation={trackLocation}
-              />
+              <TranscribeTool placeholder={placeholder} compact mode={toolMode} />
             </div>
             <p className="mt-4 text-[13px] text-muted">
               3 free per day · No signup · No credit card
@@ -125,7 +117,7 @@ export function SeoLanding({
                   href="/#pricing"
                   className="inline-flex min-h-10 w-full items-center justify-center rounded-lg border border-irislight/35 bg-iris px-4 text-[13px] font-semibold text-white transition-colors hover:bg-irisdeep"
                 >
-                  Get Pro — {PRICE.proMonthlyPerMo}
+                  Get Pro — $8/mo
                 </Link>
               </div>
             </aside>

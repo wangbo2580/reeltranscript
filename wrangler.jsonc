@@ -1,10 +1,6 @@
 /**
- * For more details on how to configure Wrangler, refer to:
- * https://developers.cloudflare.com/workers/wrangler/configuration/
- */
-/**
- * For more details on how to configure Wrangler, refer to:
- * https://developers.cloudflare.com/workers/wrangler/configuration/
+ * Cloudflare/OpenNext configuration.
+ * Secrets are set with `wrangler secret put`; never commit live values.
  */
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
@@ -20,14 +16,10 @@
 		"directory": ".open-next/assets"
 	},
 	"images": {
-		// Enable image optimization
-		// see https://opennext.js.org/cloudflare/howtos/image
 		"binding": "IMAGES"
 	},
 	"services": [
 		{
-			// Self-reference service binding, the service name must match the worker name
-			// see https://opennext.js.org/cloudflare/caching
 			"binding": "WORKER_SELF_REFERENCE",
 			"service": "reeltranscript"
 		}
@@ -50,8 +42,8 @@
 	},
 
 	/**
-	 * D1 — usage counters (anonymous IP rate limiting) + Creem orders/subscriptions.
-	 * Database "reeltranscript" created; id below. Apply schema before deploy:
+	 * D1 — usage counters, temporary-upload ownership, Library, and Creem billing.
+	 * Apply the migrations before deployment:
 	 *   npx wrangler d1 migrations apply reeltranscript --remote
 	 */
 	"d1_databases": [
@@ -63,10 +55,8 @@
 	],
 
 	/**
-	 * R2 — temporary audio uploads for /tools/mp3-to-text. Files are deleted right
-	 * after transcription; add a 1-day lifecycle rule as the backstop for abandoned
-	 * uploads. Create the bucket before deploy:
-	 *   npx wrangler r2 bucket create reeltranscript-uploads
+	 * R2 — temporary audio uploads. Add a one-day lifecycle rule as a backstop;
+	 * application ownership and TTL checks remain the primary controls.
 	 */
 	"r2_buckets": [
 		{
@@ -75,11 +65,6 @@
 		}
 	],
 
-	/**
-	 * Non-secret runtime config. Secrets (ALIYUN_ASR_API_KEY, RATE_LIMIT_SECRET,
-	 * CREEM_API_KEY, CREEM_WEBHOOK_SECRET, RAPIDAPI_KEY) are set via
-	 * `wrangler secret put` — never put them here.
-	 */
 	"vars": {
 		"APP_ORIGIN": "https://reeltranscript.com",
 		"FREE_DAILY_LIMIT": "3",
@@ -87,13 +72,10 @@
 		"HARD_MAX_DURATION_SEC": "3600",
 		"ABUSE_HOURLY_LIMIT": "20",
 		"UPLOAD_HOURLY_LIMIT": "12",
-		// Aliyun DashScope Fun-ASR (Singapore / international endpoint). Verify against
-		// current DashScope docs before launch (region + model id may change).
+		"UPLOAD_TTL_MINUTES": "30",
 		"FUNASR_BASE_URL": "https://dashscope-intl.aliyuncs.com",
 		"FUNASR_MODEL": "fun-asr-mtl-2025-08-25",
-		// Creem: "test" uses test-api.creem.io, "prod" uses api.creem.io.
 		"CREEM_MODE": "test",
-		// Creem product ids — create products in the Creem dashboard, then paste here.
 		"CREEM_PRODUCT_MONTHLY": "PLACEHOLDER_CREEM_MONTHLY",
 		"CREEM_PRODUCT_ANNUAL": "PLACEHOLDER_CREEM_ANNUAL"
 	}

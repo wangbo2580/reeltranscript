@@ -4,7 +4,8 @@ import { Footer } from "@/components/layout/Footer";
 import { AccountClient } from "./AccountClient";
 
 export const metadata: Metadata = {
-  title: "Your account — ReelTranscript",
+  title: "Account & Billing",
+  alternates: { canonical: "/account" },
   robots: { index: false, follow: false },
 };
 
@@ -12,8 +13,7 @@ export default function AccountPage() {
   return (
     <>
       <Header />
-      <main className="mx-auto max-w-xl px-6 py-16 sm:py-24">
-        <h1 className="text-2xl font-bold text-ink">Your account</h1>
+      <main className="min-h-[70vh] px-6 py-16">
         <AccountClient />
       </main>
       <Footer />

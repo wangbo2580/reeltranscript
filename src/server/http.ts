@@ -32,6 +32,7 @@ export async function sha256Hex(input: string): Promise<string> {
  * IP) that can't be dictionary-reversed the way a plain SHA-256 of an IPv4 can.
  */
 export async function hmacHex(secret: string, input: string): Promise<string> {
+  if (!secret) throw new Error("HMAC secret is not configured");
   const key = await crypto.subtle.importKey(
     "raw",
     new TextEncoder().encode(secret),
@@ -42,3 +43,6 @@ export async function hmacHex(secret: string, input: string): Promise<string> {
   const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(input));
   return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
+
+/** Descriptive alias used by ownership and rate-limit code. */
+export const hmacSha256Hex = hmacHex;

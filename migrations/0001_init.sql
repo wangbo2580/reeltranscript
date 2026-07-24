@@ -1,5 +1,5 @@
 -- ReelTranscript D1 schema · 0001_init
--- Hybrid model: Free = anonymous (IP rate limit). Pro = Google login + PayPal,
+-- Hybrid model: Free = anonymous (IP rate limit). Pro = Google login + billing,
 -- tied to a user account. We never store audio / video / transcript content.
 
 -- ── Users (Google OAuth) — Pro entitlement lives here ───────────────────────
@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS users (
 );
 
 -- ── Rate limiting (anonymous free tier) ─────────────────────────────────────
--- ip_hash = SHA-256(ip + window_key); raw IP is never stored. window_key is
+-- ip_hash = HMAC-SHA256(ip + window_key); raw IP is never stored. window_key is
 -- 'day:YYYY-MM-DD' (FREE_DAILY_LIMIT) or 'hour:YYYY-MM-DDTHH' (abuse cap).
 -- Rows older than 90 days are deleted lazily on write (PP retention promise).
 CREATE TABLE IF NOT EXISTS rate_limit (
@@ -35,8 +35,7 @@ CREATE TABLE IF NOT EXISTS user_usage (
   PRIMARY KEY (user_id, month)
 );
 
--- ── Orders (audit + ties PayPal payment → user) ─────────────────────────────
--- UNIQUE on PayPal ids makes webhook retries idempotent.
+-- ── Legacy orders (retained for non-destructive migration) ──────────────────
 CREATE TABLE IF NOT EXISTS orders (
   id                     TEXT PRIMARY KEY,
   user_id                TEXT,

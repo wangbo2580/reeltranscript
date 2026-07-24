@@ -10,7 +10,13 @@ export const SEO_CARDS: SeoCard[] = [
 ];
 
 // Blog posts (informational). Single source for the blog index + sitemap.
-export type BlogMeta = { slug: string; title: string; description: string; date: string };
+export type BlogMeta = {
+  slug: string;
+  title: string;
+  description: string;
+  date: string;
+  index: boolean;
+};
 
 export const BLOG_POSTS: BlogMeta[] = [
   {
@@ -19,6 +25,7 @@ export const BLOG_POSTS: BlogMeta[] = [
     description:
       "Three ways to turn a TikTok video into text in 2026 — a free transcript tool, TikTok's own captions, and manual transcription — with the pros and cons of each.",
     date: "2026-06-16",
+    index: true,
   },
   {
     slug: "instagram-reel-to-text",
@@ -26,6 +33,7 @@ export const BLOG_POSTS: BlogMeta[] = [
     description:
       "A step-by-step guide to turning a public Instagram Reel into a clean, copy-ready text transcript with no app or login required.",
     date: "2026-06-16",
+    index: false,
   },
   {
     slug: "transcribe-tiktok-video",
@@ -33,6 +41,7 @@ export const BLOG_POSTS: BlogMeta[] = [
     description:
       "A link-based way to transcribe a public TikTok video into text, then copy it or download subtitles. No software or signup.",
     date: "2026-06-16",
+    index: false,
   },
 ];
 
@@ -40,9 +49,8 @@ export const BLOG_POSTS: BlogMeta[] = [
 export const STATIC_ROUTES = [
   "/",
   "/tiktok-script-extractor",
-  "/instagram-transcript-generator",
   "/blog",
-  ...BLOG_POSTS.map((p) => `/blog/${p.slug}`),
+  ...BLOG_POSTS.filter((post) => post.index).map((post) => `/blog/${post.slug}`),
   "/privacy",
   "/terms",
   "/refund",

@@ -1,13 +1,11 @@
 import type { AppEnv } from "./env";
 import { intVar } from "./env";
-import { hmacHex } from "./http";
+import { hmacSha256Hex } from "./http";
 
-// Pseudonymous free-tier limiting with several windows:
+// Anonymous free-tier limiting with two windows:
 //   - daily:  FREE_DAILY_LIMIT (default 3) successful transcripts / IP / UTC day
 //   - hourly: ABUSE_HOURLY_LIMIT (default 20) attempts / IP / hour (anti-hammer)
-//   - upload: UPLOAD_HOURLY_LIMIT (default 12) uploads / IP / hour
-// We store only HMAC-SHA256(ip + window) keyed by RATE_LIMIT_SECRET — never the
-// raw IP, and not a plain hash (an IPv4 SHA-256 is trivially reversible).
+// We store only HMAC-SHA256(ip + window) — never the raw IP.
 
 export type RateDecision =
   | { ok: true; dailyUsed: number; dailyLimit: number }
@@ -19,12 +17,9 @@ function dayKey(now: Date): string {
 function hourKey(now: Date): string {
   return `hour:${now.toISOString().slice(0, 13)}`;
 }
-function uploadHourKey(now: Date): string {
-  return `uphour:${now.toISOString().slice(0, 13)}`;
-}
-
-async function bump(db: D1Database, secret: string, ip: string, windowKey: string): Promise<number> {
-  const ipHash = await hmacHex(secret, `${ip}:${windowKey}`);
+async function bump(env: AppEnv, ip: string, windowKey: string): Promise<number> {
+  const ipHash = await hmacSha256Hex(env.RATE_LIMIT_SECRET, `${ip}:${windowKey}`);
+  const db = env.DB;
   const row = await db
     .prepare(
       `INSERT INTO rate_limit (ip_hash, window_key, count) VALUES (?1, ?2, 1)
@@ -37,8 +32,9 @@ async function bump(db: D1Database, secret: string, ip: string, windowKey: strin
   return row?.count ?? 1;
 }
 
-async function unbump(db: D1Database, secret: string, ip: string, windowKey: string): Promise<void> {
-  const ipHash = await hmacHex(secret, `${ip}:${windowKey}`);
+async function unbump(env: AppEnv, ip: string, windowKey: string): Promise<void> {
+  const ipHash = await hmacSha256Hex(env.RATE_LIMIT_SECRET, `${ip}:${windowKey}`);
+  const db = env.DB;
   await db
     .prepare(
       `UPDATE rate_limit SET count = MAX(count - 1, 0), updated_at = CURRENT_TIMESTAMP
@@ -56,7 +52,6 @@ async function unbump(db: D1Database, secret: string, ip: string, windowKey: str
  */
 export async function reserveFreeSlot(env: AppEnv, ip: string): Promise<RateDecision> {
   const db = env.DB;
-  const secret = env.RATE_LIMIT_SECRET;
   const now = new Date();
   const dailyLimit = intVar(env.FREE_DAILY_LIMIT, 3);
   const abuseLimit = intVar(env.ABUSE_HOURLY_LIMIT, 20);
@@ -68,14 +63,14 @@ export async function reserveFreeSlot(env: AppEnv, ip: string): Promise<RateDeci
       .run();
   }
 
-  const hourCount = await bump(db, secret, ip, hourKey(now));
+  const hourCount = await bump(env, ip, hourKey(now));
   if (hourCount > abuseLimit) {
     return { ok: false, status: 429, reason: "abuse", dailyLimit };
   }
 
-  const dailyCount = await bump(db, secret, ip, dayKey(now));
+  const dailyCount = await bump(env, ip, dayKey(now));
   if (dailyCount > dailyLimit) {
-    await unbump(db, secret, ip, dayKey(now)); // give the reservation back
+    await unbump(env, ip, dayKey(now)); // give the reservation back
     return { ok: false, status: 429, reason: "daily", dailyLimit };
   }
 
@@ -83,27 +78,24 @@ export async function reserveFreeSlot(env: AppEnv, ip: string): Promise<RateDeci
 }
 
 export async function refundDaily(env: AppEnv, ip: string): Promise<void> {
-  await unbump(env.DB, env.RATE_LIMIT_SECRET, ip, dayKey(new Date()));
-}
-
-/**
- * Independent hourly cap on the upload endpoint itself, so an anonymous client
- * can't hammer /api/upload (filling R2) without ever calling /api/transcribe.
- */
-export async function reserveUploadSlot(env: AppEnv, ip: string): Promise<{ ok: boolean }> {
-  const limit = intVar(env.UPLOAD_HOURLY_LIMIT, 12);
-  const count = await bump(env.DB, env.RATE_LIMIT_SECRET, ip, uploadHourKey(new Date()));
-  return { ok: count <= limit };
+  await unbump(env, ip, dayKey(new Date()));
 }
 
 /** Read-only: how many free transcripts the IP has used today (for /api/usage). */
 export async function dailyUsed(env: AppEnv, ip: string): Promise<number> {
   const wk = dayKey(new Date());
-  const ipHash = await hmacHex(env.RATE_LIMIT_SECRET, `${ip}:${wk}`);
+  const ipHash = await hmacSha256Hex(env.RATE_LIMIT_SECRET, `${ip}:${wk}`);
   const row = await env.DB.prepare(
     `SELECT count FROM rate_limit WHERE ip_hash = ?1 AND window_key = ?2`,
   )
     .bind(ipHash, wk)
     .first<{ count: number }>();
   return row?.count ?? 0;
+}
+
+/** Count every upload attempt; failed uploads are still useful abuse signals. */
+export async function reserveUploadAttempt(env: AppEnv, ip: string): Promise<boolean> {
+  const limit = intVar(env.UPLOAD_HOURLY_LIMIT, 12);
+  const count = await bump(env, ip, `upload:${hourKey(new Date())}`);
+  return count <= limit;
 }

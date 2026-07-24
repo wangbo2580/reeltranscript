@@ -1,112 +1,227 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import { trackEvent, trackEventOncePerSession } from "@/lib/analytics";
 import { useAuth } from "@/lib/useAuth";
-import { SITE } from "@/lib/site";
-import { trackEvent } from "@/lib/analytics";
 
-function formatDate(iso?: string | null): string {
-  if (!iso) return "—";
-  const t = Date.parse(iso);
-  return Number.isFinite(t) ? new Date(t).toLocaleDateString() : "—";
-}
+type Billing = {
+  plan: "monthly" | "annual" | null;
+  status: string | null;
+  currentPeriodEnd: string | null;
+  cancelAtPeriodEnd: boolean;
+  customerId: string | null;
+};
 
 export function AccountClient() {
   const auth = useAuth();
-  const [opening, setOpening] = useState(false);
+  const [billing, setBilling] = useState<Billing | null>(null);
+  const [loadingBilling, setLoadingBilling] = useState(true);
+  const [portalLoading, setPortalLoading] = useState(false);
+  const [dataAction, setDataAction] = useState<"export" | "clear" | null>(null);
+  const [actionMessage, setActionMessage] = useState("");
   const [error, setError] = useState("");
 
+  useEffect(() => {
+    if (auth.loading) return;
+    if (!auth.authenticated) return;
+    let active = true;
+    fetch("/api/billing/status", { credentials: "include", cache: "no-store" })
+      .then((response) => response.json() as Promise<{ billing?: Billing }>)
+      .then((payload) => {
+        if (!active) return;
+        const nextBilling = payload.billing ?? null;
+        setBilling(nextBilling);
+        if (nextBilling?.status === "active") {
+          trackEventOncePerSession("subscription_active", { provider: "creem", location: "account" });
+        }
+        if (nextBilling?.cancelAtPeriodEnd) {
+          trackEventOncePerSession("cancel_scheduled", { provider: "creem", location: "account" });
+        }
+      })
+      .catch(() => active && setError("Could not load billing status."))
+      .finally(() => active && setLoadingBilling(false));
+    return () => {
+      active = false;
+    };
+  }, [auth.authenticated, auth.loading]);
+
   async function openPortal() {
-    setOpening(true);
+    setPortalLoading(true);
     setError("");
-    trackEvent("portal_open", { location: "account" });
     try {
-      const res = await fetch("/api/billing/portal", { method: "POST", credentials: "include" });
-      const body = (await res.json().catch(() => null)) as { url?: string; error?: string } | null;
-      if (!res.ok || !body?.url) throw new Error(body?.error || "Couldn't open the billing portal.");
-      window.location.href = body.url;
+      const response = await fetch("/api/billing/portal", {
+        method: "POST",
+        credentials: "include",
+      });
+      const payload = (await response.json().catch(() => null)) as
+        | { portalUrl?: string; error?: string }
+        | null;
+      if (!response.ok || !payload?.portalUrl) {
+        throw new Error(payload?.error || "Could not open billing management.");
+      }
+      trackEvent("billing_portal_open", { provider: "creem" });
+      trackEvent("portal_open", { provider: "creem" });
+      window.location.href = payload.portalUrl;
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Couldn't open the billing portal.");
-      setOpening(false);
+      setError(cause instanceof Error ? cause.message : "Could not open billing management.");
+      setPortalLoading(false);
     }
   }
 
-  if (auth.loading) return <p className="mt-6 text-sm text-muted">Loading…</p>;
+  async function exportData() {
+    setDataAction("export");
+    setActionMessage("");
+    try {
+      const response = await fetch("/api/account/export", {
+        credentials: "include",
+        cache: "no-store",
+      });
+      if (!response.ok) throw new Error("Could not export your data.");
+      const blob = await response.blob();
+      const href = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = href;
+      anchor.download = `reeltranscript-data-${new Date().toISOString().slice(0, 10)}.json`;
+      anchor.click();
+      URL.revokeObjectURL(href);
+      setActionMessage("Your data export has been downloaded.");
+      trackEvent("account_data_export", { format: "json" });
+    } catch (cause) {
+      setActionMessage(cause instanceof Error ? cause.message : "Could not export your data.");
+    } finally {
+      setDataAction(null);
+    }
+  }
 
+  async function clearLibrary() {
+    if (!window.confirm("Delete every saved Library transcript? This cannot be undone.")) return;
+    setDataAction("clear");
+    setActionMessage("");
+    try {
+      const response = await fetch("/api/library", {
+        method: "DELETE",
+        credentials: "include",
+      });
+      const payload = (await response.json().catch(() => null)) as
+        | { deleted?: number; error?: string }
+        | null;
+      if (!response.ok) throw new Error(payload?.error || "Could not clear your Library.");
+      setActionMessage(`Deleted ${payload?.deleted ?? 0} saved transcript(s).`);
+      trackEvent("library_clear_all", { deleted: payload?.deleted ?? 0 });
+    } catch (cause) {
+      setActionMessage(cause instanceof Error ? cause.message : "Could not clear your Library.");
+    } finally {
+      setDataAction(null);
+    }
+  }
+
+  if (auth.loading || (auth.authenticated && loadingBilling)) {
+    return <p className="mx-auto max-w-2xl text-muted">Loading your account…</p>;
+  }
   if (!auth.authenticated) {
     return (
-      <div className="mt-6 rounded-xl border border-line bg-surface p-6 text-center">
-        <p className="text-sm text-muted">Sign in to view your account.</p>
+      <section className="mx-auto max-w-2xl rounded-2xl border border-line bg-surface p-8">
+        <h1 className="text-3xl font-bold text-ink">Account & billing</h1>
+        <p className="mt-3 text-muted">Sign in to view your plan, invoices, and subscription.</p>
         <Link
-          href="/api/auth/login"
+          href={`/api/auth/login?returnTo=${encodeURIComponent("/account")}`}
           prefetch={false}
-          className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-iris px-5 text-sm font-semibold text-white"
+          className="mt-6 inline-flex min-h-11 items-center rounded-lg bg-iris px-5 font-semibold text-white"
         >
           Sign in with Google
         </Link>
-      </div>
+      </section>
     );
   }
 
-  const isPro = auth.plan === "pro";
-
+  const periodEnd = billing?.currentPeriodEnd
+    ? new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(
+        new Date(billing.currentPeriodEnd),
+      )
+    : null;
   return (
-    <div className="mt-6 space-y-4">
-      <dl className="grid gap-3 rounded-xl border border-line bg-surface p-5 text-sm">
-        <div className="flex items-center justify-between">
-          <dt className="text-muted">Email</dt>
-          <dd className="text-body">{auth.email}</dd>
-        </div>
-        <div className="flex items-center justify-between">
-          <dt className="text-muted">Plan</dt>
-          <dd className="font-semibold text-ink">
-            {isPro ? `Pro · ${auth.planKind ?? ""}`.trim() : "Free"}
-          </dd>
-        </div>
-        {isPro ? (
-          <div className="flex items-center justify-between">
-            <dt className="text-muted">Renews / ends</dt>
-            <dd className="text-body">{formatDate(auth.expiresAt)}</dd>
-          </div>
-        ) : null}
-      </dl>
+    <section className="mx-auto max-w-2xl">
+      <h1 className="text-3xl font-bold tracking-[-0.03em] text-ink">Account & billing</h1>
+      <p className="mt-2 text-muted">{auth.email}</p>
 
-      {isPro ? (
-        <div className="rounded-xl border border-line bg-surface p-5">
-          <p className="text-sm text-muted">
-            Manage your payment method, invoices, or cancel your subscription through the secure
-            billing portal.
+      <div className="mt-8 rounded-2xl border border-line bg-surface p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.08em] text-irislight">Current plan</p>
+            <p className="mt-2 text-2xl font-bold capitalize text-ink">
+              {auth.plan === "pro" ? `Pro ${billing?.plan ?? ""}` : "Free"}
+            </p>
+            <p className="mt-1 text-sm capitalize text-muted">
+              Status: {billing?.status?.replaceAll("_", " ") ?? "no subscription"}
+            </p>
+          </div>
+          {auth.plan !== "pro" ? (
+            <Link href="/#pricing" className="rounded-lg bg-iris px-4 py-2 text-sm font-semibold text-white">
+              Upgrade
+            </Link>
+          ) : null}
+        </div>
+
+        {periodEnd ? (
+          <p className="mt-5 border-t border-linesub pt-4 text-sm text-muted">
+            {billing?.cancelAtPeriodEnd ? "Access ends" : "Next renewal"}: {periodEnd}
           </p>
+        ) : null}
+        {billing?.status === "past_due" ? (
+          <p className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-200">
+            Payment needs attention. Open billing management to update your payment method.
+          </p>
+        ) : null}
+        {billing?.customerId ? (
           <button
             type="button"
+            disabled={portalLoading}
             onClick={() => void openPortal()}
-            disabled={opening}
-            className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-iris px-5 text-sm font-semibold text-white transition-colors hover:bg-irisdeep disabled:opacity-60"
+            className="mt-5 rounded-lg border border-iris/50 px-4 py-2 text-sm font-semibold text-irislight disabled:opacity-60"
           >
-            {opening ? "Opening…" : "Manage billing"}
+            {portalLoading ? "Opening…" : "Manage subscription, payment & invoices"}
           </button>
-          {error ? <p className="mt-3 text-sm text-red-400">{error}</p> : null}
-        </div>
-      ) : (
-        <div className="rounded-xl border border-iris/30 bg-overlay p-5 text-center">
-          <p className="text-sm text-body">Upgrade to Pro for batch research, exports, and more.</p>
-          <Link
-            href="/#pricing"
-            className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-iris px-5 text-sm font-semibold text-white"
-          >
-            See plans
-          </Link>
-        </div>
-      )}
+        ) : null}
+        {error ? <p className="mt-3 text-sm text-red-400" role="alert">{error}</p> : null}
+      </div>
 
-      <p className="pt-1 text-center text-xs text-muted">
-        Need help? Email{" "}
-        <a href={`mailto:${SITE.supportEmail}`} className="text-irislight hover:underline">
-          {SITE.supportEmail}
-        </a>{" "}
-        — we reply within 2 business days.
-      </p>
-    </div>
+      <div className="mt-6 rounded-2xl border border-line bg-surface p-6">
+        <h2 className="text-lg font-bold text-ink">Your data</h2>
+        <p className="mt-2 text-sm leading-6 text-muted">
+          Download your account, usage, billing status, and saved Library content, or remove all
+          saved transcripts without affecting your subscription.
+        </p>
+        <div className="mt-5 flex flex-wrap gap-3">
+          <button
+            type="button"
+            disabled={dataAction !== null}
+            onClick={() => void exportData()}
+            className="min-h-11 rounded-lg border border-iris/50 px-4 text-sm font-semibold text-irislight disabled:opacity-60"
+          >
+            {dataAction === "export" ? "Preparing export…" : "Download my data"}
+          </button>
+          <button
+            type="button"
+            disabled={dataAction !== null}
+            onClick={() => void clearLibrary()}
+            className="min-h-11 rounded-lg border border-red-400/30 px-4 text-sm font-semibold text-red-300 disabled:opacity-60"
+          >
+            {dataAction === "clear" ? "Deleting…" : "Delete all Library items"}
+          </button>
+          <a
+            href="mailto:privacy@reeltranscript.com?subject=ReelTranscript%20account%20deletion%20request"
+            className="inline-flex min-h-11 items-center rounded-lg border border-line px-4 text-sm font-semibold text-body"
+          >
+            Request account deletion
+          </a>
+        </div>
+        {actionMessage ? (
+          <p className="mt-4 text-sm text-muted" role="status">
+            {actionMessage}
+          </p>
+        ) : null}
+      </div>
+    </section>
   );
 }

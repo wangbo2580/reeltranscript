@@ -1,4 +1,5 @@
 import { getEnv } from "@/server/env";
+import { isLiveUpload, removeUpload } from "@/server/uploads";
 
 export const dynamic = "force-dynamic";
 
@@ -22,16 +23,21 @@ export async function GET(_req: Request, { params }: Params): Promise<Response> 
   }
 
   const env = getEnv();
+  if (!(await isLiveUpload(env, key))) {
+    await removeUpload(env, key);
+    return new Response("Not found", { status: 404 });
+  }
   const object = await env.UPLOADS.get(key);
   if (!object) {
     return new Response("Not found", { status: 404 });
   }
 
-  const uploadedAt = object.customMetadata?.uploadedAt;
+  const uploadedAt =
+    object.customMetadata?.createdAt ?? object.customMetadata?.uploadedAt;
   if (uploadedAt) {
     const ageMs = Date.now() - Date.parse(uploadedAt);
     if (Number.isFinite(ageMs) && ageMs > TTL_MS) {
-      await env.UPLOADS.delete(key).catch(() => {});
+      await removeUpload(env, key);
       return new Response("Not found", { status: 404 });
     }
   }

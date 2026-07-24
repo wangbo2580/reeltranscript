@@ -1,16 +1,23 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { analyzeTranscript, type ScriptAnalysis } from "@/lib/script-analysis";
+import { analyzeTranscript, detectPlatform, type ScriptAnalysis } from "@/lib/script-analysis";
 import { useAuth } from "@/lib/useAuth";
 import { trackEvent } from "@/lib/analytics";
+import {
+  BATCH_DRAFT_KEY,
+  parseBatchDraft,
+  serializeBatchDraft,
+  type BatchDraftRow,
+} from "@/lib/batch-draft";
 
 type Row = {
   url: string;
   status: "queued" | "working" | "done" | "error";
   transcript?: string;
   language?: string;
+  timestamps?: Array<{ start: number; end: number; text: string }>;
   analysis?: ScriptAnalysis;
   error?: string;
 };
@@ -18,13 +25,66 @@ type Row = {
 function csvCell(value: string): string {
   return `"${value.replaceAll('"', '""')}"`;
 }
-
 export function BatchWorkspace() {
   const auth = useAuth();
   const [input, setInput] = useState("");
   const [rows, setRows] = useState<Row[]>([]);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState("");
+  const [hydrated, setHydrated] = useState(false);
+  const [savingToLibrary, setSavingToLibrary] = useState(false);
+  const [saveMessage, setSaveMessage] = useState("");
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(BATCH_DRAFT_KEY);
+      const draft = raw ? parseBatchDraft(raw) : null;
+      if (draft) {
+        setInput(draft.input);
+        setRows(
+          draft.rows.map((row) => ({
+            ...row,
+            status: row.status === "queued" ? "error" : row.status,
+            analysis:
+              row.status === "done" && row.transcript
+                ? analyzeTranscript(row.transcript, row.timestamps)
+                : undefined,
+          })),
+        );
+        if (draft.rows.length > 0) {
+          setSaveMessage("Recovered your batch draft from this browser.");
+          trackEvent("batch_recovered", { count: draft.rows.length });
+        }
+      } else if (raw) {
+        window.localStorage.removeItem(BATCH_DRAFT_KEY);
+      }
+    } catch {
+      // Local recovery is a convenience; unavailable storage must not block Batch.
+    } finally {
+      setHydrated(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      if (!input.trim() && rows.length === 0) {
+        window.localStorage.removeItem(BATCH_DRAFT_KEY);
+        return;
+      }
+      const draftRows: BatchDraftRow[] = rows.map((row) => ({
+        url: row.url,
+        status: row.status === "working" ? "queued" : row.status,
+        transcript: row.transcript,
+        language: row.language,
+        timestamps: row.timestamps,
+        error: row.error,
+      }));
+      window.localStorage.setItem(BATCH_DRAFT_KEY, serializeBatchDraft(input, draftRows));
+    } catch {
+      // A full storage quota should not break a completed batch.
+    }
+  }, [hydrated, input, rows]);
 
   async function runBatch() {
     const urls = [...new Set(input.split(/\r?\n/).map((line) => line.trim()).filter(Boolean))];
@@ -38,9 +98,12 @@ export function BatchWorkspace() {
     }
 
     setError("");
+    setSaveMessage("");
     setRunning(true);
     setRows(urls.map((url) => ({ url, status: "queued" })));
     trackEvent("batch_submit", { count: urls.length });
+    let succeeded = 0;
+    let failed = 0;
 
     for (let index = 0; index < urls.length; index += 1) {
       setRows((current) =>
@@ -64,10 +127,18 @@ export function BatchWorkspace() {
         setRows((current) =>
           current.map((row, rowIndex) =>
             rowIndex === index
-              ? { ...row, status: "done", transcript: body.transcript, language: body.language, analysis }
+              ? {
+                  ...row,
+                  status: "done",
+                  transcript: body.transcript,
+                  language: body.language,
+                  timestamps: body.timestamps,
+                  analysis,
+                }
               : row,
           ),
         );
+        succeeded += 1;
       } catch (cause) {
         setRows((current) =>
           current.map((row, rowIndex) =>
@@ -76,10 +147,68 @@ export function BatchWorkspace() {
               : row,
           ),
         );
+        failed += 1;
+        trackEvent("transcribe_failure", {
+          location: "batch",
+          reason: "provider_or_source",
+        });
       }
     }
     setRunning(false);
-    trackEvent("batch_complete", { count: urls.length });
+    trackEvent("batch_complete", { count: urls.length, succeeded, failed });
+  }
+
+  async function saveCompletedToLibrary() {
+    const completed = rows.filter(
+      (row) => row.status === "done" && row.transcript && row.analysis,
+    );
+    if (completed.length === 0) return;
+    setSavingToLibrary(true);
+    setSaveMessage("");
+    let saved = 0;
+    let failed = 0;
+    for (const row of completed) {
+      try {
+        const response = await fetch("/api/library", {
+          method: "POST",
+          credentials: "include",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            sourceUrl: row.url,
+            platform: detectPlatform(row.url),
+            title: `Batch research · ${new URL(row.url).hostname}`,
+            transcript: row.transcript,
+            language: row.language,
+            timestamps: row.timestamps,
+            analysis: row.analysis,
+            tags: ["batch research"],
+          }),
+        });
+        if (!response.ok) throw new Error("save failed");
+        saved += 1;
+      } catch {
+        failed += 1;
+      }
+    }
+    setSaveMessage(
+      failed === 0
+        ? `Saved ${saved} completed transcript(s) to your Library.`
+        : `Saved ${saved}; ${failed} could not be saved. You can retry safely.`,
+    );
+    trackEvent("batch_library_save", { saved, failed });
+    setSavingToLibrary(false);
+  }
+
+  function clearDraft() {
+    setInput("");
+    setRows([]);
+    setError("");
+    setSaveMessage("");
+    try {
+      window.localStorage.removeItem(BATCH_DRAFT_KEY);
+    } catch {
+      // State is still cleared even when local storage is unavailable.
+    }
   }
 
   function downloadCsv() {
@@ -113,7 +242,7 @@ export function BatchWorkspace() {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[360px_1fr]">
-      <section className="rounded-xl border border-line bg-surface p-5">
+      <section className="min-w-0 rounded-xl border border-line bg-surface p-5">
         <label htmlFor="batch-urls" className="text-sm font-bold text-ink">
           Video URLs
         </label>
@@ -142,27 +271,49 @@ export function BatchWorkspace() {
         ) : null}
       </section>
 
-      <section className="rounded-xl border border-line bg-surface p-5">
+      <section className="min-w-0 rounded-xl border border-line bg-surface p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-bold text-ink">Research table</h2>
             <p className="mt-1 text-xs text-muted">Compare script structure without inventing a virality score.</p>
           </div>
-          <button
-            type="button"
-            disabled={!rows.some((row) => row.status === "done")}
-            onClick={downloadCsv}
-            className="rounded-lg border border-iris/40 px-3 py-2 text-xs font-semibold text-irislight disabled:opacity-40"
-          >
-            Export CSV
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={!rows.some((row) => row.status === "done") || savingToLibrary}
+              onClick={() => void saveCompletedToLibrary()}
+              className="rounded-lg border border-iris/40 px-3 py-2 text-xs font-semibold text-irislight disabled:opacity-40"
+            >
+              {savingToLibrary ? "Saving…" : "Save completed to Library"}
+            </button>
+            <button
+              type="button"
+              disabled={!rows.some((row) => row.status === "done")}
+              onClick={downloadCsv}
+              className="rounded-lg border border-iris/40 px-3 py-2 text-xs font-semibold text-irislight disabled:opacity-40"
+            >
+              Export CSV
+            </button>
+            <button
+              type="button"
+              disabled={running || (!input && rows.length === 0)}
+              onClick={clearDraft}
+              className="rounded-lg border border-line px-3 py-2 text-xs font-semibold text-muted disabled:opacity-40"
+            >
+              Clear draft
+            </button>
+          </div>
         </div>
+        {saveMessage ? <p className="mt-3 text-xs text-muted" role="status">{saveMessage}</p> : null}
+        <p className="mt-2 text-[11px] text-faint">
+          Completed rows are kept in this browser for up to 24 hours so a refresh does not erase your research.
+        </p>
         <div className="mt-4 overflow-x-auto">
           <table className="min-w-[900px] border-collapse text-left text-xs">
             <thead>
               <tr className="border-b border-line text-muted">
                 <th className="p-2">Source</th><th className="p-2">Status</th><th className="p-2">Hook</th>
-                <th className="p-2">Problem</th><th className="p-2">Solution</th><th className="p-2">CTA</th>
+                <th className="p-2">Problem</th><th className="p-2">Solution</th><th className="p-2">Proof</th><th className="p-2">CTA</th>
               </tr>
             </thead>
             <tbody>
@@ -173,6 +324,7 @@ export function BatchWorkspace() {
                   <td className="max-w-52 p-2 text-body">{row.analysis?.hook.text}</td>
                   <td className="max-w-52 p-2 text-body">{row.analysis?.problem.text}</td>
                   <td className="max-w-52 p-2 text-body">{row.analysis?.solution.text}</td>
+                  <td className="max-w-52 p-2 text-body">{row.analysis?.proof.text}</td>
                   <td className="max-w-52 p-2 text-body">{row.analysis?.cta.text}</td>
                 </tr>
               ))}

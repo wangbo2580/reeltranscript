@@ -14,12 +14,16 @@ export function effectiveDurationSec(
   reportedSec: number | undefined,
   segments: Segment[] | undefined,
 ): number | null {
-  if (typeof reportedSec === "number" && reportedSec > 0) return Math.round(reportedSec);
-  if (segments && segments.length > 0) {
-    const last = segments[segments.length - 1];
-    if (typeof last.end === "number" && last.end > 0) return Math.round(last.end);
-  }
-  return null;
+  const reported =
+    typeof reportedSec === "number" && Number.isFinite(reportedSec) ? reportedSec : 0;
+  const segmentEnd =
+    segments?.reduce(
+      (maximum, segment) =>
+        Math.max(maximum, Number.isFinite(segment.end) ? segment.end : 0),
+      0,
+    ) ?? 0;
+  const duration = Math.max(reported, segmentEnd);
+  return duration > 0 ? duration : null;
 }
 
 export type DurationVerdict =
@@ -46,15 +50,10 @@ export function classifyDuration(input: {
     return { ok: true, durationSec: dur };
   }
 
-  // Unknown length. Pro is byte-size capped upstream, so allow it; free must not
-  // be let through blind — that path is exactly how the 5-minute gate gets bypassed.
-  if (!pro) {
-    return {
-      ok: false,
-      reason: "unknown",
-      message: "We couldn't measure this file's length. Please try a shorter clip or upgrade to Pro.",
-      status: 422,
-    };
-  }
-  return { ok: true, durationSec: null };
+  return {
+    ok: false,
+    reason: "unknown",
+    message: "We couldn't verify this audio's duration. Please try another file.",
+    status: 422,
+  };
 }

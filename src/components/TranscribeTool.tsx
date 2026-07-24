@@ -2,29 +2,23 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { trackEvent } from "@/lib/analytics";
+import { failureCategory, trackEvent, trackReturningUse } from "@/lib/analytics";
 import { RESULT_DISCLAIMER } from "@/lib/site";
 import { loadHistory, addHistory, clearHistory, type HistoryItem } from "@/lib/history";
 import { useAuth } from "@/lib/useAuth";
 import { analyzeTranscript, detectPlatform, type ScriptAnalysis } from "@/lib/script-analysis";
 import { ScriptAnalysisPanel } from "@/components/results/ScriptAnalysisPanel";
 import { TranscriptBody, type TranscriptViewMode } from "@/components/results/TranscriptBody";
+import { parseSocialUrl } from "@/lib/media-url";
 
 type TranscriptResult = {
   transcript: string;
   language?: string;
   timestamps?: Array<{ start: number; end: number; text: string }>;
+  durationSec?: number;
 };
 
 type Status = "idle" | "loading" | "error" | "done";
-
-const SUPPORTED = ["tiktok.com", "instagram.com", "facebook.com", "fb.watch", "fb.com"];
-
-function isSupportedUrl(value: string): boolean {
-  const v = value.trim().toLowerCase();
-  if (!/^https?:\/\//.test(v)) return false;
-  return SUPPORTED.some((d) => v.includes(d));
-}
 
 function downloadBlob(blob: Blob, filename: string) {
   const href = URL.createObjectURL(blob);
@@ -38,8 +32,8 @@ function downloadBlob(blob: Blob, filename: string) {
 type Props = {
   placeholder?: string;
   compact?: boolean;
-  /** "script-extractor" puts the structure draft first and adds CSV/JSON export. */
-  mode?: "transcript" | "script-extractor";
+  /** "script" puts the structure draft first and adds CSV/JSON export. */
+  mode?: "transcript" | "script";
   /** Analytics location label; defaults from `compact`. */
   trackLocation?: string;
 };
@@ -65,8 +59,8 @@ export function TranscribeTool({
   const [viewMode, setViewMode] = useState<TranscriptViewMode>("plain");
   const [highlight, setHighlight] = useState<number | null>(null);
 
-  const isExtractor = mode === "script-extractor";
-  const track = trackLocation ?? (compact ? "seo_page" : "hero");
+  const isExtractor = mode === "script";
+  const track = trackLocation ?? (isExtractor ? "script_extractor" : compact ? "seo_page" : "hero");
   const idPrefix = isExtractor ? "ext" : compact ? "seo" : "hero";
   const showHistory = !compact;
 
@@ -100,47 +94,62 @@ export function TranscribeTool({
     setSaveMessage("");
     resetView();
 
-    if (!isSupportedUrl(url)) {
+    const parsedUrl = parseSocialUrl(url);
+    if (!parsedUrl) {
       setStatus("error");
       setError("Please paste a valid TikTok, Instagram, or Facebook video URL.");
+      trackEvent("transcribe_failure", { location: track, reason: "invalid_source" });
       return;
     }
 
     setStatus("loading");
-    trackEvent("tool_submit", { location: track });
+    trackEvent("tool_submit", { location: track, platform: parsedUrl.platform });
 
     try {
       const res = await fetch("/api/transcribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: url.trim() }),
+        body: JSON.stringify({ url: parsedUrl.url }),
       });
 
       if (res.status === 429) {
         setStatus("error");
         setError("You've hit today's free limit (3 per day). Upgrade to Pro for 300/month.");
         trackEvent("rate_limited", { location: track });
+        trackEvent("transcribe_failure", {
+          location: track,
+          platform: parsedUrl.platform,
+          reason: "rate_limit",
+        });
         return;
       }
 
       if (!res.ok) {
         const body = (await res.json().catch(() => null)) as { error?: string } | null;
+        const message = body?.error || "Transcription failed. Please try another link.";
         setStatus("error");
-        setError(body?.error || "Transcription failed. Please try another link.");
+        setError(message);
+        trackEvent("transcribe_failure", {
+          location: track,
+          platform: parsedUrl.platform,
+          reason: failureCategory(message, res.status),
+        });
         return;
       }
 
       const data = (await res.json()) as TranscriptResult;
       setResult(data);
-      setSourceUrl(url.trim());
+      setSourceUrl(parsedUrl.url);
       setAnalysis(analyzeTranscript(data.transcript, data.timestamps));
       setStatus("done");
-      trackEvent("tool_result_view", { location: track });
+      trackEvent("tool_result_view", { location: track, platform: parsedUrl.platform });
 
+      const priorHistory = loadHistory();
+      trackReturningUse(priorHistory.length > 0);
       if (showHistory) {
         setHistory(
           addHistory({
-            url: url.trim(),
+            url: parsedUrl.url,
             transcript: data.transcript,
             language: data.language,
             timestamps: data.timestamps,
@@ -149,7 +158,13 @@ export function TranscribeTool({
       }
     } catch {
       setStatus("error");
-      setError("Couldn't reach the transcription service. Please try again in a moment.");
+      const message = "Couldn't reach the transcription service. Please try again in a moment.";
+      setError(message);
+      trackEvent("transcribe_failure", {
+        location: track,
+        platform: parsedUrl.platform,
+        reason: failureCategory(message),
+      });
     }
   }
 

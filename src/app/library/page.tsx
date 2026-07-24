@@ -6,6 +6,7 @@ import { LibraryClient } from "@/components/library/LibraryClient";
 export const metadata: Metadata = {
   title: "Script Library",
   description: "Search and review the TikTok and Reel transcripts you explicitly saved.",
+  alternates: { canonical: "/library" },
   robots: { index: false, follow: false },
 };
 

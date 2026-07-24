@@ -6,6 +6,7 @@ import { BatchWorkspace } from "@/components/batch/BatchWorkspace";
 export const metadata: Metadata = {
   title: "Batch Short-Video Script Research",
   description: "Compare transcripts, hooks, proof, and calls to action across up to 10 TikTok or Reel URLs.",
+  alternates: { canonical: "/batch" },
   robots: { index: false, follow: false },
 };
 

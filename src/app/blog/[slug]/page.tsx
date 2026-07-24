@@ -21,6 +21,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     title: post.title,
     description: post.description,
     alternates: { canonical: `/blog/${post.slug}` },
+    robots: post.index ? { index: true, follow: true } : { index: false, follow: true },
     openGraph: {
       type: "article",
       title: `${post.title} | ReelTranscript`,

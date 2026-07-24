@@ -10,8 +10,8 @@ function seg(end: number): Segment[] {
 }
 
 describe("effectiveDurationSec", () => {
-  it("prefers the reported duration", () => {
-    expect(effectiveDurationSec(120, seg(999))).toBe(120);
+  it("uses the largest authoritative duration signal", () => {
+    expect(effectiveDurationSec(120, seg(999))).toBe(999);
   });
   it("falls back to the last segment end", () => {
     expect(effectiveDurationSec(0, seg(200))).toBe(200);
@@ -54,10 +54,10 @@ describe("classifyDuration", () => {
     expect(v.ok === false && v.status).toBe(422);
   });
 
-  it("allows a pro request with unmeasurable duration (byte-capped upstream)", () => {
+  it("rejects a pro request with unmeasurable duration", () => {
     const v = classifyDuration({ ...base, pro: true, reportedSec: undefined });
-    expect(v.ok).toBe(true);
-    expect(v.ok === true && v.durationSec).toBeNull();
+    expect(v.ok).toBe(false);
+    expect(v.ok === false && v.reason).toBe("unknown");
   });
 
   it("uses the segment fallback to catch a spoofed short duration", () => {

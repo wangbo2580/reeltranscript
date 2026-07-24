@@ -16,18 +16,17 @@ export interface AppEnv {
   HARD_MAX_DURATION_SEC: string;
   ABUSE_HOURLY_LIMIT: string;
   UPLOAD_HOURLY_LIMIT: string;
+  UPLOAD_TTL_MINUTES: string;
   FUNASR_BASE_URL: string;
   FUNASR_MODEL: string;
-  // Creem (Merchant of Record). test|prod picks the API base; product ids and
-  // the API base must never be taken from client input.
   CREEM_MODE: string; // 'test' | 'prod'
-  CREEM_PRODUCT_MONTHLY: string; // Creem product id (monthly)
-  CREEM_PRODUCT_ANNUAL: string; // Creem product id (annual)
+  CREEM_PRODUCT_MONTHLY: string;
+  CREEM_PRODUCT_ANNUAL: string;
   // secrets (wrangler secret put)
   ALIYUN_ASR_API_KEY: string;
-  RATE_LIMIT_SECRET: string; // HMAC key for pseudonymous IP identifiers (openssl rand -hex 32)
-  CREEM_API_KEY: string; // Creem secret API key (test/prod distinct)
-  CREEM_WEBHOOK_SECRET: string; // HMAC key to verify creem-signature
+  CREEM_API_KEY: string;
+  CREEM_WEBHOOK_SECRET: string;
+  RATE_LIMIT_SECRET: string;
   RAPIDAPI_KEY?: string; // optional: Instagram/Facebook media resolution
 
   // auth (Google OAuth + session)
@@ -36,7 +35,6 @@ export interface AppEnv {
   GOOGLE_REDIRECT_URI: string; // https://reeltranscript.com/api/auth/callback/google
   SESSION_SECRET: string; // HMAC key for session cookie (openssl rand -hex 32)
 }
-
 export function getEnv(): AppEnv {
   // OpenNext exposes the Worker env here. Typed loosely by the adapter, so cast.
   return getCloudflareContext().env as unknown as AppEnv;

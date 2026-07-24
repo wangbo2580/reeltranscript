@@ -5,7 +5,7 @@ import { REFUND_MD } from "@/content/legal";
 export const metadata: Metadata = {
   title: "Refund Policy",
   description:
-    "ReelTranscript refund policy. 7-day refund for eligible first-time monthly or annual subscribers. Processed via Creem, our Merchant of Record.",
+    "ReelTranscript refund policy for eligible first-time monthly or annual subscribers. Payments and approved refunds are processed through Creem.",
   alternates: { canonical: "/refund" },
 };
 

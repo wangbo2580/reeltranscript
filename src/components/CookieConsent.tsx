@@ -15,7 +15,12 @@ export function CookieConsent() {
   const [show, setShow] = useState(false);
 
   useEffect(() => {
-    const stored = localStorage.getItem(KEY);
+    let stored: string | null = null;
+    try {
+      stored = localStorage.getItem(KEY);
+    } catch {
+      // Treat unavailable storage as no prior choice; the banner still works in-memory.
+    }
     // Reconcile browser-only consent state after hydration.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setConsent(stored);
@@ -26,7 +31,11 @@ export function CookieConsent() {
   }, []);
 
   function choose(value: "accepted" | "rejected") {
-    localStorage.setItem(KEY, value);
+    try {
+      localStorage.setItem(KEY, value);
+    } catch {
+      // Consent remains valid for this page even if browser storage is blocked.
+    }
     setConsent(value);
     setShow(false);
   }
