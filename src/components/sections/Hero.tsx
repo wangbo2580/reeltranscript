@@ -6,15 +6,17 @@ import { PLATFORMS } from "@/lib/site";
 export function Hero() {
   return (
     <section className="relative isolate overflow-hidden px-4 pb-20 pt-20 sm:px-6 sm:pt-24 lg:pb-24">
-      <Image
-        src="/hero-media-workspace.webp"
-        alt=""
-        fill
-        priority
-        sizes="100vw"
-        className="pointer-events-none -z-20 object-cover object-top opacity-50 sm:opacity-100"
-      />
-      <div className="pointer-events-none absolute inset-0 -z-10 bg-canvas/20" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 -z-20 h-[760px] sm:h-[900px]">
+        <Image
+          src="/hero-media-workspace.webp"
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover object-top opacity-50 sm:opacity-100"
+        />
+      </div>
+      <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[760px] bg-gradient-to-b from-canvas/15 via-canvas/20 to-canvas sm:h-[900px]" />
 
       <div className="relative z-10 mx-auto max-w-[1120px] text-center">
         <div className="mb-6 flex justify-center">
