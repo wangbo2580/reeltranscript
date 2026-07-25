@@ -242,7 +242,7 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
       {
         heading: "Free vs Pro",
         body:
-          "Free gives you 3 transcripts per day for files up to 5 minutes, with no account needed. Pro ($8/month) handles files up to 60 minutes and adds .srt/.vtt export, an unlimited saved Library, and a batch workspace for recurring research.",
+          "Free gives you 3 transcripts per day for files up to 5 minutes, with no account needed. Pro ($8/month or $59/year) includes 300 transcripts and 900 transcription minutes per month, handles files up to 60 minutes, and adds .srt/.vtt export, an unlimited saved Library, and a batch workspace for recurring research.",
       },
       {
         heading: "Accurate, but always review",

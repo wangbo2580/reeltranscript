@@ -218,6 +218,7 @@ async function processEvent(env: AppEnv, event: CreemEvent): Promise<void> {
     "subscription.active": "active",
     "subscription.trialing": "trialing",
     "subscription.scheduled_cancel": "scheduled_cancel",
+    "subscription.unpaid": "past_due",
     "subscription.past_due": "past_due",
     "subscription.canceled": "canceled",
     "subscription.expired": "expired",

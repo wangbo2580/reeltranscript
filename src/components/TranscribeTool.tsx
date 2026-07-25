@@ -113,8 +113,12 @@ export function TranscribeTool({
       });
 
       if (res.status === 429) {
+        const body = (await res.json().catch(() => null)) as { error?: string } | null;
         setStatus("error");
-        setError("You've hit today's free limit (3 per day). Upgrade to Pro for 300/month.");
+        setError(
+          body?.error ||
+            "You've reached the current transcription allowance. Try again after it resets.",
+        );
         trackEvent("rate_limited", { location: track });
         trackEvent("transcribe_failure", {
           location: track,

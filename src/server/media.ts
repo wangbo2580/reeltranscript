@@ -1,5 +1,11 @@
 import type { AppEnv } from "./env";
 import { parseSocialUrl } from "@/lib/media-url";
+import {
+  recordMetricSafely,
+  recordResolverAttempt,
+  recordResolverSuccess,
+  type MetricProvider,
+} from "./metrics";
 
 // Resolve a social video page URL → a direct, publicly-fetchable media URL that
 // DashScope Fun-ASR can download. CF Workers cannot run yt-dlp (no subprocess),
@@ -218,9 +224,23 @@ export async function resolveMediaUrl(env: AppEnv, url: string): Promise<Resolve
     );
   }
   const { platform } = parsed;
+  const observeAttempt = (provider: MetricProvider) =>
+    recordMetricSafely(
+      recordResolverAttempt(env, { platform, provider }),
+      `resolver_attempt:${platform}:${provider}`,
+    );
+  const observeSuccess = (provider: MetricProvider) =>
+    recordMetricSafely(
+      recordResolverSuccess(env, { platform, provider }),
+      `resolver_success:${platform}:${provider}`,
+    );
+
   if (platform === "tiktok") {
+    await observeAttempt("tikwm");
     try {
-      return await resolveTikTok(parsed.url);
+      const media = await resolveTikTok(parsed.url);
+      await observeSuccess("tikwm");
+      return media;
     } catch (error) {
       if (!env.RAPIDAPI_KEY) throw error;
       console.warn("media resolver fallback", {
@@ -229,8 +249,14 @@ export async function resolveMediaUrl(env: AppEnv, url: string): Promise<Resolve
         fallback: "rapidapi",
         reason: error instanceof Error ? error.message : "unknown",
       });
-      return resolveViaRapidApi(env, parsed.url, platform);
+      await observeAttempt("rapidapi");
+      const media = await resolveViaRapidApi(env, parsed.url, platform);
+      await observeSuccess("rapidapi");
+      return media;
     }
   }
-  return resolveViaRapidApi(env, parsed.url, platform);
+  await observeAttempt("rapidapi");
+  const media = await resolveViaRapidApi(env, parsed.url, platform);
+  await observeSuccess("rapidapi");
+  return media;
 }

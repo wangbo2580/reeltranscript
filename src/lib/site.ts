@@ -16,8 +16,12 @@ export const SITE = {
 export const PRICE = {
   proMonthly: "$8",
   proMonthlyPerMo: "$8/mo",
-  proAnnual: "$49",
+  proAnnual: "$59",
 } as const;
+
+// Keep checkout closed until the production Creem products and webhook have
+// completed an end-to-end verification.
+export const SUBSCRIPTIONS_AVAILABLE = false;
 
 export type NavItem = { label: string; href: string };
 
@@ -74,18 +78,21 @@ export const PRICING: Plan[] = [
     badge: "Popular",
     price: "$8",
     priceSuffix: "/mo",
-    priceNote: "or $49/year — save $47",
+    priceNote: "or $59/year — save $37",
     featured: true,
-    cta: { label: "Get Pro — $8/month", note: "Cancel anytime · Auto-renews monthly" },
+    cta: {
+      label: "Subscriptions coming soon",
+      note: "Payment integration in progress · Please check back soon",
+    },
     features: [
-      "300 transcripts per month",
+      "300 transcripts and 900 transcription minutes per month",
       "Videos up to 60 minutes",
       "Batch research — up to 10 URLs",
       "Unlimited searchable Script Library",
       "Hook, Problem, Solution, Proof & CTA extraction",
       ".txt + .srt + CSV export",
     ],
-    smallPrint: "Renews automatically at $8/month. Cancel anytime from your account.",
+    smallPrint: "Monthly and annual checkout will open after payment integration is complete.",
   },
 ];
 
@@ -119,7 +126,7 @@ export const FAQS: Faq[] = [
   },
   {
     q: "What's the difference between Free and Pro?",
-    a: "Free: 3 transcripts per day, 5-minute limit, 20 saved Library items, and TXT output. Pro: 300 per month, batch research, unlimited Library storage, videos up to 60 minutes, and SRT/VTT/CSV export — $8/month or $49/year.",
+    a: "Free: 3 transcripts per day, 5-minute limit, 20 saved Library items, and TXT output. Pro: 300 transcripts and 900 transcription minutes per month, batch research, unlimited Library storage, videos up to 60 minutes, and SRT/VTT/CSV export — $8/month or $59/year.",
   },
 ];
 

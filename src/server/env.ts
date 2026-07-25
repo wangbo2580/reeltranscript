@@ -28,7 +28,7 @@ export interface AppEnv {
   CREEM_API_KEY: string;
   CREEM_WEBHOOK_SECRET: string;
   RATE_LIMIT_SECRET: string;
-  RAPIDAPI_KEY?: string; // optional: Instagram/Facebook media resolution
+  RAPIDAPI_KEY: string; // TikTok fallback plus Instagram/Facebook resolution
 
   // auth (Google OAuth + session)
   GOOGLE_CLIENT_ID: string;

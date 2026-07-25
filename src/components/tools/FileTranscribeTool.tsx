@@ -88,8 +88,12 @@ export function FileTranscribeTool() {
       });
 
       if (res.status === 429) {
+        const body = (await res.json().catch(() => null)) as { error?: string } | null;
         setStatus("error");
-        setError("You've hit today's free limit (3 per day). Upgrade to Pro for 300/month.");
+        setError(
+          body?.error ||
+            "You've reached the current transcription allowance. Try again after it resets.",
+        );
         trackEvent("rate_limited", { location: "tool", tool: "mp3-to-text" });
         trackEvent("transcribe_failure", {
           location: "tool",
@@ -265,7 +269,7 @@ export function FileTranscribeTool() {
           {auth.plan !== "pro" && (
             <div className="mt-4 flex flex-col gap-3 rounded-xl border border-iris/30 bg-overlay p-4 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-[13px] leading-[1.6] text-body">
-                Need 60-min files, timestamped .srt subtitles, and 300/month? Go Pro.
+                Need 60-min files, timestamped .srt subtitles, and up to 900 minutes/month? Go Pro.
               </p>
               <Link
                 href="/#pricing"

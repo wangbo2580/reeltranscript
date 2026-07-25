@@ -13,9 +13,29 @@ type Billing = {
   customerId: string | null;
 };
 
+type Usage =
+  | {
+      plan: "pro";
+      pro: true;
+      monthlyLimit: number;
+      usedThisMonth: number;
+      remaining: number;
+      monthlyMinuteLimit: number;
+      usedSecondsThisMonth: number;
+      remainingSeconds: number;
+    }
+  | {
+      plan: "free";
+      pro: false;
+      dailyLimit: number;
+      usedToday: number;
+      remaining: number;
+    };
+
 export function AccountClient() {
   const auth = useAuth();
   const [billing, setBilling] = useState<Billing | null>(null);
+  const [usage, setUsage] = useState<Usage | null>(null);
   const [loadingBilling, setLoadingBilling] = useState(true);
   const [portalLoading, setPortalLoading] = useState(false);
   const [dataAction, setDataAction] = useState<"export" | "clear" | null>(null);
@@ -26,12 +46,25 @@ export function AccountClient() {
     if (auth.loading) return;
     if (!auth.authenticated) return;
     let active = true;
-    fetch("/api/billing/status", { credentials: "include", cache: "no-store" })
-      .then((response) => response.json() as Promise<{ billing?: Billing }>)
-      .then((payload) => {
+    Promise.all([
+      fetch("/api/billing/status", { credentials: "include", cache: "no-store" }),
+      fetch("/api/usage", { credentials: "include", cache: "no-store" }),
+    ])
+      .then(async ([billingResponse, usageResponse]) => {
+        if (!billingResponse.ok || !usageResponse.ok) {
+          throw new Error("Could not load account usage.");
+        }
+        const [billingPayload, usagePayload] = await Promise.all([
+          billingResponse.json() as Promise<{ billing?: Billing }>,
+          usageResponse.json() as Promise<Usage>,
+        ]);
+        return { billingPayload, usagePayload };
+      })
+      .then(({ billingPayload, usagePayload }) => {
         if (!active) return;
-        const nextBilling = payload.billing ?? null;
+        const nextBilling = billingPayload.billing ?? null;
         setBilling(nextBilling);
+        setUsage(usagePayload);
         if (nextBilling?.status === "active") {
           trackEventOncePerSession("subscription_active", { provider: "creem", location: "account" });
         }
@@ -185,6 +218,50 @@ export function AccountClient() {
         ) : null}
         {error ? <p className="mt-3 text-sm text-red-400" role="alert">{error}</p> : null}
       </div>
+
+      {usage ? (
+        <div className="mt-6 rounded-2xl border border-line bg-surface p-6">
+          <h2 className="text-lg font-bold text-ink">Usage</h2>
+          {usage.pro ? (
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <div className="rounded-xl border border-linesub bg-canvas/45 p-4">
+                <p className="text-xs font-bold uppercase tracking-[0.08em] text-irislight">
+                  Transcripts this month
+                </p>
+                <p className="mt-2 text-2xl font-bold text-ink">
+                  {usage.usedThisMonth} / {usage.monthlyLimit}
+                </p>
+                <p className="mt-1 text-sm text-muted">{usage.remaining} remaining</p>
+              </div>
+              <div className="rounded-xl border border-linesub bg-canvas/45 p-4">
+                <p className="text-xs font-bold uppercase tracking-[0.08em] text-irislight">
+                  Minutes this month
+                </p>
+                <p className="mt-2 text-2xl font-bold text-ink">
+                  {Math.ceil(usage.usedSecondsThisMonth / 60)} / {usage.monthlyMinuteLimit}
+                </p>
+                <p className="mt-1 text-sm text-muted">
+                  {Math.floor(usage.remainingSeconds / 60)} remaining
+                </p>
+              </div>
+              <p className="text-xs leading-5 text-muted sm:col-span-2">
+                Pro includes 300 transcripts and 900 transcription minutes each month. Your
+                allowance resets monthly; whichever limit is reached first applies.
+              </p>
+            </div>
+          ) : (
+            <div className="mt-4 rounded-xl border border-linesub bg-canvas/45 p-4">
+              <p className="text-xs font-bold uppercase tracking-[0.08em] text-irislight">
+                Free transcripts today
+              </p>
+              <p className="mt-2 text-2xl font-bold text-ink">
+                {usage.usedToday} / {usage.dailyLimit}
+              </p>
+              <p className="mt-1 text-sm text-muted">{usage.remaining} remaining today</p>
+            </div>
+          )}
+        </div>
+      ) : null}
 
       <div className="mt-6 rounded-2xl border border-line bg-surface p-6">
         <h2 className="text-lg font-bold text-ink">Your data</h2>

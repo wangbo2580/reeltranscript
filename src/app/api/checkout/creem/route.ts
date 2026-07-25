@@ -1,3 +1,4 @@
+import { SUBSCRIPTIONS_AVAILABLE } from "@/lib/site";
 import { currentUser, isPro } from "@/server/auth";
 import {
   attachProviderCheckout,
@@ -13,6 +14,10 @@ import { errorJson, json } from "@/server/http";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request): Promise<Response> {
+  if (!SUBSCRIPTIONS_AVAILABLE) {
+    return errorJson("Subscription checkout is being connected. Please check back soon.", 503);
+  }
+
   const env = getEnv();
   const user = await currentUser(req, env);
   if (!user) return errorJson("Please sign in to upgrade.", 401);

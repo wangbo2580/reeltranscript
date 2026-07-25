@@ -27,7 +27,7 @@ export function effectiveDurationSec(
 }
 
 export type DurationVerdict =
-  | { ok: true; durationSec: number | null }
+  | { ok: true; durationSec: number }
   | { ok: false; reason: "hard_max" | "free_max" | "unknown"; message: string; status: number };
 
 export function classifyDuration(input: {

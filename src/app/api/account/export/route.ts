@@ -34,9 +34,12 @@ export async function GET(req: Request): Promise<Response> {
 
   const [billing, usage, library] = await Promise.all([
     getBillingSummary(env, user.id),
-    env.DB.prepare(`SELECT month, count FROM user_usage WHERE user_id = ?1 ORDER BY month DESC`)
+    env.DB.prepare(
+      `SELECT month, count, duration_seconds
+         FROM user_usage WHERE user_id = ?1 ORDER BY month DESC`,
+    )
       .bind(user.id)
-      .all<{ month: string; count: number }>(),
+      .all<{ month: string; count: number; duration_seconds: number }>(),
     env.DB.prepare(
       `SELECT source_url, platform, title, transcript, language, timestamps_json,
               analysis_json, tags_json, created_at, updated_at

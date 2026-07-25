@@ -4,9 +4,24 @@ import { reserveFreeSlot, refundDaily } from "@/server/ratelimit";
 import { resolveMediaUrl, MediaResolveError } from "@/server/media";
 import { transcribe, TranscribeError } from "@/server/funasr";
 import { currentUser, isPro } from "@/server/auth";
-import { reserveProMonthly, refundProMonthly } from "@/server/usage";
+import {
+  billableDurationSeconds,
+  PRO_MONTHLY_MINUTE_LIMIT,
+  refundProMonthly,
+  releaseProDuration,
+  reserveProDuration,
+  reserveProMonthly,
+  type ProReservation,
+} from "@/server/usage";
 import { isOwnedLiveUpload, removeUpload, uploadOwnerHash } from "@/server/uploads";
 import { classifyDuration } from "@/lib/duration";
+import {
+  recordMetricSafely,
+  recordTranscriptionAttempt,
+  recordTranscriptionSuccess,
+  type MetricPlatform,
+  type MetricProvider,
+} from "@/server/metrics";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +43,8 @@ export async function POST(req: Request): Promise<Response> {
   if (!url && !fileKey) return errorJson("Please provide a video URL or audio file.", 400);
   if (fileKey && !FILE_KEY_RE.test(fileKey)) return errorJson("Invalid upload reference.", 400);
 
-  // 2. Logged-in Pro user? (Pro = up to 60 min + 300/month; Free = anon IP)
+  // 2. Logged-in Pro user? (Pro = 300 jobs + 900 total minutes/month;
+  //    each item can be up to 60 minutes. Free = anonymous IP.)
   const user = await currentUser(req, env);
   const pro = user ? isPro(user) : false;
   const ip = clientIp(req);
@@ -41,23 +57,33 @@ export async function POST(req: Request): Promise<Response> {
   }
 
   // 3. Reserve a slot
+  let proReservation: ProReservation | null = null;
+  let reservedProSeconds = 0;
   if (pro) {
-    const ok = await reserveProMonthly(env, user!.id);
-    if (!ok) return errorJson("You've used all 300 Pro transcripts this month.", 429);
+    proReservation = await reserveProMonthly(env, user!.id);
+    if (!proReservation) {
+      return errorJson("You've used all 300 Pro transcripts this month.", 429);
+    }
   } else {
     const decision = await reserveFreeSlot(env, ip);
     if (!decision.ok) {
       const msg =
         decision.reason === "abuse"
           ? "Too many requests. Please slow down and try again shortly."
-          : `You've hit today's free limit (${decision.dailyLimit} per day). Upgrade to Pro for 300/month.`;
+          : `You've hit today's free limit (${decision.dailyLimit} per day). Upgrade to Pro for 300 transcripts and 900 minutes per month.`;
       return errorJson(msg, 429);
     }
   }
 
+  let refunded = false;
   const refund = async () => {
-    if (pro) await refundProMonthly(env, user!.id);
-    else await refundDaily(env, ip);
+    if (refunded) return;
+    refunded = true;
+    if (pro && proReservation) {
+      await refundProMonthly(env, user!.id, proReservation, reservedProSeconds);
+    } else {
+      await refundDaily(env, ip);
+    }
   };
   // Uploaded files are temporary — always remove them once we're done.
   const cleanup = async () => {
@@ -70,8 +96,12 @@ export async function POST(req: Request): Promise<Response> {
     //    - uploaded file → /files/{key} (ASR provider fetches it), duration from client
     let mediaUrl: string;
     let knownDuration: number | undefined;
+    let metricPlatform: MetricPlatform;
+    let metricProvider: MetricProvider;
     if (fileKey) {
       mediaUrl = `${env.APP_ORIGIN}/files/${fileKey}`;
+      metricPlatform = "upload";
+      metricProvider = "upload";
       knownDuration =
         typeof body?.durationSec === "number" && body.durationSec > 0
           ? body.durationSec
@@ -79,6 +109,8 @@ export async function POST(req: Request): Promise<Response> {
     } else {
       const media = await resolveMediaUrl(env, url!);
       mediaUrl = media.mediaUrl;
+      metricPlatform = media.platform;
+      metricProvider = media.provider;
       console.info("media resolved", { platform: media.platform, provider: media.provider });
       knownDuration =
         typeof media.durationSec === "number" && media.durationSec > 0
@@ -104,10 +136,40 @@ export async function POST(req: Request): Promise<Response> {
       }
     }
 
-    // 6. Transcribe (Aliyun Fun-ASR, async submit + poll)
+    // 6. Reserve the Pro minute budget before paying for ASR. If the resolver
+    //    cannot report duration, reserve the 60-minute hard maximum and release
+    //    the unused portion after ASR returns an authoritative duration.
+    if (pro && proReservation) {
+      const requestedSeconds = knownDuration ?? hardMax;
+      const reserved = await reserveProDuration(
+        env,
+        user!.id,
+        proReservation,
+        requestedSeconds,
+      );
+      if (reserved === null) {
+        await refund();
+        await cleanup();
+        return errorJson(
+          `You've used all ${PRO_MONTHLY_MINUTE_LIMIT} Pro transcription minutes this month.`,
+          429,
+        );
+      }
+      reservedProSeconds += reserved;
+    }
+
+    await recordMetricSafely(
+      recordTranscriptionAttempt(env, {
+        platform: metricPlatform,
+        provider: metricProvider,
+      }),
+      `transcription_attempt:${metricPlatform}:${metricProvider}`,
+    );
+
+    // 7. Transcribe (Aliyun Fun-ASR, async submit + poll)
     const result = await transcribe(env, mediaUrl);
 
-    // 7. Authoritative post-ASR gate. Use the largest provider/segment signal
+    // 8. Authoritative post-ASR gate. Use the largest provider/segment signal
     // so a short client-reported duration cannot bypass the cost caps.
     const verdict = classifyDuration({
       pro,
@@ -122,9 +184,47 @@ export async function POST(req: Request): Promise<Response> {
       return errorJson(verdict.message, verdict.status);
     }
 
+    if (pro && proReservation) {
+      const actualSeconds = billableDurationSeconds(verdict.durationSec);
+      if (actualSeconds > reservedProSeconds) {
+        const additional = await reserveProDuration(
+          env,
+          user!.id,
+          proReservation,
+          actualSeconds - reservedProSeconds,
+        );
+        if (additional === null) {
+          await refund();
+          await cleanup();
+          return errorJson(
+            `This transcript would exceed your ${PRO_MONTHLY_MINUTE_LIMIT}-minute monthly Pro allowance.`,
+            429,
+          );
+        }
+        reservedProSeconds += additional;
+      } else if (actualSeconds < reservedProSeconds) {
+        await releaseProDuration(
+          env,
+          user!.id,
+          proReservation,
+          reservedProSeconds - actualSeconds,
+        );
+        reservedProSeconds = actualSeconds;
+      }
+    }
+
+    await recordMetricSafely(
+      recordTranscriptionSuccess(
+        env,
+        { platform: metricPlatform, provider: metricProvider },
+        verdict.durationSec,
+      ),
+      `transcription_success:${metricPlatform}:${metricProvider}`,
+    );
+
     await cleanup();
 
-    // 8. Return — matches TranscribeTool.tsx contract. We store nothing.
+    // 9. Return — matches TranscribeTool.tsx contract. We store nothing.
     return json({
       transcript: result.transcript,
       language: result.language,

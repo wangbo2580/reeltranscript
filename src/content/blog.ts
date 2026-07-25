@@ -96,7 +96,7 @@ A few things make the result noticeably better:
 
 ## Free vs Pro
 
-Free covers 3 transcripts a day with a 5-minute length cap — enough to try it on real videos. Pro raises that to 300 a month, supports videos up to 60 minutes, and unlocks .srt export. See [pricing](/#pricing).
+Free covers 3 transcripts a day with a 5-minute length cap — enough to try it on real videos. Pro raises that to 300 transcripts and 900 transcription minutes a month, supports videos up to 60 minutes, and unlocks .srt export. See [pricing](/#pricing).
 
 > Transcripts are AI-generated and may contain errors. Review before publishing, and only transcribe videos you have the right to use.
 `,
