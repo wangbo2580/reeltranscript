@@ -28,34 +28,114 @@ export class MediaResolveError extends Error {
   }
 }
 
-async function resolveTikTok(url: string): Promise<ResolvedMedia> {
+type TikwmPayload = {
+  code?: number;
+  msg?: string;
+  data?: { play?: string; hdplay?: string; wmplay?: string; duration?: number };
+};
+
+type TikwmDependencies = {
+  fetcher?: typeof fetch;
+  sleep?: (milliseconds: number) => Promise<void>;
+};
+
+const TIKWM_MAX_ATTEMPTS = 3;
+const TIKWM_RETRY_DELAY_MS = 1_100;
+
+function sleep(milliseconds: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
+
+export function tikwmFailureKind(
+  payload: TikwmPayload | null,
+): "busy" | "unavailable" | null {
+  if (payload?.code === 0 && payload.data) return null;
+  const message = payload?.msg ?? "";
+  return /limit|too many|busy|frequent|rate/i.test(message) ? "busy" : "unavailable";
+}
+
+function retryableStatus(status: number): boolean {
+  return status === 408 || status === 425 || status === 429 || status >= 500;
+}
+
+export async function resolveTikTok(
+  url: string,
+  dependencies: TikwmDependencies = {},
+): Promise<ResolvedMedia> {
   // tikwm returns the no-watermark mp4 URL + duration in seconds.
   const api = `https://www.tikwm.com/api/?hd=1&url=${encodeURIComponent(url)}`;
-  let res: Response;
-  try {
-    res = await fetch(api, { headers: { "user-agent": "Mozilla/5.0" } });
-  } catch {
-    throw new MediaResolveError("Could not reach the TikTok resolver. Try again.", 503);
-  }
-  if (!res.ok) throw new MediaResolveError("TikTok resolver error. Try again.", 503);
+  const fetcher = dependencies.fetcher ?? fetch;
+  const wait = dependencies.sleep ?? sleep;
+  let lastFailure: "busy" | "network" = "network";
 
-  const data = (await res.json().catch(() => null)) as {
-    code?: number;
-    msg?: string;
-    data?: { play?: string; hdplay?: string; wmplay?: string; duration?: number };
-  } | null;
+  for (let attempt = 1; attempt <= TIKWM_MAX_ATTEMPTS; attempt += 1) {
+    let response: Response;
+    try {
+      response = await fetcher(api, {
+        headers: {
+          accept: "application/json",
+          "user-agent": "Mozilla/5.0",
+        },
+        signal: AbortSignal.timeout(10_000),
+      });
+    } catch {
+      lastFailure = "network";
+      if (attempt < TIKWM_MAX_ATTEMPTS) {
+        await wait(TIKWM_RETRY_DELAY_MS * attempt);
+        continue;
+      }
+      break;
+    }
 
-  if (!data || data.code !== 0 || !data.data) {
-    throw new MediaResolveError(
-      "Couldn't fetch this TikTok. It may be private, deleted, or region-locked.",
-      400,
-    );
+    if (!response.ok) {
+      if (retryableStatus(response.status) && attempt < TIKWM_MAX_ATTEMPTS) {
+        lastFailure = response.status === 429 ? "busy" : "network";
+        await wait(TIKWM_RETRY_DELAY_MS * attempt);
+        continue;
+      }
+      throw new MediaResolveError(
+        retryableStatus(response.status)
+          ? "The TikTok resolver is temporarily unavailable. Please retry in a few seconds."
+          : "The TikTok resolver rejected this request. Please try another public link.",
+        retryableStatus(response.status) ? 503 : 422,
+      );
+    }
+
+    const payload = (await response.json().catch(() => null)) as TikwmPayload | null;
+    const failure = tikwmFailureKind(payload);
+    if (failure === "busy") {
+      lastFailure = "busy";
+      if (attempt < TIKWM_MAX_ATTEMPTS) {
+        await wait(TIKWM_RETRY_DELAY_MS * attempt);
+        continue;
+      }
+      break;
+    }
+    if (failure === "unavailable" || !payload?.data) {
+      throw new MediaResolveError(
+        "This TikTok could not be retrieved. Confirm the link opens publicly, then try again.",
+        422,
+      );
+    }
+
+    const mediaUrl = payload.data.hdplay || payload.data.play || payload.data.wmplay;
+    if (!mediaUrl || !/^https?:\/\//i.test(mediaUrl)) {
+      throw new MediaResolveError("No downloadable video was returned for this TikTok link.", 422);
+    }
+    return {
+      mediaUrl,
+      platform: "tiktok",
+      provider: "tikwm",
+      durationSec: payload.data.duration,
+    };
   }
-  const mediaUrl = data.data.hdplay || data.data.play || data.data.wmplay;
-  if (!mediaUrl) {
-    throw new MediaResolveError("No downloadable video found for this TikTok link.", 400);
-  }
-  return { mediaUrl, platform: "tiktok", provider: "tikwm", durationSec: data.data.duration };
+
+  throw new MediaResolveError(
+    lastFailure === "busy"
+      ? "The TikTok resolver is busy. Please retry in a few seconds."
+      : "Could not reach the TikTok resolver. Please retry in a few seconds.",
+    503,
+  );
 }
 
 async function resolveViaRapidApi(
