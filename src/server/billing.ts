@@ -44,7 +44,13 @@ export async function hasActiveOrPendingPurchase(
       WHERE user_id = ?1
         AND provider = 'creem'
         AND ((status = 'pending' AND created_at > datetime('now', '-15 minutes'))
-          OR (status = 'completed' AND created_at > datetime('now', '-2 hours')))
+          OR (status = 'completed'
+            AND created_at > datetime('now', '-2 hours')
+            AND NOT EXISTS (
+              SELECT 1 FROM subscriptions
+               WHERE subscriptions.id = orders.provider_subscription_id
+                 AND subscriptions.status IN ('expired','paused','refunded','disputed')
+            )))
      UNION ALL
      SELECT 1 FROM subscriptions
       WHERE user_id = ?1

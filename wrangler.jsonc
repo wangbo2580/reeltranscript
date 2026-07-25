@@ -88,7 +88,7 @@
 		"FUNASR_BASE_URL": "https://dashscope-intl.aliyuncs.com",
 		"FUNASR_MODEL": "fun-asr-mtl-2025-08-25",
 		"CREEM_MODE": "test",
-		"CREEM_PRODUCT_MONTHLY": "prod_74GqIpLnEHLQTNwxM5nUHJ",
-		"CREEM_PRODUCT_ANNUAL": "prod_3EvK62amUzUBl7Eyy3PMKF"
+		"CREEM_PRODUCT_MONTHLY": "prod_3EvK62amUzUBl7Eyy3PMKF",
+		"CREEM_PRODUCT_ANNUAL": "prod_74GqIpLnEHLQTNwxM5nUHJ"
 	}
 }

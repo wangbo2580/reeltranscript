@@ -1,19 +1,71 @@
 "use client";
 
 import { SectionLabel } from "@/components/ui/SectionLabel";
-import { PRICE, PRICING } from "@/lib/site";
-import { trackEvent, trackEventOncePerSession } from "@/lib/analytics";
+import { PRICE, PRICING, SUBSCRIPTIONS_AVAILABLE } from "@/lib/site";
+import { failureCategory, trackEvent, trackEventOncePerSession } from "@/lib/analytics";
 import { useAuth } from "@/lib/useAuth";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 export function Pricing() {
   const auth = useAuth();
+  const [checkoutPlan, setCheckoutPlan] = useState<string | null>(null);
+  const [checkoutError, setCheckoutError] = useState("");
+  const autoCheckoutStarted = useRef(false);
   const sectionRef = useRef<HTMLElement>(null);
 
   function handleFree() {
     trackEvent("pricing_cta_click", { plan: "free" });
     document.getElementById("top")?.scrollIntoView({ behavior: "smooth" });
   }
+
+  const handleCheckout = useCallback(async (plan: "monthly" | "annual") => {
+    trackEvent("pricing_cta_click", { plan });
+    setCheckoutError("");
+    if (!auth.authenticated) {
+      trackEvent("checkout_login_required", { plan, provider: "creem" });
+      const returnTo = `/?checkout=${plan}#pricing`;
+      window.location.href = `/api/auth/login?returnTo=${encodeURIComponent(returnTo)}`;
+      return;
+    }
+    setCheckoutPlan(plan);
+    try {
+      trackEvent("checkout_start", { plan, provider: "creem" });
+      const response = await fetch("/api/checkout/creem", {
+        method: "POST",
+        credentials: "include",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ plan }),
+      });
+      const body = (await response.json().catch(() => null)) as {
+        checkoutUrl?: string;
+        error?: string;
+      } | null;
+      if (!response.ok || !body?.checkoutUrl) {
+        throw new Error(body?.error || "Couldn't start checkout.");
+      }
+      trackEvent("checkout_created", { plan, provider: "creem" });
+      trackEvent("checkout_redirect", { plan, provider: "creem" });
+      window.location.href = body.checkoutUrl;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Couldn't start checkout.";
+      setCheckoutError(message);
+      trackEvent("checkout_error", {
+        plan,
+        provider: "creem",
+        reason: failureCategory(message),
+      });
+      setCheckoutPlan(null);
+    }
+  }, [auth.authenticated]);
+
+  useEffect(() => {
+    if (auth.loading || !auth.authenticated || autoCheckoutStarted.current) return;
+    const pendingPlan = new URLSearchParams(window.location.search).get("checkout");
+    if (pendingPlan !== "monthly" && pendingPlan !== "annual") return;
+    autoCheckoutStarted.current = true;
+    const timer = window.setTimeout(() => void handleCheckout(pendingPlan), 0);
+    return () => window.clearTimeout(timer);
+  }, [auth.authenticated, auth.loading, handleCheckout]);
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -80,22 +132,48 @@ export function Pricing() {
                   <div className="grid gap-2">
                     <button
                       type="button"
-                      disabled
-                      className="inline-flex min-h-11 w-full cursor-not-allowed items-center justify-center rounded-lg border border-irislight/25 bg-iris/55 text-[15px] font-semibold text-white/80"
+                      disabled={
+                        !SUBSCRIPTIONS_AVAILABLE ||
+                        checkoutPlan !== null ||
+                        auth.loading ||
+                        auth.plan === "pro"
+                      }
+                      onClick={() => {
+                        if (SUBSCRIPTIONS_AVAILABLE) void handleCheckout("monthly");
+                      }}
+                      className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-irislight/35 bg-iris text-[15px] font-semibold text-white transition-colors hover:bg-irisdeep disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                      Subscriptions coming soon
+                      {!SUBSCRIPTIONS_AVAILABLE
+                        ? "Subscriptions coming soon"
+                        : checkoutPlan === "monthly"
+                        ? "Opening secure checkout…"
+                        : `Get Pro — ${PRICE.proMonthly}/month`}
                     </button>
                     <button
                       type="button"
-                      disabled
-                      className="inline-flex min-h-11 w-full cursor-not-allowed items-center justify-center rounded-lg border border-iris/35 bg-transparent text-[14px] font-semibold text-irislight/70"
+                      disabled={
+                        !SUBSCRIPTIONS_AVAILABLE ||
+                        checkoutPlan !== null ||
+                        auth.loading ||
+                        auth.plan === "pro"
+                      }
+                      onClick={() => {
+                        if (SUBSCRIPTIONS_AVAILABLE) void handleCheckout("annual");
+                      }}
+                      className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-iris/50 bg-transparent text-[14px] font-semibold text-irislight transition-colors hover:bg-iris/[0.08] disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                      Annual {PRICE.proAnnual}/year — coming soon
+                      {!SUBSCRIPTIONS_AVAILABLE
+                        ? `Annual ${PRICE.proAnnual}/year — coming soon`
+                        : checkoutPlan === "annual"
+                        ? "Opening secure checkout…"
+                        : `Save with annual — ${PRICE.proAnnual}/year`}
                     </button>
                   </div>
-                  <p className="mt-3 text-center text-[12px] text-irislight" role="status">
-                    Subscription checkout is being connected. Please check back soon.
-                  </p>
+                  {!SUBSCRIPTIONS_AVAILABLE && (
+                    <p className="mt-3 text-center text-[12px] text-irislight" role="status">
+                      Subscription checkout is being connected. Please check back soon.
+                    </p>
+                  )}
                   {auth.plan === "pro" && (
                     <p className="mt-2 text-center text-[11px] text-irislight">
                       Your account already has Pro access.
@@ -120,6 +198,11 @@ export function Pricing() {
             </div>
           ))}
         </div>
+        {SUBSCRIPTIONS_AVAILABLE && checkoutError && (
+          <p className="mt-4 text-center text-sm text-red-400" role="alert">
+            {checkoutError}
+          </p>
+        )}
       </div>
     </section>
   );

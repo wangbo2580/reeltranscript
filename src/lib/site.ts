@@ -19,8 +19,8 @@ export const PRICE = {
   proAnnual: "$59",
 } as const;
 
-// Keep checkout closed until the production Creem products and webhook have
-// completed an end-to-end verification.
+// Keep checkout closed until Creem live onboarding, KYC/KYB, and payout setup
+// are approved. The full test-mode purchase flow has been verified.
 export const SUBSCRIPTIONS_AVAILABLE = false;
 
 export type NavItem = { label: string; href: string };
@@ -81,8 +81,8 @@ export const PRICING: Plan[] = [
     priceNote: "or $59/year — save $37",
     featured: true,
     cta: {
-      label: "Subscriptions coming soon",
-      note: "Payment integration in progress · Please check back soon",
+      label: "Get Pro — $8/month",
+      note: "Cancel anytime · Auto-renews monthly",
     },
     features: [
       "300 transcripts and 900 transcription minutes per month",
@@ -92,7 +92,8 @@ export const PRICING: Plan[] = [
       "Hook, Problem, Solution, Proof & CTA extraction",
       ".txt + .srt + CSV export",
     ],
-    smallPrint: "Monthly and annual checkout will open after payment integration is complete.",
+    smallPrint:
+      "Renews automatically at the selected monthly or annual price. Cancel anytime from your account.",
   },
 ];
 
