@@ -1,34 +1,48 @@
+import Image from "next/image";
 import { TranscribeTool } from "@/components/TranscribeTool";
 import { SectionLabel } from "@/components/ui/SectionLabel";
 import { PLATFORMS } from "@/lib/site";
 
 export function Hero() {
   return (
-    <section className="relative overflow-hidden px-6 pb-20 pt-[104px]">
-      <div className="glow-hero" />
-      <div className="relative z-10 mx-auto max-w-[720px] text-center">
+    <section className="relative isolate overflow-hidden px-4 pb-20 pt-20 sm:px-6 sm:pt-24 lg:pb-24">
+      <Image
+        src="/hero-media-workspace.webp"
+        alt=""
+        fill
+        priority
+        sizes="100vw"
+        className="pointer-events-none -z-20 object-cover object-top opacity-50 sm:opacity-100"
+      />
+      <div className="pointer-events-none absolute inset-0 -z-10 bg-canvas/20" />
+
+      <div className="relative z-10 mx-auto max-w-[1120px] text-center">
         <div className="mb-6 flex justify-center">
           <SectionLabel withDot>Free to use · No account needed</SectionLabel>
         </div>
 
-        <h1 className="h-display mb-5 text-4xl font-extrabold text-ink sm:text-5xl lg:text-[4rem]">
+        <h1 className="h-display mx-auto mb-5 max-w-[1000px] text-4xl font-extrabold text-ink sm:text-5xl lg:text-[4rem]">
           TikTok Transcript Generator.
           <br />
           <span className="text-irislight">From video to script structure.</span>
         </h1>
 
-        <p className="mx-auto mb-10 max-w-[480px] text-[17px] leading-[1.7] text-muted sm:text-lg">
+        <p className="mx-auto mb-8 max-w-[620px] text-[17px] leading-[1.7] text-muted sm:text-lg">
           Paste a public TikTok URL. Get the full transcript, timestamps, and a reviewable
           Hook, Problem, Solution, Proof, and CTA draft.
         </p>
 
-        <div className="mx-auto max-w-[640px]">
+        <div className="mx-auto max-w-[1080px]">
           <TranscribeTool />
         </div>
 
-        <p className="mt-5 text-[13px] text-muted">
-          Try without signup &nbsp;·&nbsp; Save only when you choose &nbsp;·&nbsp; No credit card
-        </p>
+        <div className="mx-auto mt-5 flex max-w-[840px] flex-wrap items-center justify-center gap-x-3 gap-y-2 text-[13px] text-muted sm:gap-x-6">
+          <span>No account required</span>
+          <span aria-hidden="true" className="hidden text-irislight/70 sm:inline">·</span>
+          <span>Save only when you choose</span>
+          <span aria-hidden="true" className="hidden text-irislight/70 sm:inline">·</span>
+          <span>No credit card</span>
+        </div>
 
         <div className="mt-5 flex flex-wrap justify-center gap-2">
           {PLATFORMS.map((p) => (

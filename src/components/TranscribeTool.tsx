@@ -302,22 +302,29 @@ export function TranscribeTool({
     <div className="relative z-10 w-full">
       <form
         onSubmit={handleSubmit}
-        className="rounded-xl border border-line bg-surface p-4 sm:p-5"
+        className="rounded-2xl border border-iris/25 bg-surface/90 p-4 text-left shadow-[0_24px_80px_rgba(0,0,0,0.24)] backdrop-blur-xl sm:p-5"
       >
-        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+        <label
+          htmlFor={`${idPrefix}-video-url`}
+          className="mb-2.5 block text-[11px] font-bold uppercase tracking-[0.1em] text-irislight"
+        >
+          Video URL
+        </label>
+        <div className="grid gap-2.5 sm:grid-cols-[minmax(0,1fr)_220px] sm:items-center">
           <input
+            id={`${idPrefix}-video-url`}
             type="url"
             inputMode="url"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             placeholder={placeholder}
             aria-label="Video URL"
-            className="min-h-11 w-full flex-1 rounded-lg border-[1.5px] border-line bg-canvas px-4 text-base text-body outline-none transition focus:border-iris focus:shadow-[0_0_0_3px_rgba(99,102,241,0.15)]"
+            className="min-h-12 min-w-0 w-full rounded-lg border-[1.5px] border-line bg-canvas/90 px-4 text-base text-body outline-none transition focus:border-iris focus:shadow-[0_0_0_3px_rgba(99,102,241,0.15)]"
           />
           <button
             type="submit"
             disabled={status === "loading"}
-            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-irislight/35 bg-iris px-6 text-[15px] font-semibold text-white transition-colors hover:bg-irisdeep disabled:opacity-60"
+            className="inline-flex min-h-12 w-full items-center justify-center whitespace-nowrap rounded-lg border border-irislight/35 bg-iris px-5 text-[15px] font-semibold text-white transition-colors hover:bg-irisdeep disabled:opacity-60"
           >
             {status === "loading"
               ? "Transcribing…"
@@ -335,7 +342,7 @@ export function TranscribeTool({
       )}
 
       {status === "done" && result && (
-        <div className="mt-4 rounded-xl border border-line bg-surface p-5 text-left">
+        <div className="mt-4 rounded-2xl border border-line bg-surface/95 p-4 text-left shadow-[0_24px_80px_rgba(0,0,0,0.2)] backdrop-blur-xl sm:p-6">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs font-semibold uppercase tracking-[0.07em] text-irislight">
               {isExtractor ? "Script structure" : "Transcript"}
