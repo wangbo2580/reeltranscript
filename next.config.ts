@@ -34,6 +34,28 @@ const nextConfig: NextConfig = {
 	},
 	async redirects() {
 		return [
+			{
+				source: "/:path*",
+				has: [
+					{
+						type: "host",
+						value: "www.reeltranscript.com",
+					},
+				],
+				destination: "https://reeltranscript.com/:path*",
+				permanent: true,
+			},
+			{
+				source: "/:path*",
+				has: [
+					{
+						type: "host",
+						value: "reeltranscript.wbo861496.workers.dev",
+					},
+				],
+				destination: "https://reeltranscript.com/:path*",
+				permanent: true,
+			},
 			{ source: "/tiktok-to-text", destination: "/", permanent: true },
 			{ source: "/tiktok-audio-to-text", destination: "/", permanent: true },
 			{ source: "/tiktok-transcript-for-creators", destination: "/", permanent: true },

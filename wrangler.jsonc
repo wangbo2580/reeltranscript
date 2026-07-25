@@ -7,6 +7,16 @@
 	"name": "reeltranscript",
 	"main": ".open-next/worker.js",
 	"compatibility_date": "2026-06-16",
+	"routes": [
+		{
+			"pattern": "reeltranscript.com",
+			"custom_domain": true
+		},
+		{
+			"pattern": "www.reeltranscript.com",
+			"custom_domain": true
+		}
+	],
 	"compatibility_flags": [
 		"nodejs_compat",
 		"global_fetch_strictly_public"
@@ -66,14 +76,14 @@
 	],
 
 	"vars": {
-		"APP_ORIGIN": "https://reeltranscript.wbo861496.workers.dev",
+		"APP_ORIGIN": "https://reeltranscript.com",
 		"FREE_DAILY_LIMIT": "3",
 		"FREE_MAX_DURATION_SEC": "300",
 		"HARD_MAX_DURATION_SEC": "3600",
 		"ABUSE_HOURLY_LIMIT": "20",
 		"UPLOAD_HOURLY_LIMIT": "12",
 		"UPLOAD_TTL_MINUTES": "30",
-		"PRELAUNCH_OPEN_ACCESS": "true",
+		"PRELAUNCH_OPEN_ACCESS": "false",
 		"FUNASR_BASE_URL": "https://dashscope-intl.aliyuncs.com",
 		"FUNASR_MODEL": "fun-asr-mtl-2025-08-25",
 		"CREEM_MODE": "test",
