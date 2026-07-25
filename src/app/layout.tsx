@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { AnalyticsScripts } from "@/components/Analytics";
 import { CookieConsent } from "@/components/CookieConsent";
+import { SiteBackground } from "@/components/layout/SiteBackground";
 import { SITE } from "@/lib/site";
 
 // Self-hosted DM Sans (variable font, latin). Local file avoids the build-time
@@ -50,7 +51,8 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={`${dmSans.variable} antialiased`}>
-        {children}
+        <SiteBackground />
+        <div className="relative z-10 min-h-screen">{children}</div>
         <AnalyticsScripts />
         <CookieConsent />
       </body>

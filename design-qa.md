@@ -46,4 +46,44 @@
 - P2: none after responsive fixes
 - P3: none blocking acceptance
 
+## Global inner-page background extension
+
+### Evidence
+
+- Baseline production capture: `C:\Users\WANGBO\AppData\Local\Temp\reel-bg-audit-montage.jpg`
+- Revised implementation capture: `C:\Users\WANGBO\AppData\Local\Temp\reel-bg-final-montage.jpg`
+- Same-input before/after comparison: `C:\Users\WANGBO\AppData\Local\Temp\reel-bg-before-after.jpg`
+- Desktop viewport: 1440 × 900 CSS pixels at density 1.
+- Mobile comparison: `C:\Users\WANGBO\AppData\Local\Temp\reel-bg-mobile-montage.jpg`
+- Mobile viewport: 390 × 844 CSS pixels at density 1.
+- Additional route capture: `C:\Users\WANGBO\AppData\Local\Temp\reel-bg-extra-montage.jpg`
+
+### Coverage
+
+- Captured and compared Library, Batch, Tools, Blog, Account, and TikTok Script Extractor.
+- Separately checked Privacy, a blog article, an individual subtitle tool, and Instagram Transcript Generator.
+- Confirmed the existing homepage hero remains visually dominant and does not conflict with the shared atmosphere layer.
+
+### Fidelity surfaces
+
+- Typography: unchanged; existing DM Sans hierarchy remains legible against the quiet center of both background assets.
+- Spacing and layout: unchanged; the background sits behind route content and introduces no new container or breakpoint constraints.
+- Colors and tokens: the generated assets use the existing canvas, slate, iris, and iris-light palette.
+- Image quality: separate 1920 × 1200 desktop and 900 × 1600 mobile WebP assets avoid destructive mobile cropping and remain below 20 KB each.
+- Copy and content: unchanged across all checked routes.
+
+### Interaction and accessibility
+
+- Mobile menu opens normally over the background.
+- Batch, blog, and account routes have no horizontal overflow at 390px.
+- Decorative assets have empty alt text and ignore pointer input.
+- Browser console showed no errors on the checked route set.
+
+### Comparison history
+
+1. Baseline audit found Library, Batch, Blog, and Account dominated by unbroken canvas color, while tool landing pages used inconsistent standalone glows.
+2. Added a shared responsive atmosphere layer with dedicated desktop and mobile assets.
+3. Initial Library and Batch captures occurred before the new image finished loading; repeated both captures after the asset became stable and confirmed the intended result.
+4. Same-input comparison found no remaining P0, P1, or P2 mismatch. The background adds identity without reducing card, table, legal-copy, or form readability.
+
 final result: passed
