@@ -75,17 +75,17 @@ export function ToolLanding({ slug, h1, h1Accent, subhead, steps, sections, faqs
         {/* Hero */}
         <section className="relative overflow-hidden px-6 pb-[72px] pt-[88px]">
           <div className="glow-hero" />
-          <div className="relative z-10 mx-auto max-w-[680px] text-center">
+          <div className="relative z-10 mx-auto max-w-[1100px] text-center">
             <div className="mb-5 flex justify-center">
               <SectionLabel>Free Tool</SectionLabel>
             </div>
-            <h1 className="h-display mb-4 text-[2rem] font-extrabold text-ink sm:text-[2.6rem] lg:text-[3.2rem]">
+            <h1 className="h-display mx-auto mb-4 max-w-[900px] text-[2rem] font-extrabold text-ink sm:text-[2.6rem] lg:text-[3.2rem]">
               {h1} <span className="text-irislight">{h1Accent}</span>
             </h1>
-            <p className="mx-auto mb-8 max-w-[460px] text-[17px] leading-[1.7] text-muted">
+            <p className="mx-auto mb-8 max-w-[620px] text-[17px] leading-[1.7] text-muted">
               {subhead}
             </p>
-            <div className="mx-auto max-w-[600px]">{tool}</div>
+            <div className="mx-auto max-w-[960px]">{tool}</div>
             <p className="mt-4 text-[13px] text-muted">Free · No signup · Private</p>
           </div>
         </section>
@@ -109,7 +109,7 @@ export function ToolLanding({ slug, h1, h1Accent, subhead, steps, sections, faqs
 
         {/* Content + sidebar */}
         <section className="px-6 py-[72px]">
-          <div className="mx-auto grid max-w-[900px] grid-cols-1 items-start gap-12 lg:grid-cols-[1fr_280px]">
+          <div className="mx-auto grid max-w-[1100px] grid-cols-1 items-start gap-12 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-16">
             <div className="legal-prose">
               {sections.map((s) => (
                 <div key={s.heading}>
@@ -182,7 +182,7 @@ export function ToolLanding({ slug, h1, h1Accent, subhead, steps, sections, faqs
 
         {/* Related tools + transcription pages */}
         <section className="px-6 pb-[72px]">
-          <div className="mx-auto max-w-[900px]">
+          <div className="mx-auto max-w-[1100px]">
             <SectionLabel>Also Try</SectionLabel>
             <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {[...relatedTools, ...SEO_CARDS.slice(1, 3)].map((c) => (

@@ -86,4 +86,35 @@
 3. Initial Library and Batch captures occurred before the new image finished loading; repeated both captures after the asset became stable and confirmed the intended result.
 4. Same-input comparison found no remaining P0, P1, or P2 mismatch. The background adds identity without reducing card, table, legal-copy, or form readability.
 
+## Tool-page workspace width
+
+### Evidence
+
+- User source screenshot: `C:\Users\WANGBO\AppData\Local\Temp\codex-clipboard-894994f0-213c-44bf-ab66-58045032382b.png`
+- Revised Instagram tool page: `C:\Users\WANGBO\AppData\Local\Temp\reel-width-instagram-after.jpg`
+- Same-input full comparison: `C:\Users\WANGBO\AppData\Local\Temp\reel-width-before-after.jpg`
+- Focused hero/form comparison: `C:\Users\WANGBO\AppData\Local\Temp\reel-width-form-compare.jpg`
+- Additional desktop states:
+  - SRT to TXT: `C:\Users\WANGBO\AppData\Local\Temp\reel-width-srt-after.jpg`
+  - TikTok Script Extractor: `C:\Users\WANGBO\AppData\Local\Temp\reel-width-script-after.jpg`
+- Mobile comparison: `C:\Users\WANGBO\AppData\Local\Temp\reel-width-mobile-after-montage.jpg`
+- Source viewport: 1920 × 911 pixels.
+- Implementation viewport: 1920 × 911 CSS target, 1905 × 904 captured content pixels because of browser scrollbars, normalized to 1920 × 911 for comparison.
+
+### Findings and fixes
+
+1. P2: the 600px desktop tool container occupied less than one third of the 1920px viewport and left long URL/file-editing controls unnecessarily constrained.
+2. Increased the functional tool workspace to 960px while retaining the single-column mobile layout.
+3. Increased the hero copy limit to 900px for display text and 620px for supporting copy, removing avoidable desktop wrapping without changing typography.
+4. Increased the lower content/sidebar and related-tool grids from 900px to 1100px while keeping the prose and sidebar as separate readable columns.
+
+### Verification
+
+- Measured the revised Instagram form at exactly 960px on the 1920px viewport.
+- Confirmed Instagram Transcript, TikTok Script Extractor, SRT to TXT, and their shared landing components use the wider workspace.
+- Confirmed 390px Instagram and SRT pages have no horizontal overflow.
+- Mobile inputs and primary actions remain stacked and touch-friendly.
+- Browser console showed no errors.
+- Typography, color tokens, background imagery, and copy remain unchanged.
+
 final result: passed
