@@ -38,7 +38,10 @@
     "wrangler": "^4.114.0"
   },
   "overrides": {
-    "postcss": "8.5.15",
+    "@node-minify/core": "9.0.2",
+    "@node-minify/terser": "9.0.1",
+    "glob": "12.0.0",
+    "postcss": "8.5.23",
     "sharp": "0.35.3"
   }
 }

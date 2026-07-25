@@ -17,6 +17,7 @@ export interface AppEnv {
   ABUSE_HOURLY_LIMIT: string;
   UPLOAD_HOURLY_LIMIT: string;
   UPLOAD_TTL_MINUTES: string;
+  PRELAUNCH_OPEN_ACCESS: string;
   FUNASR_BASE_URL: string;
   FUNASR_MODEL: string;
   CREEM_MODE: string; // 'test' | 'prod'

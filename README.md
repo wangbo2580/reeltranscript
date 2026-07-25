@@ -30,6 +30,18 @@ Do not commit `.dev.vars`. Generate independent random values for
 Set production secrets with `wrangler secret put`. Creem Test Mode and
 production use separate API keys, webhook secrets, and product IDs.
 
+## Workers.dev prelaunch access
+
+`PRELAUNCH_OPEN_ACCESS=true` grants an IP-pseudonymous test user Pro access
+only when the request host exactly matches the configured Workers.dev
+`APP_ORIGIN`. This allows anonymous testing of Batch, Library, exports, and
+longer uploads before a custom domain is attached.
+
+Before the public launch, set `PRELAUNCH_OPEN_ACCESS=false`, replace
+`APP_ORIGIN` with the purchased domain, and remove prelaunch test data. The
+host check makes open access fail closed on a custom domain even if the flag is
+accidentally left enabled.
+
 ## Creem billing
 
 Runtime vars in `wrangler.jsonc`:
