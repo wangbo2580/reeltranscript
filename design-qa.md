@@ -9,7 +9,7 @@
 
 ## Implementation evidence
 
-- Live desktop result state: `C:\Users\WANGBO\AppData\Local\Temp\reeltranscript-live-result-1820-crop.jpg`
+- Live desktop result state: `C:\Users\WANGBO\AppData\Local\Temp\reeltranscript-live-final-v3-1820.jpg`
 - Same-input source/implementation comparison: `C:\Users\WANGBO\AppData\Local\Temp\reeltranscript-design-compare.jpg`
 - Local responsive screenshots:
   - 1440px: `C:\Users\WANGBO\AppData\Local\Temp\reeltranscript-desktop-1440.png`
@@ -36,7 +36,8 @@
 
 1. Initial 320px review found the status badge wrapping awkwardly and separator dots appearing alone. Reduced compact badge tracking and hid separators below the small breakpoint.
 2. First deployed comparison showed the themed background was too subdued. Increased desktop image visibility while keeping a dark readability overlay and a quieter mobile treatment.
-3. Re-ran typecheck, lint, Node tests, Vitest tests, Next production build, OpenNext Cloudflare build, audit, and `git diff --check`.
+3. The expanded transcript initially changed the hero aspect ratio and cropped the edge artwork. Moved the image into a fixed 900px top layer with a bottom fade, preserving the media composition before and after results appear.
+4. Re-ran typecheck, lint, Node tests, Vitest tests, Next production build, OpenNext Cloudflare build, audit, and `git diff --check`.
 
 ## Severity assessment
 
