@@ -24,6 +24,7 @@ declare global {
   interface Window {
     plausible?: PlausibleFunction;
     gtag?: (...args: unknown[]) => void;
+    dataLayer?: unknown[];
   }
 }
 

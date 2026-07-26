@@ -30,6 +30,20 @@ export function CookieConsent() {
     return () => window.removeEventListener("open-cookie-prefs", open);
   }, []);
 
+  useEffect(() => {
+    if (consent !== "accepted") return;
+    window.dataLayer ??= [];
+    window.gtag ??= (...args: unknown[]) => {
+      window.dataLayer?.push(args);
+    };
+    window.gtag("js", new Date());
+    window.gtag("config", GA_MEASUREMENT_ID, {
+      anonymize_ip: true,
+      send_page_view: false,
+    });
+    window.dispatchEvent(new Event(GA_READY_EVENT));
+  }, [consent]);
+
   function choose(value: "accepted" | "rejected") {
     try {
       localStorage.setItem(KEY, value);
@@ -46,24 +60,10 @@ export function CookieConsent() {
     <>
       {/* Consent-gated, cookie-based analytics */}
       {consent === "accepted" && GA_MEASUREMENT_ID && (
-        <>
-          <Script
-            src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
-            strategy="afterInteractive"
-          />
-          <Script id="ga4-init" strategy="afterInteractive">
-            {`
-              window.dataLayer = window.dataLayer || [];
-              function gtag(){window.dataLayer.push(arguments);}
-              gtag('js', new Date());
-              gtag('config', '${GA_MEASUREMENT_ID}', {
-                anonymize_ip: true,
-                send_page_view: false
-              });
-              window.dispatchEvent(new Event('${GA_READY_EVENT}'));
-            `}
-          </Script>
-        </>
+        <Script
+          src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
+          strategy="afterInteractive"
+        />
       )}
       {consent === "accepted" && CLARITY_ID && (
         <Script id="clarity-init" strategy="afterInteractive">
