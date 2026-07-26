@@ -5,7 +5,9 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 const KEY = "rt_cookie_consent"; // "accepted" | "rejected"
-const GA_ID = process.env.NEXT_PUBLIC_GA_ID;
+// GA measurement IDs are public identifiers. Keep the production fallback in
+// source so local/Cloudflare builds cannot silently omit analytics.
+const GA_ID = process.env.NEXT_PUBLIC_GA_ID || "G-GKT8HWPBPM";
 const CLARITY_ID = process.env.NEXT_PUBLIC_CLARITY_ID;
 
 // Manages the cookie banner and gates GA4 + Clarity behind explicit consent.

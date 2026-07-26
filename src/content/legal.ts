@@ -210,7 +210,7 @@ We offer monthly and annual subscription plans as described on our Pricing page.
 
 **Monthly and Annual plans renew automatically** unless you cancel before the next billing date. You will be charged the then-current subscription price at each renewal. Monthly renews every 30 days; Annual renews every 12 months.
 
-You can cancel at any time from your account settings or by contacting **support@reeltranscript.com**. Cancellation takes effect at the end of your current billing period; you retain access until then.
+You can cancel at any time from your account settings or by contacting **contact@reeltranscript.com**. Cancellation takes effect at the end of your current billing period; you retain access until then.
 
 ### 7.3 Price Changes
 
@@ -265,7 +265,7 @@ This policy applies to purchases made through **reeltranscript.com**. **Creem ac
 
 First-time subscribers (new accounts only) may request a full refund within **7 days** of their initial purchase, provided the refund request is submitted within 7 days of the purchase date and the subscriber has used fewer than **20 transcriptions** under the plan.
 
-**To request a refund**, contact us at **support@reeltranscript.com** with your Creem order ID and account email. We will review eligible requests within **5 business days** and submit approved refunds through Creem. The time for funds to appear depends on the original payment method and financial institution.
+**To request a refund**, contact us at **contact@reeltranscript.com** with your Creem order ID and account email. We will review eligible requests within **5 business days** and submit approved refunds through Creem. The time for funds to appear depends on the original payment method and financial institution.
 
 ### Not Eligible for Refund
 
@@ -278,13 +278,13 @@ The following are not eligible for refunds:
 
 ## 2. Subscription Cancellation
 
-You may cancel your subscription at any time from **Account → Manage subscription**, which opens Creem's secure Customer Portal, or by emailing **support@reeltranscript.com**.
+You may cancel your subscription at any time from **Account → Manage subscription**, which opens Creem's secure Customer Portal, or by emailing **contact@reeltranscript.com**.
 
 Upon cancellation, your subscription will remain active until the end of your current billing period, you will not be charged again after cancellation, and you will not receive a prorated refund for the unused portion of your current billing period.
 
 ## 3. Chargebacks
 
-If you have an issue with a charge, please contact us at **support@reeltranscript.com** before initiating a chargeback. We are happy to resolve issues directly and will respond within 2 business days. Initiating a chargeback without first contacting us may result in your account being suspended and eligibility for future service being revoked.
+If you have an issue with a charge, please contact us at **contact@reeltranscript.com** before initiating a chargeback. We are happy to resolve issues directly and will respond within 2 business days. Initiating a chargeback without first contacting us may result in your account being suspended and eligibility for future service being revoked.
 
 ## 4. Taxes
 
@@ -294,7 +294,7 @@ Creem calculates and displays applicable sales tax, VAT, or GST at checkout as M
 
 For refund requests or billing questions:
 
-**Email:** support@reeltranscript.com
+**Email:** contact@reeltranscript.com
 **Response time:** Within 2 business days
 
 Please include your Creem order ID, account email, and reason for the refund request.`;

@@ -42,6 +42,11 @@ export const metadata: Metadata = {
   icons: {
     icon: [{ url: "/favicon.svg", type: "image/svg+xml" }],
   },
+  verification: {
+    other: {
+      "msvalidate.01": "8B6A96BA2FC963C2525E07960B1F7D68",
+    },
+  },
   robots: { index: true, follow: true },
 };
 

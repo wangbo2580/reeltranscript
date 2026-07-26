@@ -91,7 +91,7 @@ export function SuccessClient() {
           </Link>
         </div>
         {state === "pending" || state === "error" ? (
-          <a href="mailto:support@reeltranscript.com" className="mt-5 inline-block text-sm text-irislight">
+          <a href="mailto:contact@reeltranscript.com" className="mt-5 inline-block text-sm text-irislight">
             Contact support
           </a>
         ) : null}

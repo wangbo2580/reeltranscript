@@ -144,7 +144,7 @@ export function Pricing() {
                       className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-irislight/35 bg-iris text-[15px] font-semibold text-white transition-colors hover:bg-irisdeep disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {!SUBSCRIPTIONS_AVAILABLE
-                        ? "Subscriptions coming soon"
+                        ? "Payments pending approval"
                         : checkoutPlan === "monthly"
                         ? "Opening secure checkout…"
                         : `Get Pro — ${PRICE.proMonthly}/month`}
@@ -163,7 +163,7 @@ export function Pricing() {
                       className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-iris/50 bg-transparent text-[14px] font-semibold text-irislight transition-colors hover:bg-iris/[0.08] disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {!SUBSCRIPTIONS_AVAILABLE
-                        ? `Annual ${PRICE.proAnnual}/year — coming soon`
+                        ? `Annual ${PRICE.proAnnual}/year — pending approval`
                         : checkoutPlan === "annual"
                         ? "Opening secure checkout…"
                         : `Save with annual — ${PRICE.proAnnual}/year`}
@@ -171,7 +171,7 @@ export function Pricing() {
                   </div>
                   {!SUBSCRIPTIONS_AVAILABLE && (
                     <p className="mt-3 text-center text-[12px] text-irislight" role="status">
-                      Subscription checkout is being connected. Please check back soon.
+                      Creem review is in progress. Subscription checkout will open after approval.
                     </p>
                   )}
                   {auth.plan === "pro" && (

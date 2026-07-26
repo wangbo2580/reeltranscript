@@ -85,6 +85,7 @@
 		"UPLOAD_HOURLY_LIMIT": "12",
 		"UPLOAD_TTL_MINUTES": "30",
 		"PRELAUNCH_OPEN_ACCESS": "false",
+		"NEXT_PUBLIC_GA_ID": "G-GKT8HWPBPM",
 		"FUNASR_BASE_URL": "https://dashscope-intl.aliyuncs.com",
 		"FUNASR_MODEL": "fun-asr-mtl-2025-08-25",
 		"CREEM_MODE": "test",

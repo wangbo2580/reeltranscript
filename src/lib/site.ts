@@ -5,7 +5,7 @@ export const SITE = {
   name: "ReelTranscript",
   domain: "reeltranscript.com",
   url: "https://reeltranscript.com",
-  supportEmail: "support@reeltranscript.com",
+  supportEmail: "contact@reeltranscript.com",
   description:
     "Paste a public TikTok link to get the transcript, timestamps, and an evidence-first Hook, Problem, Solution, Proof, and CTA draft.",
 } as const;
