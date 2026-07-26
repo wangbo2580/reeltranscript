@@ -160,6 +160,7 @@ export function AccountClient() {
         <Link
           href={`/api/auth/login?returnTo=${encodeURIComponent("/account")}`}
           prefetch={false}
+          onClick={() => trackEvent("auth_login_click", { location: "account" })}
           className="mt-6 inline-flex min-h-11 items-center rounded-lg bg-iris px-5 font-semibold text-white"
         >
           Sign in with Google
@@ -190,7 +191,11 @@ export function AccountClient() {
             </p>
           </div>
           {auth.plan !== "pro" ? (
-            <Link href="/#pricing" className="rounded-lg bg-iris px-4 py-2 text-sm font-semibold text-white">
+            <Link
+              href="/#pricing"
+              onClick={() => trackEvent("upgrade_cta_click", { location: "account" })}
+              className="rounded-lg bg-iris px-4 py-2 text-sm font-semibold text-white"
+            >
               Upgrade
             </Link>
           ) : null}

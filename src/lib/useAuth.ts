@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 export type AuthState = {
   loading: boolean;
   authenticated: boolean;
+  userId?: string | null;
   email?: string | null;
   name?: string | null;
   plan?: "free" | "pro";
@@ -23,6 +24,7 @@ export function useAuth(): AuthState {
         (r) =>
           r.json() as Promise<{
             authenticated?: boolean;
+            userId?: string;
             email?: string;
             name?: string;
             plan?: "free" | "pro";
@@ -35,6 +37,7 @@ export function useAuth(): AuthState {
         setState({
           loading: false,
           authenticated: Boolean(d.authenticated),
+          userId: d.userId,
           email: d.email,
           name: d.name,
           plan: d.plan,

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import { AnalyticsScripts } from "@/components/Analytics";
+import { AnalyticsTracker } from "@/components/AnalyticsTracker";
 import { CookieConsent } from "@/components/CookieConsent";
 import { SiteBackground } from "@/components/layout/SiteBackground";
 import { SITE } from "@/lib/site";
@@ -58,6 +59,7 @@ export default function RootLayout({
       <body className={`${dmSans.variable} antialiased`}>
         <SiteBackground />
         <div className="relative z-10 min-h-screen">{children}</div>
+        <AnalyticsTracker />
         <AnalyticsScripts />
         <CookieConsent />
       </body>

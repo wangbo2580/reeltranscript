@@ -2,7 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { trackEvent, trackEventOncePerSession } from "@/lib/analytics";
+import {
+  trackEvent,
+  trackEventOncePerSession,
+  trackEventOncePerSessionWithKey,
+} from "@/lib/analytics";
 
 type State = "working" | "success" | "pending" | "error";
 
@@ -30,7 +34,10 @@ export function SuccessClient() {
           cache: "no-store",
         });
         const payload = (await response.json().catch(() => null)) as
-          | { pro?: boolean; billing?: { status?: string } }
+          | {
+              pro?: boolean;
+              billing?: { status?: string; plan?: "monthly" | "annual" | null };
+            }
           | null;
         if (payload?.pro) {
           if (!cancelled) {
@@ -39,6 +46,26 @@ export function SuccessClient() {
             trackEvent("subscription_confirmed", { provider: "creem" });
             trackEventOncePerSession("checkout_completed", { provider: "creem" });
             trackEventOncePerSession("subscription_active", { provider: "creem" });
+            if (checkoutId) {
+              const plan = payload.billing?.plan ?? "monthly";
+              const value = plan === "annual" ? 59 : 8;
+              trackEventOncePerSessionWithKey("purchase", checkoutId, {
+                transaction_id: checkoutId,
+                provider: "creem",
+                plan,
+                currency: "USD",
+                value,
+                items: [
+                  {
+                    item_id: `reeltranscript_pro_${plan}`,
+                    item_name: `ReelTranscript Pro ${plan === "monthly" ? "Monthly" : "Annual"}`,
+                    item_category: "subscription",
+                    price: value,
+                    quantity: 1,
+                  },
+                ],
+              });
+            }
           }
           return;
         }

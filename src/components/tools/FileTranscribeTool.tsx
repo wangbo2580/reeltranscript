@@ -273,7 +273,10 @@ export function FileTranscribeTool() {
               </p>
               <Link
                 href="/#pricing"
-                onClick={() => trackEvent("bridge_click", { from: "mp3-to-text", to: "/#pricing" })}
+                onClick={() => {
+                  trackEvent("bridge_click", { from: "mp3-to-text", to: "/#pricing" });
+                  trackEvent("upgrade_cta_click", { location: "mp3_to_text_gate" });
+                }}
                 className="inline-flex min-h-10 flex-shrink-0 items-center justify-center rounded-lg border border-irislight/35 bg-iris px-4 text-[13px] font-semibold text-white transition-colors hover:bg-irisdeep"
               >
                 Get Pro — {PRICE.proMonthlyPerMo} →

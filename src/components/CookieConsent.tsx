@@ -3,11 +3,9 @@
 import Script from "next/script";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { GA_MEASUREMENT_ID, GA_READY_EVENT } from "@/lib/analytics";
 
 const KEY = "rt_cookie_consent"; // "accepted" | "rejected"
-// GA measurement IDs are public identifiers. Keep the production fallback in
-// source so local/Cloudflare builds cannot silently omit analytics.
-const GA_ID = process.env.NEXT_PUBLIC_GA_ID || "G-GKT8HWPBPM";
 const CLARITY_ID = process.env.NEXT_PUBLIC_CLARITY_ID;
 
 // Manages the cookie banner and gates GA4 + Clarity behind explicit consent.
@@ -42,15 +40,15 @@ export function CookieConsent() {
     setShow(false);
   }
 
-  const hasCookieTools = Boolean(GA_ID || CLARITY_ID);
+  const hasCookieTools = Boolean(GA_MEASUREMENT_ID || CLARITY_ID);
 
   return (
     <>
       {/* Consent-gated, cookie-based analytics */}
-      {consent === "accepted" && GA_ID && (
+      {consent === "accepted" && GA_MEASUREMENT_ID && (
         <>
           <Script
-            src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`}
+            src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
             strategy="afterInteractive"
           />
           <Script id="ga4-init" strategy="afterInteractive">
@@ -58,7 +56,11 @@ export function CookieConsent() {
               window.dataLayer = window.dataLayer || [];
               function gtag(){window.dataLayer.push(arguments);}
               gtag('js', new Date());
-              gtag('config', '${GA_ID}', { anonymize_ip: true });
+              gtag('config', '${GA_MEASUREMENT_ID}', {
+                anonymize_ip: true,
+                send_page_view: false
+              });
+              window.dispatchEvent(new Event('${GA_READY_EVENT}'));
             `}
           </Script>
         </>

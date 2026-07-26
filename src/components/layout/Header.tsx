@@ -68,9 +68,10 @@ export function Header() {
               </Link>
               <Link
                 href="/#pricing"
-                onClick={() =>
-                  trackEvent("cta_click", { location: "header", destination: "pricing" })
-                }
+                onClick={() => {
+                  trackEvent("cta_click", { location: "header", destination: "pricing" });
+                  trackEvent("upgrade_cta_click", { location: "header" });
+                }}
                 className="ml-1 inline-flex min-h-9 items-center rounded-lg border border-irislight/35 bg-iris px-[18px] text-sm font-semibold text-white transition-colors hover:bg-irisdeep"
               >
                 Get Pro
@@ -134,6 +135,7 @@ export function Header() {
                 <Link
                   href="/api/auth/login"
                   prefetch={false}
+                  onClick={() => trackEvent("auth_login_click", { location: "header_mobile" })}
                   className="mt-1 rounded-lg px-3 py-2.5 text-sm font-medium text-muted hover:bg-surface hover:text-body"
                 >
                   Sign in
@@ -142,6 +144,7 @@ export function Header() {
                   href="/#pricing"
                   onClick={() => {
                     trackEvent("cta_click", { location: "header_mobile", destination: "pricing" });
+                    trackEvent("upgrade_cta_click", { location: "header_mobile" });
                     setOpen(false);
                   }}
                   className="mt-1 inline-flex min-h-11 items-center justify-center rounded-lg border border-irislight/35 bg-iris px-5 text-sm font-semibold text-white"

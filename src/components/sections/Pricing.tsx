@@ -6,6 +6,23 @@ import { failureCategory, trackEvent, trackEventOncePerSession } from "@/lib/ana
 import { useAuth } from "@/lib/useAuth";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+function commerceDetails(plan: "monthly" | "annual") {
+  const value = plan === "monthly" ? 8 : 59;
+  return {
+    currency: "USD",
+    value,
+    items: [
+      {
+        item_id: `reeltranscript_pro_${plan}`,
+        item_name: `ReelTranscript Pro ${plan === "monthly" ? "Monthly" : "Annual"}`,
+        item_category: "subscription",
+        price: value,
+        quantity: 1,
+      },
+    ],
+  };
+}
+
 export function Pricing() {
   const auth = useAuth();
   const [checkoutPlan, setCheckoutPlan] = useState<string | null>(null);
@@ -20,6 +37,8 @@ export function Pricing() {
 
   const handleCheckout = useCallback(async (plan: "monthly" | "annual") => {
     trackEvent("pricing_cta_click", { plan });
+    trackEvent("upgrade_cta_click", { plan, location: "pricing" });
+    trackEvent("select_item", { plan, provider: "creem", ...commerceDetails(plan) });
     setCheckoutError("");
     if (!auth.authenticated) {
       trackEvent("checkout_login_required", { plan, provider: "creem" });
@@ -30,6 +49,7 @@ export function Pricing() {
     setCheckoutPlan(plan);
     try {
       trackEvent("checkout_start", { plan, provider: "creem" });
+      trackEvent("begin_checkout", { plan, provider: "creem", ...commerceDetails(plan) });
       const response = await fetch("/api/checkout/creem", {
         method: "POST",
         credentials: "include",

@@ -6,6 +6,7 @@ import { signSession, verifySession } from "./session";
 export const SESSION_COOKIE = "rt_session";
 export const STATE_COOKIE = "rt_oauth_state";
 export const RETURN_TO_COOKIE = "rt_auth_return";
+export const AUTH_EVENT_COOKIE = "rt_auth_event";
 const SESSION_TTL = 60 * 60 * 24 * 7; // 7 days
 const PRELAUNCH_GOOGLE_SUB_PREFIX = "prelaunch:";
 const PRELAUNCH_PLAN_EXPIRES_AT = "2099-12-31T23:59:59.999Z";
@@ -102,7 +103,7 @@ export async function currentUser(req: Request, env: AppEnv): Promise<UserRow | 
 export async function upsertUser(
   env: AppEnv,
   g: { google_sub: string; email: string | null; name: string | null },
-): Promise<UserRow> {
+): Promise<{ user: UserRow; created: boolean }> {
   const existing = await env.DB.prepare(`SELECT * FROM users WHERE google_sub = ?1`)
     .bind(g.google_sub)
     .first<UserRow>();
@@ -110,7 +111,7 @@ export async function upsertUser(
     await env.DB.prepare(`UPDATE users SET email = ?2, name = ?3 WHERE id = ?1`)
       .bind(existing.id, g.email, g.name)
       .run();
-    return { ...existing, email: g.email, name: g.name };
+    return { user: { ...existing, email: g.email, name: g.name }, created: false };
   }
   const id = crypto.randomUUID();
   await env.DB.prepare(
@@ -119,13 +120,16 @@ export async function upsertUser(
     .bind(id, g.google_sub, g.email, g.name)
     .run();
   return {
-    id,
-    google_sub: g.google_sub,
-    email: g.email,
-    name: g.name,
-    plan: "free",
-    plan_kind: null,
-    plan_expires_at: null,
+    user: {
+      id,
+      google_sub: g.google_sub,
+      email: g.email,
+      name: g.name,
+      plan: "free",
+      plan_kind: null,
+      plan_expires_at: null,
+    },
+    created: true,
   };
 }
 

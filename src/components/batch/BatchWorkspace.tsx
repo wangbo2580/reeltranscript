@@ -266,7 +266,14 @@ export function BatchWorkspace() {
         </button>
         {auth.plan !== "pro" && !auth.loading ? (
           <p className="mt-3 text-center text-xs text-muted">
-            Batch research requires Pro. <Link href="/#pricing" className="text-irislight">See plans</Link>
+            Batch research requires Pro.{" "}
+            <Link
+              href="/#pricing"
+              onClick={() => trackEvent("upgrade_cta_click", { location: "batch_gate" })}
+              className="text-irislight"
+            >
+              See plans
+            </Link>
           </p>
         ) : null}
       </section>

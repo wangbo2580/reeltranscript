@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { TrackedLink } from "@/components/TrackedLink";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { SectionLabel } from "@/components/ui/SectionLabel";
@@ -169,12 +170,14 @@ export function ToolLanding({ slug, h1, h1Accent, subhead, steps, sections, faqs
                     </li>
                   ))}
                 </ul>
-                <Link
+                <TrackedLink
                   href="/#pricing"
+                  eventName="upgrade_cta_click"
+                  eventProps={{ location: `${slug}_landing` }}
                   className="inline-flex min-h-10 w-full items-center justify-center rounded-lg border border-irislight/35 bg-iris px-4 text-[13px] font-semibold text-white transition-colors hover:bg-irisdeep"
                 >
                   Get Pro — $8/mo
-                </Link>
+                </TrackedLink>
               </div>
             </aside>
           </div>

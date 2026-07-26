@@ -1,6 +1,7 @@
 import { getEnv } from "@/server/env";
 import { getCookie, serializeCookie } from "@/server/cookies";
 import {
+  AUTH_EVENT_COOKIE,
   RETURN_TO_COOKIE,
   STATE_COOKIE,
   upsertUser,
@@ -71,7 +72,7 @@ export async function GET(req: Request): Promise<Response> {
   if (!info?.sub) return back(env, "failed");
 
   // 4. Upsert user + issue session
-  const user = await upsertUser(env, {
+  const { user, created } = await upsertUser(env, {
     google_sub: info.sub,
     email: info.email ?? null,
     name: info.name ?? null,
@@ -81,6 +82,15 @@ export async function GET(req: Request): Promise<Response> {
   const headers = new Headers();
   headers.set("location", `${env.APP_ORIGIN}${safeReturnTo(returnTo, env.APP_ORIGIN)}`);
   headers.append("set-cookie", sessionCookie);
+  headers.append(
+    "set-cookie",
+    serializeCookie(AUTH_EVENT_COOKIE, created ? "sign_up" : "login", {
+      maxAge: 300,
+      secure: true,
+      sameSite: "Lax",
+      path: "/",
+    }),
+  );
   headers.append(
     "set-cookie",
     serializeCookie(STATE_COOKIE, "", {

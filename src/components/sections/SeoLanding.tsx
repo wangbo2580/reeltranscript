@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { TrackedLink } from "@/components/TrackedLink";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { TranscribeTool } from "@/components/TranscribeTool";
@@ -113,12 +114,14 @@ export function SeoLanding({
                 <div className="mb-3.5 text-xs text-muted">
                   Pro: 300 transcripts / 900 minutes monthly · .srt export · Up to 60 minutes
                 </div>
-                <Link
+                <TrackedLink
                   href="/#pricing"
+                  eventName="upgrade_cta_click"
+                  eventProps={{ location: `${currentSlug.replaceAll("/", "") || "home"}_landing` }}
                   className="inline-flex min-h-10 w-full items-center justify-center rounded-lg border border-irislight/35 bg-iris px-4 text-[13px] font-semibold text-white transition-colors hover:bg-irisdeep"
                 >
                   Get Pro — $8/mo
-                </Link>
+                </TrackedLink>
               </div>
             </aside>
           </div>

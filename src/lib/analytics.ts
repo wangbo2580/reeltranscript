@@ -1,13 +1,24 @@
 // Lightweight event tracking — queues for Plausible and also emits to GA4 when present.
 
-type EventProps = Record<string, string | number | boolean | undefined>;
+type EventPrimitive = string | number | boolean | undefined;
+type EcommerceItem = Record<string, EventPrimitive>;
+export type EventProps = Record<string, EventPrimitive | EcommerceItem[]>;
+type PlausibleProps = Record<string, EventPrimitive>;
 
 type PlausibleFunction = {
-  (eventName: string, options?: { props?: EventProps }): void;
+  (eventName: string, options?: { props?: PlausibleProps }): void;
   q?: unknown[][];
 };
 
 const SESSION_EVENT_PREFIX = "rt_event:";
+const COOKIE_CONSENT_KEY = "rt_cookie_consent";
+const MAX_PENDING_GA_EVENTS = 50;
+
+export const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_ID || "G-GKT8HWPBPM";
+export const GA_READY_EVENT = "rt-ga-ready";
+
+let analyticsContext: PlausibleProps = {};
+const pendingGaEvents: Array<{ name: string; props: EventProps }> = [];
 
 declare global {
   interface Window {
@@ -25,15 +36,61 @@ function plausibleClient(): PlausibleFunction {
   return queued;
 }
 
+function scalarProps(props: EventProps): PlausibleProps {
+  return Object.fromEntries(
+    Object.entries(props).filter((entry): entry is [string, EventPrimitive] => {
+      const value = entry[1];
+      return value === undefined || ["string", "number", "boolean"].includes(typeof value);
+    }),
+  );
+}
+
+function hasAcceptedCookieAnalytics(): boolean {
+  try {
+    return window.localStorage.getItem(COOKIE_CONSENT_KEY) === "accepted";
+  } catch {
+    return false;
+  }
+}
+
+export function setAnalyticsContext(props: PlausibleProps): void {
+  analyticsContext = { ...props };
+}
+
+export function flushPendingGaEvents(): void {
+  if (typeof window === "undefined" || !window.gtag) return;
+  for (const event of pendingGaEvents.splice(0)) {
+    window.gtag("event", event.name, event.props);
+  }
+}
+
 export function trackEvent(name: string, props?: EventProps): void {
   if (typeof window === "undefined") return;
-  plausibleClient()(name, props ? { props } : undefined);
-  if (window.gtag) window.gtag("event", name, props ?? {});
+  const eventProps: EventProps = { ...analyticsContext, ...props };
+  const plausibleProps = scalarProps(eventProps);
+  plausibleClient()(name, Object.keys(plausibleProps).length ? { props: plausibleProps } : undefined);
+  if (window.gtag) {
+    window.gtag("event", name, eventProps);
+  } else if (
+    hasAcceptedCookieAnalytics() &&
+    pendingGaEvents.length < MAX_PENDING_GA_EVENTS
+  ) {
+    // Preserve events emitted during hydration while the consented GA script loads.
+    pendingGaEvents.push({ name, props: eventProps });
+  }
 }
 
 export function trackEventOncePerSession(name: string, props?: EventProps): void {
+  trackEventOncePerSessionWithKey(name, name, props);
+}
+
+export function trackEventOncePerSessionWithKey(
+  name: string,
+  dedupeKey: string,
+  props?: EventProps,
+): void {
   if (typeof window === "undefined") return;
-  const key = `${SESSION_EVENT_PREFIX}${name}`;
+  const key = `${SESSION_EVENT_PREFIX}${name}:${dedupeKey}`;
   try {
     if (window.sessionStorage.getItem(key)) return;
     window.sessionStorage.setItem(key, "1");

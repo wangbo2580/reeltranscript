@@ -16,6 +16,7 @@ export async function GET(req: Request): Promise<Response> {
   return json(
     {
       authenticated: true,
+      userId: user.id,
       email: user.email,
       name: user.name,
       plan: pro ? "pro" : "free",
