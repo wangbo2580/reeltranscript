@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   checkoutMatchesLocalPurchase,
+  recordCheckoutCompleted,
   type LocalCheckoutForReconcile,
 } from "../src/server/billing";
+import type { AppEnv } from "../src/server/env";
 
 const local: LocalCheckoutForReconcile = {
   request_id: "rt_server_created",
@@ -78,4 +80,27 @@ test("reconcile rejects mismatched products and non-entitled subscription states
     ),
     false,
   );
+});
+
+test("checkout completion reports whether a server-created order was matched", async () => {
+  const envWithChanges = (changes: number) =>
+    ({
+      DB: {
+        prepare: () => ({
+          bind: () => ({
+            run: async () => ({ meta: { changes } }),
+          }),
+        }),
+      },
+    }) as unknown as AppEnv;
+  const completed = {
+    requestId: "rt_server_created",
+    checkoutId: "checkout_123",
+    orderId: "order_123",
+    subscriptionId: "subscription_123",
+    customerId: "customer_123",
+  };
+
+  assert.equal(await recordCheckoutCompleted(envWithChanges(1), completed), true);
+  assert.equal(await recordCheckoutCompleted(envWithChanges(0), completed), false);
 });

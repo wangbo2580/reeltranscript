@@ -167,13 +167,17 @@ async function processEvent(env: AppEnv, event: CreemEvent): Promise<void> {
     const subscription = record(subscriptionValue);
     const subscriptionId = objectId(subscriptionValue);
     const customerId = objectId(object.customer) ?? objectId(order.customer) ?? objectId(subscription.customer);
-    await recordCheckoutCompleted(env, {
+    const matchedCheckout = await recordCheckoutCompleted(env, {
       requestId,
       checkoutId: stringValue(object.id),
       orderId: stringValue(order.id),
       subscriptionId,
       customerId,
     });
+    // Signed dashboard samples and out-of-band Creem payment links do not have
+    // a server-created local request. Acknowledge them without granting access;
+    // retrying cannot create the missing local order and would only add noise.
+    if (!matchedCheckout) return;
     if (subscriptionId) {
       const checkoutMetadata = metadataOf(object);
       const userId = await findBillingUserId(env, {

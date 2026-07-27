@@ -121,7 +121,7 @@ export async function recordCheckoutCompleted(
     subscriptionId: string | null;
     customerId: string | null;
   },
-): Promise<void> {
+): Promise<boolean> {
   const result = await env.DB.prepare(
     `UPDATE orders
         SET provider_checkout_id = COALESCE(?2, provider_checkout_id),
@@ -139,7 +139,7 @@ export async function recordCheckoutCompleted(
       input.customerId,
     )
     .run();
-  if (result.meta.changes === 0) throw new Error("Unknown Creem checkout request_id");
+  return result.meta.changes > 0;
 }
 
 export async function findBillingUserId(
