@@ -19,9 +19,9 @@ export const PRICE = {
   proAnnual: "$59",
 } as const;
 
-// Keep checkout closed until Creem live onboarding, KYC/KYB, and payout setup
-// are approved. The full test-mode purchase flow has been verified.
-export const SUBSCRIPTIONS_AVAILABLE = false;
+// Creem live onboarding, KYC/KYB, payout setup, products, and webhook are
+// approved and configured. The full test-mode purchase flow was verified.
+export const SUBSCRIPTIONS_AVAILABLE = true;
 
 export type NavItem = { label: string; href: string };
 
