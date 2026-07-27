@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fallbackPeriodEnd, planFromProduct, verifyCreemWebhook } from "../src/server/creem";
+import {
+  fallbackPeriodEnd,
+  isProductionDashboardTestEvent,
+  planFromProduct,
+  verifyCreemWebhook,
+} from "../src/server/creem";
 import type { AppEnv } from "../src/server/env";
 
 async function signature(payload: string, secret: string): Promise<string> {
@@ -28,6 +33,14 @@ test("maps configured product ids and calculates plan periods", () => {
   assert.equal(planFromProduct(env, "prod_month"), "monthly");
   assert.equal(planFromProduct(env, "prod_year"), "annual");
   assert.equal(fallbackPeriodEnd("annual", new Date("2026-01-01T00:00:00.000Z")), "2027-01-01T00:00:00.000Z");
+});
+
+test("ignores only dashboard test events received by the production endpoint", () => {
+  const production = { CREEM_MODE: "prod" } as AppEnv;
+  const test = { CREEM_MODE: "test" } as AppEnv;
+  assert.equal(isProductionDashboardTestEvent(production, { mode: "test" }), true);
+  assert.equal(isProductionDashboardTestEvent(production, { mode: "prod" }), false);
+  assert.equal(isProductionDashboardTestEvent(test, { mode: "test" }), false);
 });
 
 test("fallback billing periods clamp calendar month ends", () => {

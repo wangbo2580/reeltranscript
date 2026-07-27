@@ -149,6 +149,11 @@ export function planFromProduct(env: AppEnv, productId: string | null): PaidPlan
   return null;
 }
 
+export function isProductionDashboardTestEvent(env: AppEnv, value: unknown): boolean {
+  if (env.CREEM_MODE !== "prod" || !value || typeof value !== "object") return false;
+  return (value as Record<string, unknown>).mode === "test";
+}
+
 export function fallbackPeriodEnd(plan: PaidPlan, now = new Date()): string {
   const end = new Date(now);
   const originalDay = end.getUTCDate();

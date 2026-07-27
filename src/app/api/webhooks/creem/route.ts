@@ -14,6 +14,7 @@ import {
 } from "@/server/billing";
 import {
   fallbackPeriodEnd,
+  isProductionDashboardTestEvent,
   planFromProduct,
   verifyCreemWebhook,
 } from "@/server/creem";
@@ -275,6 +276,12 @@ export async function POST(req: Request): Promise<Response> {
   }
   if (!event.id || !event.eventType || !event.object) {
     return json({ error: "invalid event" }, 400);
+  }
+  // Creem's production dashboard can send signed sample events whose object is
+  // explicitly marked `mode: "test"`. Prove delivery without mutating billing
+  // state or requiring the sample request_id/customer to exist in production.
+  if (isProductionDashboardTestEvent(env, event.object)) {
+    return json({ ok: true, test: true });
   }
   if (!(await beginWebhookEvent(env, event.id, event.eventType))) {
     return json({ ok: true, duplicate: true });
