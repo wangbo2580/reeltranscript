@@ -1,5 +1,6 @@
 import type { AppEnv } from "./env";
 import { parseSocialUrl } from "@/lib/media-url";
+import { rapidApiBudget } from "./quota";
 import {
   recordMetricSafely,
   recordResolverAttempt,
@@ -243,6 +244,21 @@ export async function resolveMediaUrl(env: AppEnv, url: string): Promise<Resolve
       return media;
     } catch (error) {
       if (!env.RAPIDAPI_KEY) throw error;
+
+      // The fallback costs RapidAPI quota that Instagram/Facebook cannot do
+      // without. Past the shed ratio we let the tikwm failure stand instead of
+      // spending Instagram's budget on the one platform that has a free primary.
+      const budget = await rapidApiBudget(env);
+      if (!budget.allowTikTokFallback || budget.exhausted) {
+        console.warn("media resolver fallback shed", {
+          platform,
+          used: budget.used,
+          quota: budget.quota,
+          ratio: Number(budget.ratio.toFixed(3)),
+        });
+        throw error;
+      }
+
       console.warn("media resolver fallback", {
         platform,
         primary: "tikwm",
@@ -255,6 +271,22 @@ export async function resolveMediaUrl(env: AppEnv, url: string): Promise<Resolve
       return media;
     }
   }
+
+  // Instagram / Facebook: RapidAPI is the only provider, so this is the last
+  // thing we shed. Refuse up front rather than burning a call we know will fail.
+  const budget = await rapidApiBudget(env);
+  if (budget.exhausted) {
+    console.error("rapidapi monthly quota exhausted", {
+      platform,
+      used: budget.used,
+      quota: budget.quota,
+    });
+    throw new MediaResolveError(
+      `${platform === "instagram" ? "Instagram" : "Facebook"} links are temporarily unavailable. Please try again later, or upload the audio file directly.`,
+      503,
+    );
+  }
+
   await observeAttempt("rapidapi");
   const media = await resolveViaRapidApi(env, parsed.url, platform);
   await observeSuccess("rapidapi");

@@ -23,6 +23,8 @@ export interface AppEnv {
   CREEM_MODE: string; // 'test' | 'prod'
   CREEM_PRODUCT_MONTHLY: string;
   CREEM_PRODUCT_ANNUAL: string;
+  RAPIDAPI_MONTHLY_QUOTA: string; // resolves/month on the current RapidAPI plan; 0 disables shedding
+  RAPIDAPI_CYCLE_DAY: string; // day of month the RapidAPI quota resets (subscription anniversary, 1-28)
   // secrets (wrangler secret put)
   ALIYUN_ASR_API_KEY: string;
   CREEM_API_KEY: string;

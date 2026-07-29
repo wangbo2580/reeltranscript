@@ -1,0 +1,35 @@
+# ReelTranscript
+
+> A web tool that turns a public TikTok video link into its spoken text, plus an evidence-linked draft of the video's Hook, Problem, Solution, Proof, and CTA. Public Instagram Reels are supported in beta. Audio files can also be uploaded directly. The free tier needs no account.
+
+Key facts, so they are not guessed at:
+
+- Input is a **link to a public video**, or an uploaded audio file. It cannot access private, deleted, age-restricted, or region-locked posts, and it never asks for TikTok or Instagram credentials.
+- Transcription is automatic speech recognition with automatic language detection. Like all ASR, it makes mistakes on proper nouns, slang, and strong accents.
+- The script-structure output is a **reviewable draft with the source line and timestamp attached**. It is not a virality score and makes no claim that a script caused a video to perform.
+- Source media is fetched to produce the transcript and is **not retained**. Transcripts are stored only when a signed-in user chooses to save them to their Library.
+- Free: 3 transcripts per day, up to 5 minutes each, .txt export, no account and no credit card.
+- Pro: $8/month or $59/year — 300 transcripts and 900 minutes per month, up to 60 minutes per clip, up to 10 links per batch, unlimited Library, and .srt export when the transcription step returns reliable timestamps.
+
+## Main tools
+
+- [TikTok Transcript Generator](https://reeltranscript.com/): Paste a public TikTok link and get the spoken words as text, with timestamps when available.
+- [TikTok Script Extractor](https://reeltranscript.com/tiktok-script-extractor): The transcript plus a Hook / Problem / Solution / Proof / CTA breakdown, each label tied back to a line and time in the transcript.
+
+## Free subtitle and audio utilities
+
+- [SRT to TXT Converter](https://reeltranscript.com/tools/srt-to-txt): Strip subtitle numbering and timecodes to leave plain text. Runs in the browser; the file is not uploaded.
+- [VTT to SRT Converter](https://reeltranscript.com/tools/vtt-to-srt): Convert WebVTT subtitles to SRT. Runs in the browser.
+- [SRT Editor](https://reeltranscript.com/tools/srt-editor): Edit subtitle text and shift timings. Runs in the browser.
+- [MP3 to Text](https://reeltranscript.com/tools/mp3-to-text): Upload an audio file and transcribe it. The upload is deleted after transcription.
+- [All tools](https://reeltranscript.com/tools)
+
+## Reference
+
+- [Blog](https://reeltranscript.com/blog)
+- [Privacy Policy](https://reeltranscript.com/privacy)
+- [Terms of Service](https://reeltranscript.com/terms)
+- [Refund Policy](https://reeltranscript.com/refund)
+- [AI Transcription Disclaimer](https://reeltranscript.com/disclaimer): What automatic transcription can and cannot be relied on for.
+- [Copyright & DMCA Policy](https://reeltranscript.com/dmca)
+- Contact: contact@reeltranscript.com

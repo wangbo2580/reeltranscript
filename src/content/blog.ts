@@ -1,102 +1,266 @@
 // Blog post bodies (markdown), keyed by slug. Metadata lives in seo-pages.ts BLOG_POSTS.
 // Rendered with the dependency-free Markdown component into .legal-prose.
+//
+// Renderer limits (src/lib/markdown.tsx): # ## ### headings, paragraphs, - and 1.
+// lists, | tables |, > blockquotes, **bold**, [text](url). No italics, no inline
+// code, and no asterisks inside a bold span. Avoid backticks and dollar-brace
+// sequences in the bodies — these are template literals.
+//
+// The two TikTok posts deliberately answer different questions: "how-to-get" is
+// the method comparison (which route should I take), "transcribe-...-fast" is the
+// workflow and troubleshooting guide (it failed / how do I get a better result).
+// Keep that split — merging them back into two near-identical posts is what made
+// them thin in the first place.
 
 export const BLOG_BODIES: Record<string, string> = {
   "how-to-get-tiktok-transcript": `
-There are three realistic ways to turn a TikTok into text in 2026. Here is what each one is good for, and where it falls short.
+There are three realistic ways to turn a TikTok into text, and they are good at genuinely different things. This is a comparison, not a sales pitch — one of the three costs nothing and is already built into the app you are using.
 
-## 1. A free transcript tool (fastest)
+## Quick comparison
 
-Paste the video link into [ReelTranscript](/), let it process the audio, and you get text you can copy plus a downloadable file.
+| Method | Best for | Real cost | Gives you a file? |
+|---|---|---|---|
+| Transcript tool | Any public video, exportable text | Free for a few a day | Yes, .txt (and .srt on Pro) |
+| TikTok auto-captions | Your own recent uploads | Free | No |
+| Typing it yourself | One short quote | Your time | Only what you type |
 
-**Best for:** speed, accuracy on clear speech, and getting a file you can actually use. The free tier covers a few videos a day with no account.
+## 1. A transcript tool
 
-**Watch out for:** background music and overlapping speakers lower accuracy on every tool — always skim the result before you rely on it.
+Paste the video link into [ReelTranscript](/), let it process the audio, and you get text you can copy plus a downloadable file. Nothing to install, and the free tier is three videos a day with no account.
+
+**Best for:** speed, videos that are not yours, and getting a file you can actually reuse — a caption, a brief, a subtitle file.
+
+**Watch out for:** background music and overlapping speakers lower accuracy on every tool, including this one. Skim the result before you rely on it. Private and deleted videos cannot be reached by any link-based tool.
 
 ## 2. TikTok's own auto-captions
 
-TikTok generates captions for many videos. If you are the creator, you can open the caption editor and copy the text from there. On someone else's video, captions may be burned into the frame rather than available as text.
+TikTok generates captions for many videos. If you are the creator, open the video in the caption editor and you can read and correct the text there.
 
-**Best for:** your own recent uploads, where captions already exist.
+**Best for:** your own recent uploads, where the captions already exist and you only need to read them.
 
-**Watch out for:** no captions on older or music-only videos, no easy export, and no timestamps you can reuse for subtitles.
+**Watch out for:** three real limits. Older and music-only videos often have no captions at all. There is no export — you are copying text out of an editor by hand. And on someone else's video the captions are frequently burned into the frame as pixels, which means there is no text to copy in the first place.
 
-## 3. Transcribe it manually
+## 3. Type it out yourself
 
-Play the video at 0.5x speed and type. For a 30-second clip it is fine; for anything longer it is painful.
+Play the video at 0.5x speed and type what you hear.
 
-**Best for:** a single short quote when you have no tools handy.
+**Best for:** a single short quote when you have nothing else available, or when the audio is so noisy that automatic transcription is going to be wrong anyway and you would be correcting it line by line regardless.
 
-**Watch out for:** time. A two-minute video can take ten minutes to transcribe by hand.
+**Watch out for:** time, and only time. A two-minute video realistically takes eight to fifteen minutes to transcribe by hand, more if you are careful about punctuation.
 
-## Which should you use?
+## A fourth option worth knowing about
 
-If you just need the words once, the auto-caption route is free and built in. If you need a clean, exportable transcript — especially a **.srt subtitle file** for editing — a dedicated tool is faster and far less frustrating. Start with the [TikTok transcript tool](/) and only fall back to manual typing for tiny quotes.
+Both iOS and Android have built-in live captioning that reads whatever audio is playing on the device. It is free, works offline, and does not care whether the video is public. It also cannot be exported, scrolls away as it goes, and is awkward to capture — but if you only need to understand a video rather than keep the words, it is the least effort of anything here.
+
+## So which one?
+
+If you need the words once and it is your own video, use TikTok's captions. If you need a clean, exportable transcript — especially a .srt subtitle file, or text for more than one video — a dedicated tool will be faster and far less annoying. Keep manual typing for quotes short enough to fit in a tweet.
+
+## What actually affects accuracy
+
+The method matters less than the audio. Across every automatic option, the same four things degrade the result:
+
+- **Music under speech.** A loud backing track is the single biggest cause of garbled transcripts.
+- **Overlapping speakers.** Two people talking at once tends to produce one merged, wrong line.
+- **Proper nouns and slang.** Brand names, usernames, and internet slang are where automatic transcription is least reliable. These are also exactly the words you are most likely to be quoting, so check them.
+- **Strong accents and code-switching.** Accuracy drops, and a video that switches languages mid-sentence will often be detected as just one of them.
+
+## Before you publish
+
+Two things worth being clear about. Automatic transcription produces a draft, not a quotation you can publish unchecked — read it against the audio before attributing words to a person. And having a transcript is not the same as having the right to reuse the content: quoting a creator with credit is normal practice, republishing their script as your own is not.
+
+## Common questions
+
+**Can I get a transcript of someone else's TikTok?**
+Yes, if the video is public. A link-based tool reads the same video anyone can already watch. Private and deleted videos are unreachable by any method short of asking the creator.
+
+**Does the creator find out?**
+No. Transcribing a link is not an interaction — it does not view, like, or notify anything on your behalf.
+
+**Can I get the on-screen text instead of the speech?**
+Not with automatic transcription. It reads the audio track. Words rendered onto the video frames are pixels, and would need optical character recognition, which is a different tool entirely.
+
+**Which languages work?**
+The spoken language is detected automatically and returned in that language rather than translated. Accuracy is best on clear speech in widely spoken languages, and drops on strong accents or when a video switches language mid-sentence.
+
+**Is there a free option with no account?**
+Yes — three videos a day, up to five minutes each, with no signup and no card.
 
 > Transcripts are AI-generated and may contain errors. Review before quoting or publishing.
+
+Next: if a link is failing or the result came back messy, [how to transcribe a TikTok video fast](/blog/transcribe-tiktok-video) covers the workflow and the common failures in more detail.
 `,
 
   "instagram-reel-to-text": `
-Turning a public Instagram Reel into text only takes a few steps. Here is the whole process.
+Turning a public Instagram Reel into text takes about a minute. This walks through the steps, the link formats that do and do not work, and what to do when a Reel comes back empty.
 
 ## The quick version
 
-1. Open the Reel and tap **Share → Copy link**.
+1. Open the Reel and tap **Share**, then **Copy link**.
 2. Paste the link into the [Instagram transcript tool](/instagram-transcript-generator).
-3. Press Transcribe, wait for processing, and copy the text — or download it.
+3. Press Transcribe, wait for processing, then copy the text or download it.
 
-That's it. No app to install, no account to create. Language is detected automatically, so a Reel in Portuguese comes back in Portuguese.
+No app to install, no Instagram login, and no account on the free tier. The spoken language is detected automatically, so a Reel in Portuguese comes back in Portuguese rather than being translated.
 
 ## Getting the link right
 
-The link has to point at a **public** Reel. If the account is private, or the Reel is only in a Story, the tool can't reach it. Use the **Copy link** option rather than a screenshot of the URL bar — Instagram's share link is the one that resolves cleanly.
+More failures come from the link than from the audio. What works:
+
+- **A Reel link** of the form instagram.com/reel/ followed by the shortcode. This is what **Share → Copy link** gives you.
+- **A post link** of the form instagram.com/p/ followed by the shortcode, when the post is a video. Instagram serves some video posts under this path rather than /reel/.
+- Extra tracking parameters that Instagram appends to shared links are fine and can be left on.
+
+What does not work:
+
+- A **profile URL** or a link to the Reels tab. It has to point at one specific Reel.
+- A **Story link**. Stories are not Reels and are not reachable.
+- A screenshot of the address bar, retyped by hand — the share link is the one that resolves cleanly.
+
+## Reels that cannot be transcribed at all
+
+This is worth saying plainly rather than letting you discover it on a link that matters:
+
+- **Private accounts.** If you have to be a follower to see it, the tool cannot see it either.
+- **Deleted or expired** Reels.
+- **Age-restricted** Reels.
+- **Region-locked** Reels that are not viewable from where the request is made.
+
+None of these are fixable from our side, and no link-based tool can reach them. We never ask for your Instagram credentials, so there is no "log in and it will work" path.
+
+## When the transcript comes back thin or empty
+
+Almost always one of three causes:
+
+- **There is no speech.** A Reel that is music plus on-screen text has nothing to transcribe. Automatic transcription reads audio, not the words rendered on the video frames.
+- **Music is louder than the voice.** Trending-audio Reels where someone speaks over a full-volume track transcribe poorly on every tool.
+- **The speech is very short.** A four-word hook produces a four-word transcript. That is correct behaviour, not a failure.
+
+If a link fails outright, the error message tells you whether the fetch step or the transcription step failed, so you know whether to try a different link or a different video.
 
 ## What to do with the text
 
 The transcript is a starting point, not the finish line:
 
-- **Captions:** lift the strongest line from the transcript as your post caption.
-- **Repurposing:** expand a 30-second Reel into a short blog section or an email.
-- **Accessibility:** export a **.srt** file (Pro) and add real subtitles in your editor.
-- **Research:** quote a creator accurately instead of paraphrasing from memory.
+- **Captions.** Lift the strongest line out of the transcript and use it as the post caption instead of writing one from scratch.
+- **Repurposing.** Expand a 30-second Reel into a short blog section, an email, or a LinkedIn post — the argument is already there, it just needs room to breathe.
+- **Competitive research.** Read what a creator in your niche actually says, rather than inferring it from the visuals and the caption.
+- **Accessibility.** Export a .srt file on Pro and add real subtitles in your editor, rather than relying on auto-captions that viewers cannot turn off.
+- **Translation prep.** Get the source text first, then translate it with whatever tool you already trust.
 
-## A note on accuracy
+## Reels and TikTok are not the same job
 
-Accuracy varies with audio quality, language, accents, background music, and overlapping speakers. Always read the transcript before you publish — and remember you're responsible for having the right to use any video you transcribe.
+If you also work with TikTok, expect the Reel side to be slightly less reliable. TikTok exposes video metadata more consistently, which means the duration is known before transcription starts and timestamps come back more often. Instagram support is still in beta here for exactly that reason, and we would rather label it than quietly hope you do not notice.
 
-Ready to try it? Head to the [Instagram transcript tool](/instagram-transcript-generator) and paste a public Reel link.
+## Accuracy and rights
+
+Accuracy varies with audio quality, language, accents, background music, and overlapping speakers. Proper nouns and slang are the weakest spots, and they are usually the words you most want to quote — read those against the audio.
+
+Source media is fetched to produce the transcript and is not retained. Transcripts are saved to your Library only if you are signed in and choose to save them.
+
+You are responsible for having the right to use any video you transcribe. Quoting a creator with credit is ordinary practice; republishing their script as your own is not.
+
+## Common questions
+
+**Do I need an Instagram account?**
+No. Only publicly viewable Reels are supported, and we never ask for your Instagram credentials.
+
+**Can I transcribe a Reel from a private account I follow?**
+No. Following it lets you see it in your own logged-in session; it does not make it publicly reachable.
+
+**Does it work on Stories?**
+No. Stories are a different object with a short lifetime and are not reachable by link.
+
+**Will the creator know?**
+No. Reading a public link is not an interaction and generates no view, like, or notification from you.
+
+**Can I get subtitles with timestamps?**
+Timestamped .srt export is a Pro feature, and it is offered only when the transcription step actually returns reliable segment times for that clip — we would rather withhold it than hand you timings that are wrong.
+
+**How long can a Reel be?**
+Five minutes on the free tier, up to 60 minutes on Pro.
+
+> Transcripts are AI-generated and may contain errors. Review before publishing.
+
+Ready to try it? Paste a public Reel link into the [Instagram transcript tool](/instagram-transcript-generator).
 `,
 
   "transcribe-tiktok-video": `
-One convenient way to transcribe a TikTok video is to let a tool process the public link. Here's the workflow and how to get a cleaner result.
+This is the practical guide: the fastest workflow, what to do when it fails, and the handful of habits that produce a noticeably cleaner transcript. If you are still deciding which approach to use at all, [the three ways to get a TikTok transcript](/blog/how-to-get-tiktok-transcript) compares them side by side.
 
-## The link-based method
+## The workflow
 
-1. Tap **Share → Copy link** on the TikTok.
+1. Tap **Share**, then **Copy link** on the TikTok.
 2. Paste it into the [TikTok transcript tool](/).
 3. Press Transcribe and wait for the audio to process.
-4. Copy it, or download as **.txt**. Pro users can export **.srt** with timestamps.
+4. Copy the text, or download it as .txt. Pro users can export .srt with timestamps.
 
-No screen recording, no re-uploading the file, no signup for the free tier.
+No screen recording, no re-uploading the video file, and no signup on the free tier.
 
-## Getting a cleaner transcript
+## When something goes wrong
 
-A few things make the result noticeably better:
+Most failures fall into four buckets, and the error message tells you which one you are in.
 
-- **Clear audio wins.** Videos where one person speaks to camera usually transcribe more reliably. Heavy music and overlapping speakers reduce accuracy.
-- **Public videos only.** Private or removed videos can't be reached.
-- **Check names and jargon.** Proper nouns and slang are where AI transcription slips — skim those.
+### The link will not resolve
 
-## Where people use it
+Check that it points at a single video rather than a profile. Private, deleted, and region-restricted videos cannot be reached by any link-based tool, and there is no workaround — we never ask for your TikTok credentials.
 
-- Creators repurposing a video into a caption, blog, or newsletter
-- Editors generating subtitle files for accessibility and reach
-- Marketers logging what competitors actually say, in text
-- Students and researchers quoting short-form content accurately
+If a link that should work fails once, try it again. The upstream service that resolves TikTok links is occasionally busy, and a retry a few seconds later often succeeds.
 
-## Free vs Pro
+### The transcript came back empty
 
-Free covers 3 transcripts a day with a 5-minute length cap — enough to try it on real videos. Pro raises that to 300 transcripts and 900 transcription minutes a month, supports videos up to 60 minutes, and unlocks .srt export. See [pricing](/#pricing).
+Usually the video has no speech. A dance clip over trending audio has nothing to transcribe — automatic transcription reads the audio track, not text rendered onto the video frames.
+
+### The transcript is garbled
+
+Look at the audio, not the tool. Loud music under speech and two people talking at once are the two reliable ways to produce a bad transcript on any service.
+
+### It says the video is too long
+
+The free tier caps each video at five minutes. That is a plan limit rather than a failure — the video was found and read correctly, it just exceeds what the free tier processes. Pro handles clips up to 60 minutes.
+
+## Habits that produce a cleaner result
+
+- **Prefer talking-head videos.** One person speaking to camera transcribes far more reliably than a voiceover competing with a full-volume track.
+- **Check names and jargon first.** Proper nouns, brand names, usernames, and slang are where automatic transcription slips. They are also usually the whole reason you wanted the transcript, so read those lines against the audio before anything else.
+- **Do not trust punctuation for meaning.** Sentence breaks are inferred. If a line changes meaning depending on where the comma sits, listen to it.
+- **Transcribe the original, not a re-upload.** Reposted videos are often re-encoded with worse audio.
+
+## Working through more than one video
+
+For research the bottleneck is rarely a single transcript, it is doing thirty of them. Pro accepts up to 10 links in one batch and keeps every result in a searchable Library, so you can look for a phrase across everything you have collected rather than reopening videos one at a time. Each saved transcript keeps its source URL attached, which matters when someone asks where a quote came from.
+
+## Where people actually use this
+
+- Creators repurposing a video into a caption, blog section, or newsletter
+- Editors generating subtitle files for accessibility and for silent autoplay
+- Marketers logging what competitors actually say, in text they can search
+- Students and researchers quoting short-form content accurately instead of from memory
+- Anyone who would simply rather read something than watch it
+
+## Free and Pro
+
+Free covers three transcripts a day with a five-minute cap per video, exported as .txt, with no account and no card — enough to test it on real videos rather than a demo. Pro is $8/month or $59/year and raises that to 300 transcripts and 900 transcription minutes a month, supports videos up to 60 minutes, allows up to 10 links per batch, keeps an unlimited Library, and unlocks .srt export when the transcription step returns reliable timestamps for that clip. See [pricing](/#pricing).
+
+## One thing worth repeating
+
+A transcript is a draft. It is accurate enough to search, skim, and work from, and not accurate enough to quote a named person without checking the line against the audio first. Treat it the way you would treat notes taken by someone else.
+
+## Common questions
+
+**How long does one video take?**
+Usually well under a minute for a short clip. Most of the wait is the transcription step, so a five-minute video takes longer than a fifteen-second one.
+
+**Why did a video that worked yesterday fail today?**
+Most often the video was deleted or made private. If it is still publicly viewable, retry — the link-resolution step is occasionally busy and usually succeeds on a second attempt.
+
+**Can I transcribe a video I downloaded instead of pasting a link?**
+Yes, through [MP3 to Text](/tools/mp3-to-text) — extract the audio and upload it. The upload is deleted after transcription.
+
+**Do you keep my videos or transcripts?**
+Source media is fetched to produce the transcript and is not retained. Transcripts are stored only if you are signed in and choose to save them to your Library.
+
+**Is the .srt export always available on Pro?**
+Only when the transcription step returns reliable segment timings for that clip. When it does not, you get the text without invented timestamps.
 
 > Transcripts are AI-generated and may contain errors. Review before publishing, and only transcribe videos you have the right to use.
 `,

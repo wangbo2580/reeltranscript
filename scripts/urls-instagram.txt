@@ -1,0 +1,64 @@
+# Instagram resolver smoke-test URLs — A7 gate (real-URL success rate >= 90%)
+# Collected 2026-07-29 from Google `site:instagram.com/reel` + `site:instagram.com/p`
+# (public, indexed posts only). Lines starting with # are ignored.
+#
+# Usage:  node scripts/resolver-smoke.mjs --file scripts/urls-instagram.txt
+# Needs:  RAPIDAPI_KEY set on the Worker, and PRELAUNCH_OPEN_ACCESS temporarily on
+#         (Free tier is 3/day per IP — you cannot finish 46 URLs without it).
+
+## --- /reel/ standard form (30) ---
+https://www.instagram.com/reel/Dayy0zzJoFv
+https://www.instagram.com/reel/DaoqC8YSejb
+https://www.instagram.com/reel/CzXpZQcx2NV
+https://www.instagram.com/reel/DbHnVxgvb3S
+https://www.instagram.com/reel/DbWTLVkhZVO
+https://www.instagram.com/reel/DZabjsbsRrv
+https://www.instagram.com/reel/DPtIsE2Ezk8
+https://www.instagram.com/reel/DCmXqDnNF4H
+https://www.instagram.com/reel/DSVNzqfkll2
+https://www.instagram.com/reel/DW4Yha4EcK8
+https://www.instagram.com/reel/C7WJ5ibS4So
+https://www.instagram.com/reel/DZsI2RLCoZ0
+https://www.instagram.com/reel/COtYP_tlXnH
+https://www.instagram.com/reel/DQW02HwEYlI
+https://www.instagram.com/reel/DDwyUc-TjmV
+https://www.instagram.com/reel/DJFHINMuhr-
+https://www.instagram.com/reel/CibCIPEjKHC
+https://www.instagram.com/reel/DTdX1nQj7Un
+https://www.instagram.com/reel/DaGo1k7PW2_
+https://www.instagram.com/reel/DaMUbHHtnG1
+https://www.instagram.com/reel/DbXhfE3AKI0
+https://www.instagram.com/reel/DYWK1nJxa1-
+https://www.instagram.com/reel/DbWJEeoBXsb
+https://www.instagram.com/reel/DOb0HKtCcdz
+https://www.instagram.com/reel/DVhGF6QkQ6B
+https://www.instagram.com/reel/DMX2vKSOpNq
+https://www.instagram.com/reel/DZqCsUQD9t3
+https://www.instagram.com/reel/DalbDcMifC6
+https://www.instagram.com/reel/DZ71Nr-R1RW
+https://www.instagram.com/reel/DZNi84MRNNZ
+
+## --- /p/ form — video posts served under the post path (12) ---
+https://www.instagram.com/p/DUV_kk6ESNs
+https://www.instagram.com/p/DbWyWRwka7-
+https://www.instagram.com/p/DP3RsCmERL6
+https://www.instagram.com/p/DbVDKz7KcPC
+https://www.instagram.com/p/DTGWXEhgRLB
+https://www.instagram.com/p/DYKuA8tMucx
+https://www.instagram.com/p/DUZNXv-ETkK
+https://www.instagram.com/p/DPK9Z1qjPaO
+https://www.instagram.com/p/CXDBRNTAi_b
+https://www.instagram.com/p/DQvPTe1kimH
+https://www.instagram.com/p/DbOt4rKllun
+https://www.instagram.com/p/DaDiGdakWKN
+
+## --- URL-shape edge cases (4) — these test parsing, not the provider ---
+# share sheet appends ?igsh=
+https://www.instagram.com/reel/Dayy0zzJoFv/?igsh=MzRlODBiNWFlZA==
+# trailing slash
+https://www.instagram.com/reel/DaoqC8YSejb/
+# no www
+https://instagram.com/reel/CzXpZQcx2NV
+# deliberately invalid shortcode — MUST fail with a clear "not found" style error,
+# NOT a 500. Counted separately; it is an error-classification check, not a failure.
+https://www.instagram.com/reel/ZZZZZZZZZZZ

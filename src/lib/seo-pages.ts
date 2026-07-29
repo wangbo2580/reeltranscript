@@ -31,17 +31,21 @@ export const BLOG_POSTS: BlogMeta[] = [
     slug: "instagram-reel-to-text",
     title: "How to Convert an Instagram Reel to Text",
     description:
-      "A step-by-step guide to turning a public Instagram Reel into a clean, copy-ready text transcript with no app or login required.",
+      "Turn a public Instagram Reel into text: the exact steps, which link formats work, which Reels cannot be reached, and what to do when a transcript comes back empty.",
     date: "2026-06-16",
-    index: false,
+    // Rewritten 2026-07-29 from ~257 to ~940 words and opened to indexing. The
+    // original was too thin to deserve an index slot on a new domain.
+    index: true,
   },
   {
     slug: "transcribe-tiktok-video",
     title: "How to Transcribe a TikTok Video Fast",
     description:
-      "A link-based way to transcribe a public TikTok video into text, then copy it or download subtitles. No software or signup.",
+      "The fast link-based workflow for transcribing a public TikTok, what to do when it fails, and the habits that produce a noticeably cleaner transcript.",
     date: "2026-06-16",
-    index: false,
+    // Rewritten 2026-07-29 from ~259 to ~900 words, refocused on workflow and
+    // troubleshooting so it no longer duplicates the "3 ways" comparison post.
+    index: true,
   },
 ];
 

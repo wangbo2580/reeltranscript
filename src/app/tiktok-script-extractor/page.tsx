@@ -3,12 +3,12 @@ import { SeoLanding } from "@/components/sections/SeoLanding";
 import { safeJsonLd } from "@/lib/json-ld";
 
 export const metadata: Metadata = {
-  title: "TikTok Script Extractor — Find the Hook, Proof & CTA",
+  title: "Free TikTok Script Extractor — Hook, Proof & CTA",
   description:
-    "Paste a public TikTok URL to extract the transcript and map its Hook, Problem, Solution, Proof, and CTA. Free to try without signup.",
+    "Paste a public TikTok URL to extract the transcript and map its Hook, Problem, Solution, Proof, and CTA. Free, no account needed.",
   alternates: { canonical: "/tiktok-script-extractor" },
   openGraph: {
-    title: "TikTok Script Extractor — Find the Hook, Proof & CTA",
+    title: "Free TikTok Script Extractor — Hook, Proof & CTA",
     description:
       "Turn a public TikTok into a transcript and evidence-first script structure draft.",
     url: "/tiktok-script-extractor",

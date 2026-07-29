@@ -90,6 +90,15 @@
 		"FUNASR_MODEL": "fun-asr-mtl-2025-08-25",
 		"CREEM_MODE": "prod",
 		"CREEM_PRODUCT_MONTHLY": "prod_7400EzkPi2zSlWGMRN8G0g",
-		"CREEM_PRODUCT_ANNUAL": "prod_4cEhCfn3mKkTLtpzM93gOk"
+		"CREEM_PRODUCT_ANNUAL": "prod_4cEhCfn3mKkTLtpzM93gOk",
+		// RapidAPI social-download-all-in-one plan size. $2 = 6000/mo, $5 = 22000, $10 = 60000.
+		// Raise this when the plan is upgraded, or set "0" to disable load shedding.
+		"RAPIDAPI_MONTHLY_QUOTA": "6000",
+		// Day of month the RapidAPI quota resets. RapidAPI resets on the subscription
+		// anniversary, NOT the 1st, so counting per calendar month would zero our counter
+		// while the real quota is still part-spent. Clamped to 1-28 so every month has it.
+		// Set to 28 assuming the plan was bought 2026-07-29 — CONFIRM against the actual
+		// RapidAPI billing date and correct this if it differs.
+		"RAPIDAPI_CYCLE_DAY": "28"
 	}
 }

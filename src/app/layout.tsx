@@ -20,7 +20,10 @@ const dmSans = localFont({
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
   title: {
-    default: "TikTok Transcript Generator & Script Extractor | ReelTranscript",
+    // "Free" and "No Sign-Up" are literally true of the free tier (3/day, no
+    // account, no card) and are what every page ranking for these queries leads
+    // with. Keep both claims accurate if the free tier ever changes.
+    default: "Free TikTok Transcript Generator — No Sign-Up | ReelTranscript",
     template: "%s | ReelTranscript",
   },
   description: SITE.description,
@@ -30,13 +33,13 @@ export const metadata: Metadata = {
     type: "website",
     siteName: SITE.name,
     url: SITE.url,
-    title: "TikTok Transcript Generator & Script Extractor | ReelTranscript",
+    title: "Free TikTok Transcript Generator — No Sign-Up | ReelTranscript",
     description: SITE.description,
     images: [{ url: "/og-image.png", width: 1200, height: 630, alt: SITE.name }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "TikTok Transcript Generator & Script Extractor",
+    title: "Free TikTok Transcript Generator — No Sign-Up",
     description: SITE.description,
     images: ["/og-image.png"],
   },
