@@ -1,15 +1,17 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-
-const CANONICAL_HOST = "reeltranscript.com";
-const REDIRECT_HOSTS = new Set([
-  "www.reeltranscript.com",
-  "reeltranscript.wbo861496.workers.dev",
-]);
+import { CANONICAL_HOST, needsCanonicalRedirect } from "@/lib/canonical-host";
 
 export function middleware(request: NextRequest): NextResponse {
   const requestHost = request.headers.get("host")?.split(":", 1)[0]?.toLowerCase();
-  if (!requestHost || !REDIRECT_HOSTS.has(requestHost)) {
+  if (
+    !needsCanonicalRedirect({
+      host: requestHost,
+      urlProtocol: request.nextUrl.protocol,
+      forwardedProtocol: request.headers.get("x-forwarded-proto"),
+      cloudflareVisitor: request.headers.get("cf-visitor"),
+    })
+  ) {
     return NextResponse.next();
   }
 

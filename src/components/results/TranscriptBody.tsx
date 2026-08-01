@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { Segment } from "@/server/srt";
 import { formatTimestamp } from "@/lib/time";
-import { trackEvent } from "@/lib/analytics";
+import { trackEvent, type EventProps } from "@/lib/analytics";
 
 export type TranscriptViewMode = "plain" | "timestamped";
 
@@ -16,6 +16,7 @@ type Props = {
   onModeChange: (mode: TranscriptViewMode) => void;
   /** Segment index to visually highlight (e.g. after a script-structure jump). */
   highlightIndex?: number | null;
+  analyticsProps?: EventProps;
 };
 
 export function TranscriptBody({
@@ -25,6 +26,7 @@ export function TranscriptBody({
   mode,
   onModeChange,
   highlightIndex = null,
+  analyticsProps,
 }: Props) {
   const hasSegments = !!segments?.length;
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
@@ -33,7 +35,11 @@ export function TranscriptBody({
   function copySegment(index: number, text: string) {
     navigator.clipboard.writeText(text).then(() => {
       setCopiedIndex(index);
-      trackEvent("copy_result_click", { scope: "segment" });
+      trackEvent("result_copy", {
+        ...analyticsProps,
+        result_type: "segment",
+        outcome: "succeeded",
+      });
       setTimeout(() => setCopiedIndex((current) => (current === index ? null : current)), 1500);
     });
   }

@@ -52,6 +52,10 @@ export function SuccessClient() {
               trackEventOncePerSessionWithKey("purchase", checkoutId, {
                 transaction_id: checkoutId,
                 provider: "creem",
+                platform: "not_applicable",
+                surface: "checkout_success",
+                workflow_mode: "billing",
+                outcome: "succeeded",
                 plan,
                 currency: "USD",
                 value,

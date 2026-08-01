@@ -1,7 +1,7 @@
 import { parseSocialUrl } from "@/lib/media-url";
 
 export type ScriptSectionKey = "hook" | "problem" | "solution" | "proof" | "cta";
-export type EvidenceMethod = "matched" | "unresolved";
+export type EvidenceMethod = "matched" | "manual" | "unresolved";
 
 export type ScriptEvidence = {
   text: string;

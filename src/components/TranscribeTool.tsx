@@ -16,6 +16,17 @@ type TranscriptResult = {
   language?: string;
   timestamps?: Array<{ start: number; end: number; text: string }>;
   durationSec?: number;
+  telemetry?: {
+    platform: "tiktok" | "instagram" | "facebook" | "upload";
+    provider: "tikwm" | "rapidapi" | "upload" | "unknown";
+    workflowMode: "single" | "batch";
+  };
+};
+
+type TranscriptError = {
+  error?: string;
+  stage?: "resolver" | "transcription" | "duration_gate" | "quota";
+  reason?: string;
 };
 
 type Status = "idle" | "loading" | "error" | "done";
@@ -95,58 +106,76 @@ export function TranscribeTool({
     resetView();
 
     const parsedUrl = parseSocialUrl(url);
+    const baseEvent = {
+      platform: parsedUrl?.platform ?? "unknown",
+      surface: track,
+      workflow_mode: "single",
+    } as const;
     if (!parsedUrl) {
       setStatus("error");
       setError("Please paste a valid TikTok, Instagram, or Facebook video URL.");
-      trackEvent("transcribe_failure", { location: track, reason: "invalid_source" });
+      trackEvent("resolver_failed", {
+        ...baseEvent,
+        outcome: "failed",
+        failure_reason: "invalid_source",
+      });
       return;
     }
 
     setStatus("loading");
-    trackEvent("tool_submit", { location: track, platform: parsedUrl.platform });
+    const startedAt = performance.now();
+    trackEvent("transcript_submit", { ...baseEvent, outcome: "started" });
 
     try {
       const res = await fetch("/api/transcribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: parsedUrl.url }),
+        body: JSON.stringify({ url: parsedUrl.url, workflowMode: "single" }),
       });
-
-      if (res.status === 429) {
-        const body = (await res.json().catch(() => null)) as { error?: string } | null;
-        setStatus("error");
-        setError(
-          body?.error ||
-            "You've reached the current transcription allowance. Try again after it resets.",
-        );
-        trackEvent("rate_limited", { location: track });
-        trackEvent("transcribe_failure", {
-          location: track,
-          platform: parsedUrl.platform,
-          reason: "rate_limit",
-        });
-        return;
-      }
-
+      const body = (await res.json().catch(() => null)) as (TranscriptResult & TranscriptError) | null;
       if (!res.ok) {
-        const body = (await res.json().catch(() => null)) as { error?: string } | null;
-        const message = body?.error || "Transcription failed. Please try another link.";
+        const message =
+          body?.error ||
+          (res.status === 429
+            ? "You've reached the current transcription allowance. Try again after it resets."
+            : "Transcription failed. Please try another link.");
         setStatus("error");
         setError(message);
-        trackEvent("transcribe_failure", {
-          location: track,
-          platform: parsedUrl.platform,
-          reason: failureCategory(message, res.status),
+        const eventName = body?.stage === "resolver" ? "resolver_failed" : "transcription_failed";
+        trackEvent(eventName, {
+          ...baseEvent,
+          outcome: "failed",
+          failure_reason: body?.reason || failureCategory(message, res.status),
+          http_status: res.status,
         });
         return;
       }
 
-      const data = (await res.json()) as TranscriptResult;
+      if (!body?.transcript) throw new Error("The transcription service returned an empty result.");
+      const data = body;
+      const nextAnalysis = analyzeTranscript(data.transcript, data.timestamps);
       setResult(data);
       setSourceUrl(parsedUrl.url);
-      setAnalysis(analyzeTranscript(data.transcript, data.timestamps));
+      setAnalysis(nextAnalysis);
       setStatus("done");
-      trackEvent("tool_result_view", { location: track, platform: parsedUrl.platform });
+      const eventContext = {
+        ...baseEvent,
+        provider: data.telemetry?.provider ?? "unknown",
+      };
+      trackEvent("resolver_succeeded", { ...eventContext, outcome: "succeeded" });
+      trackEvent("transcription_started", { ...eventContext, outcome: "started" });
+      trackEvent("transcription_completed", {
+        ...eventContext,
+        outcome: "succeeded",
+        elapsed_ms: Math.round(performance.now() - startedAt),
+        duration_sec: data.durationSec,
+      });
+      trackEvent("analysis_viewed", {
+        ...eventContext,
+        outcome: "viewed",
+        evidence_coverage: Object.values(nextAnalysis).filter((item) => item.method === "matched")
+          .length / 5,
+      });
 
       const priorHistory = loadHistory();
       trackReturningUse(priorHistory.length > 0);
@@ -164,10 +193,10 @@ export function TranscribeTool({
       setStatus("error");
       const message = "Couldn't reach the transcription service. Please try again in a moment.";
       setError(message);
-      trackEvent("transcribe_failure", {
-        location: track,
-        platform: parsedUrl.platform,
-        reason: failureCategory(message),
+      trackEvent("transcription_failed", {
+        ...baseEvent,
+        outcome: "failed",
+        failure_reason: failureCategory(message),
       });
     }
   }
@@ -184,6 +213,12 @@ export function TranscribeTool({
     setError("");
     setSaveMessage("");
     resetView();
+    trackEvent("analysis_viewed", {
+      platform: detectPlatform(item.url),
+      surface: "local_history",
+      workflow_mode: "single",
+      outcome: "viewed",
+    });
   }
 
   async function handleSave() {
@@ -207,9 +242,21 @@ export function TranscribeTool({
       const body = (await response.json().catch(() => null)) as { error?: string } | null;
       if (!response.ok) throw new Error(body?.error || "Could not save this transcript.");
       setSaveMessage("Saved to your Library.");
-      trackEvent("library_save", { platform: detectPlatform(sourceUrl) });
+      trackEvent("library_save", {
+        platform: detectPlatform(sourceUrl),
+        surface: track,
+        workflow_mode: "single",
+        outcome: "succeeded",
+      });
     } catch (cause) {
       setSaveMessage(cause instanceof Error ? cause.message : "Could not save this transcript.");
+      trackEvent("library_save", {
+        platform: detectPlatform(sourceUrl),
+        surface: track,
+        workflow_mode: "single",
+        outcome: "failed",
+        failure_reason: "save_failed",
+      });
     } finally {
       setSaving(false);
     }
@@ -219,7 +266,13 @@ export function TranscribeTool({
     if (!result) return;
     navigator.clipboard.writeText(result.transcript).then(() => {
       setCopied(true);
-      trackEvent("copy_result_click", { location: track });
+      trackEvent("result_copy", {
+        platform: detectPlatform(sourceUrl),
+        surface: track,
+        workflow_mode: "single",
+        result_type: "transcript",
+        outcome: "succeeded",
+      });
       setTimeout(() => setCopied(false), 2000);
     });
   }
@@ -227,7 +280,13 @@ export function TranscribeTool({
   function handleDownloadTxt() {
     if (!result) return;
     downloadBlob(new Blob([result.transcript], { type: "text/plain;charset=utf-8" }), "transcript.txt");
-    trackEvent("download_click", { format: "txt", location: track });
+    trackEvent("result_download", {
+      platform: detectPlatform(sourceUrl),
+      surface: track,
+      workflow_mode: "single",
+      format: "txt",
+      outcome: "succeeded",
+    });
   }
 
   function handleExportCsv() {
@@ -247,7 +306,13 @@ export function TranscribeTool({
       .map(cell)
       .join(",");
     downloadBlob(new Blob([`${header.join(",")}\n${row}`], { type: "text/csv;charset=utf-8" }), "script.csv");
-    trackEvent("download_click", { format: "csv", location: track });
+    trackEvent("result_download", {
+      platform: detectPlatform(sourceUrl),
+      surface: track,
+      workflow_mode: "single",
+      format: "csv",
+      outcome: "succeeded",
+    });
   }
 
   function handleExportJson() {
@@ -260,7 +325,13 @@ export function TranscribeTool({
       analysis,
     };
     downloadBlob(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }), "script.json");
-    trackEvent("download_click", { format: "json", location: track });
+    trackEvent("result_download", {
+      platform: detectPlatform(sourceUrl),
+      surface: track,
+      workflow_mode: "single",
+      format: "json",
+      outcome: "succeeded",
+    });
   }
 
   async function handleDownloadSubtitle(format: "srt" | "vtt") {
@@ -279,7 +350,13 @@ export function TranscribeTool({
       }
       const blob = await response.blob();
       downloadBlob(blob, `transcript.${format}`);
-      trackEvent("download_click", { format, location: track });
+      trackEvent("result_download", {
+        platform: detectPlatform(sourceUrl),
+        surface: track,
+        workflow_mode: "single",
+        format,
+        outcome: "succeeded",
+      });
     } catch (error) {
       setError(error instanceof Error ? error.message : `${format.toUpperCase()} export failed.`);
     } finally {
@@ -295,6 +372,11 @@ export function TranscribeTool({
       mode={viewMode}
       onModeChange={setViewMode}
       highlightIndex={highlight}
+      analyticsProps={{
+        platform: detectPlatform(sourceUrl),
+        surface: track,
+        workflow_mode: "single",
+      }}
     />
   ) : null;
 

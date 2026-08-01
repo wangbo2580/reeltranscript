@@ -169,7 +169,15 @@ export function AudioExtractTool({ slug, bridge }: Props) {
             <a
               href={outUrl}
               download={downloadName()}
-              onClick={() => trackEvent("download_click", { tool: slug })}
+              onClick={() =>
+                trackEvent("result_download", {
+                  platform: "upload",
+                  surface: slug,
+                  workflow_mode: "single",
+                  format: "mp3",
+                  outcome: "succeeded",
+                })
+              }
               className="rounded-lg border border-iris/50 px-4 py-1.5 text-xs font-medium text-irislight transition-colors hover:bg-iris/[0.08]"
             >
               Download .mp3

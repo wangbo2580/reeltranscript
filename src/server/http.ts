@@ -9,8 +9,12 @@ export function json(data: unknown, status = 200, headers?: HeadersInit): Respon
   });
 }
 
-export function errorJson(message: string, status: number): Response {
-  return json({ error: message }, status);
+export function errorJson(
+  message: string,
+  status: number,
+  details?: Record<string, string | number | boolean | null | undefined>,
+): Response {
+  return json({ error: message, ...details }, status);
 }
 
 /** Cloudflare passes the real client IP in this header. */

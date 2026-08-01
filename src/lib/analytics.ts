@@ -4,6 +4,7 @@ type EventPrimitive = string | number | boolean | undefined;
 type EcommerceItem = Record<string, EventPrimitive>;
 export type EventProps = Record<string, EventPrimitive | EcommerceItem[]>;
 type PlausibleProps = Record<string, EventPrimitive>;
+export type WorkflowMode = "single" | "batch";
 
 type PlausibleFunction = {
   (eventName: string, options?: { props?: PlausibleProps }): void;
@@ -12,6 +13,7 @@ type PlausibleFunction = {
 
 const SESSION_EVENT_PREFIX = "rt_event:";
 const COOKIE_CONSENT_KEY = "rt_cookie_consent";
+const ATTRIBUTION_SESSION_KEY = "rt_attribution";
 const MAX_PENDING_GA_EVENTS = 50;
 
 export const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_ID || "G-GKT8HWPBPM";
@@ -56,6 +58,63 @@ function hasAcceptedCookieAnalytics(): boolean {
 
 export function setAnalyticsContext(props: PlausibleProps): void {
   analyticsContext = { ...props };
+}
+
+export function safePagePath(location: Pick<Location, "pathname">): string {
+  return location.pathname || "/";
+}
+
+type AttributionContext = {
+  entry_source: string;
+  entry_medium: string;
+  entry_campaign?: string;
+  entry_content?: string;
+  entry_referrer_host?: string;
+};
+
+function cleanDimension(value: string | null, maxLength = 100): string | undefined {
+  const cleaned = value?.trim().replace(/[^a-zA-Z0-9._~-]/g, "_").slice(0, maxLength);
+  return cleaned || undefined;
+}
+
+/**
+ * Keep first-touch attribution for the current tab across the Creem redirect.
+ * Only allowlisted campaign values and the referrer hostname are retained; no
+ * URL path, checkout id, email, query string, or other free-form value is sent.
+ */
+export function sessionAttribution(
+  location: Pick<Location, "search">,
+  referrer: string,
+): AttributionContext {
+  const fallback: AttributionContext = { entry_source: "direct", entry_medium: "none" };
+  if (typeof window === "undefined") return fallback;
+  try {
+    const stored = window.sessionStorage.getItem(ATTRIBUTION_SESSION_KEY);
+    if (stored) return JSON.parse(stored) as AttributionContext;
+
+    const params = new URLSearchParams(location.search);
+    const source = cleanDimension(params.get("utm_source"));
+    const medium = cleanDimension(params.get("utm_medium"));
+    const campaign = cleanDimension(params.get("utm_campaign"));
+    const content = cleanDimension(params.get("utm_content"));
+    let referrerHost: string | undefined;
+    try {
+      referrerHost = referrer ? cleanDimension(new URL(referrer).hostname, 120) : undefined;
+    } catch {
+      referrerHost = undefined;
+    }
+    const context: AttributionContext = {
+      entry_source: source ?? (referrerHost || "direct"),
+      entry_medium: medium ?? (referrerHost ? "referral" : "none"),
+      entry_campaign: campaign,
+      entry_content: content,
+      entry_referrer_host: referrerHost,
+    };
+    window.sessionStorage.setItem(ATTRIBUTION_SESSION_KEY, JSON.stringify(context));
+    return context;
+  } catch {
+    return fallback;
+  }
 }
 
 export function flushPendingGaEvents(): void {

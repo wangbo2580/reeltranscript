@@ -21,11 +21,22 @@ const jsonLd = {
   operatingSystem: "Web",
   url: SITE.url,
   description: SITE.description,
-  offers: {
-    "@type": "Offer",
-    price: "0",
-    priceCurrency: "USD",
-  },
+  offers: [
+    {
+      "@type": "Offer",
+      name: "Free",
+      price: "0",
+      priceCurrency: "USD",
+      description: "3 transcripts per day, up to 5 minutes, no account required",
+    },
+    {
+      "@type": "Offer",
+      name: "Pro monthly",
+      price: "8",
+      priceCurrency: "USD",
+      description: "300 transcripts and 900 transcription minutes per month",
+    },
+  ],
   featureList: [
     "Transcribe TikTok videos to text",
     "Extract Hook, Problem, Solution, Proof, and CTA",

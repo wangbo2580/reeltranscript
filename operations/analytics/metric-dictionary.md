@@ -1,0 +1,63 @@
+# ReelTranscript metric dictionary
+
+Date: 2026-08-01
+Evidence state: `partial` until the new events are visible in GA4/Plausible and migration `0006_operational_funnel.sql` is applied.
+Privacy rule: never send or store source URLs, transcript text, filenames, email, user id, raw IP, checkout URL, or free-form provider errors.
+
+## Canonical funnel events
+
+| Event | Trigger | Required dimensions | Success check |
+|---|---|---|---|
+| `landing_view` | First view in a tab of `/`, `/tiktok-script-extractor`, or the noindex Instagram beta page | `page_path`, `platform`, `login_state`, `plan_type`, `workflow_mode`, `landing_type`, safe first-touch fields | One event per page path per tab |
+| `transcript_submit` | Valid source or upload is submitted | `page_path`, `platform`, `login_state`, `workflow_mode`, `surface`, `outcome=started` | Client count reconciles directionally with server aggregate |
+| `resolver_succeeded` | Server returned a resolved source and the client received the completed response | above + `provider`, `outcome=succeeded` | Never exceeds submit |
+| `resolver_failed` | URL validation/fetch/resolver fails | above + `failure_reason`, optional `http_status`, `outcome=failed` | Reason is a bounded code, never raw URL/error |
+| `transcription_started` | ASR work began | above + `provider`, `outcome=started` | Server count is authoritative for cost exposure |
+| `transcription_completed` | Non-empty transcript returned | above + `provider`, `elapsed_ms`, optional `duration_sec`, `outcome=succeeded` | Primary successful-use denominator |
+| `transcription_failed` | Quota, duration, ASR, network, or server failure | above + `failure_reason`, optional `http_status`, `outcome=failed` | Reasons reconcile to server logs/aggregates |
+| `analysis_viewed` | Script structure is rendered from a completed or saved result | above + `evidence_coverage`, `outcome=viewed` | Never exceeds completed plus saved-result views |
+| `result_copy` | Transcript/segment copied | above + `result_type`, `outcome=succeeded` | Adoption numerator |
+| `result_download` | TXT/SRT/VTT/CSV/JSON/Markdown export downloaded | above + `format`, `outcome=succeeded` | Adoption numerator by format |
+| `library_save` | Explicit save attempt completes | above + `outcome`, and for Batch `saved/failed/item_count` | Success only after API success |
+| `batch_started` | Pro Batch run begins | `page_path=/batch`, `platform`, `login_state`, `workflow_mode=batch`, `item_count`, `outcome=started` | Batch denominator |
+| `batch_completed` | Every submitted Batch row reaches a terminal state | above + `succeeded`, `failed`, `elapsed_ms`, `outcome` | `succeeded + failed = item_count` |
+| `pricing_view` | Pricing section reaches 35% viewport | `page_path`, `login_state`, `workflow_mode=billing`, `outcome=viewed` | Once per tab |
+| `checkout_start` | Signed-in user starts Creem checkout creation | above + `plan`, `provider=creem`, `outcome=started` | Reconcile to local pending order requests |
+| `purchase` | Success page confirms the matching signed Creem purchase | above + GA commerce fields | Reconcile exactly to completed production orders, excluding dashboard samples |
+
+Supporting product events: `research_correction`, `evidence_jump`, and `library_update`. They explain whether the new research workflow is adopted but are not substitutes for the canonical funnel.
+
+## Safe dimensions
+
+| Dimension | Values/format |
+|---|---|
+| `platform` | `tiktok`, `instagram`, `facebook`, `upload`, `mixed`, `not_applicable`, `unknown` |
+| `page_path` | Path only; query strings are deliberately removed |
+| `login_state` | `anonymous`, `signed_in`, `unknown` |
+| `plan_type` | `free`, `pro`, `monthly`, `annual`, `unknown` as currently produced by auth context |
+| `workflow_mode` | `single`, `batch`, or `billing` |
+| `provider` | `tikwm`, `rapidapi`, `upload`, `creem`, `unknown` |
+| `failure_reason` | Bounded code such as `invalid_source`, `daily_limit`, `provider_unavailable`, `free_duration_limit`, `server_error` |
+| first-touch fields | Allowlisted UTM values plus referrer hostname only, stored for the current tab in sessionStorage |
+
+## Formulas
+
+- URL success rate = `transcription_completed / transcript_submit` for social platforms, excluding `quota` and explicit plan gates only when reporting resolver reliability.
+- Resolver success rate = `resolver_succeeded / (resolver_succeeded + resolver_failed)`.
+- Transcription completion rate = `transcription_completed / transcription_started`.
+- Result adoption rate = distinct completed workflows with at least one `result_copy`, `result_download`, or successful `library_save` / `transcription_completed`.
+- Batch completion rate = `batch_completed with succeeded > 0 / batch_started` and separately `sum(succeeded) / sum(item_count)`.
+- Evidence coverage = matched or manually reviewed Hook/Problem/Solution/Proof/CTA fields / all five fields.
+- Checkout conversion = `purchase / checkout_start`; authoritative revenue comes from Creem/D1, not GA4 alone.
+- Time to transcript = `elapsed_ms` on `transcription_completed` (client-visible wall time).
+- Time to usable brief = benchmark stopwatch from submit until a usable copy/download; it is not inferred from page duration.
+
+## Reconciliation sources
+
+1. GA4/Plausible: page, acquisition, UI adoption, and consent-aware funnel direction.
+2. D1 `operational_funnel`: privacy-safe server stages and failure counts after migration 0006.
+3. D1 `operational_metrics`: resolver/ASR attempts, successes, and billable duration by provider.
+4. D1 billing tables and Creem: checkout/order/subscription truth.
+5. Benchmark raw rows: stopwatch, correction cost, evidence and export scores.
+
+Do not sum rolling and completed reporting windows. Do not treat GA4 absence as zero usage until the event is verified in DebugView/Realtime and Plausible.

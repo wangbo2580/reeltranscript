@@ -15,7 +15,9 @@ import {
 } from "@/server/usage";
 import { isOwnedLiveUpload, removeUpload, uploadOwnerHash } from "@/server/uploads";
 import { classifyDuration } from "@/lib/duration";
+import { parseSocialUrl } from "@/lib/media-url";
 import {
+  recordFunnelEvent,
   recordMetricSafely,
   recordTranscriptionAttempt,
   recordTranscriptionSuccess,
@@ -37,17 +39,51 @@ export async function POST(req: Request): Promise<Response> {
     url?: string;
     fileKey?: string;
     durationSec?: number;
+    workflowMode?: "single" | "batch";
   } | null;
   const url = body?.url?.trim();
   const fileKey = body?.fileKey?.trim();
   if (!url && !fileKey) return errorJson("Please provide a video URL or audio file.", 400);
   if (fileKey && !FILE_KEY_RE.test(fileKey)) return errorJson("Invalid upload reference.", 400);
+  const parsedUrl = url ? parseSocialUrl(url) : null;
+  if (url && !parsedUrl) {
+    return errorJson("Unsupported link. Paste a TikTok, Instagram, or Facebook video URL.", 400, {
+      stage: "resolver",
+      reason: "invalid_source",
+    });
+  }
 
   // 2. Logged-in Pro user? (Pro = 300 jobs + 900 total minutes/month;
   //    each item can be up to 60 minutes. Free = anonymous IP.)
   const user = await currentUser(req, env);
   const pro = user ? isPro(user) : false;
   const ip = clientIp(req);
+  const workflowMode = body?.workflowMode === "batch" ? "batch" : "single";
+  const loginState = user ? "signed_in" : "anonymous";
+  const requestedPlatform: MetricPlatform = fileKey ? "upload" : parsedUrl!.platform;
+  const startedAt = Date.now();
+  let metricPlatform: MetricPlatform = requestedPlatform;
+  let metricProvider: MetricProvider | "unknown" = fileKey ? "upload" : "unknown";
+  const observeFunnel = (
+    event: Parameters<typeof recordFunnelEvent>[1]["event"],
+    outcome: Parameters<typeof recordFunnelEvent>[1]["outcome"],
+    reason?: string,
+    durationMs?: number,
+  ) =>
+    recordMetricSafely(
+      recordFunnelEvent(env, {
+        platform: metricPlatform,
+        provider: metricProvider,
+        loginState,
+        workflowMode,
+        event,
+        outcome,
+        reason,
+        durationMs,
+      }),
+      `funnel:${event}:${metricPlatform}:${metricProvider}:${workflowMode}`,
+    );
+  await observeFunnel("transcript_submit", "started");
 
   if (fileKey) {
     const ownerHash = await uploadOwnerHash(env, { userId: user?.id, ip });
@@ -62,7 +98,11 @@ export async function POST(req: Request): Promise<Response> {
   if (pro) {
     proReservation = await reserveProMonthly(env, user!.id);
     if (!proReservation) {
-      return errorJson("You've used all 300 Pro transcripts this month.", 429);
+      await observeFunnel("transcription_failed", "failed", "monthly_job_limit");
+      return errorJson("You've used all 300 Pro transcripts this month.", 429, {
+        stage: "quota",
+        reason: "monthly_job_limit",
+      });
     }
   } else {
     const decision = await reserveFreeSlot(env, ip);
@@ -71,7 +111,9 @@ export async function POST(req: Request): Promise<Response> {
         decision.reason === "abuse"
           ? "Too many requests. Please slow down and try again shortly."
           : `You've hit today's free limit (${decision.dailyLimit} per day). Upgrade to Pro for 300 transcripts and 900 minutes per month.`;
-      return errorJson(msg, 429);
+      const reason = decision.reason === "abuse" ? "rate_limit" : "daily_limit";
+      await observeFunnel("transcription_failed", "failed", reason);
+      return errorJson(msg, 429, { stage: "quota", reason });
     }
   }
 
@@ -96,8 +138,6 @@ export async function POST(req: Request): Promise<Response> {
     //    - uploaded file → /files/{key} (ASR provider fetches it), duration from client
     let mediaUrl: string;
     let knownDuration: number | undefined;
-    let metricPlatform: MetricPlatform;
-    let metricProvider: MetricProvider;
     if (fileKey) {
       mediaUrl = `${env.APP_ORIGIN}/files/${fileKey}`;
       metricPlatform = "upload";
@@ -117,6 +157,7 @@ export async function POST(req: Request): Promise<Response> {
           ? media.durationSec
           : undefined;
     }
+    await observeFunnel("resolver_succeeded", "succeeded");
 
     // 5. Length gate (cheap reject before paying for ASR, when duration is known).
     //    For uploads, duration is client-reported (advisory); the post-ASR
@@ -127,12 +168,20 @@ export async function POST(req: Request): Promise<Response> {
       if (knownDuration > hardMax) {
         await refund();
         await cleanup();
-        return errorJson("This file is too long (max 60 minutes).", 400);
+        await observeFunnel("transcription_failed", "failed", "hard_duration_limit");
+        return errorJson("This file is too long (max 60 minutes).", 400, {
+          stage: "duration_gate",
+          reason: "hard_duration_limit",
+        });
       }
       if (!pro && knownDuration > freeMax) {
         await refund();
         await cleanup();
-        return errorJson("Over 5 min — Pro required for longer files.", 400);
+        await observeFunnel("transcription_failed", "failed", "free_duration_limit");
+        return errorJson("Over 5 min — Pro required for longer files.", 400, {
+          stage: "duration_gate",
+          reason: "free_duration_limit",
+        });
       }
     }
 
@@ -150,9 +199,11 @@ export async function POST(req: Request): Promise<Response> {
       if (reserved === null) {
         await refund();
         await cleanup();
+        await observeFunnel("transcription_failed", "failed", "monthly_minute_limit");
         return errorJson(
           `You've used all ${PRO_MONTHLY_MINUTE_LIMIT} Pro transcription minutes this month.`,
           429,
+          { stage: "quota", reason: "monthly_minute_limit" },
         );
       }
       reservedProSeconds += reserved;
@@ -167,6 +218,7 @@ export async function POST(req: Request): Promise<Response> {
     );
 
     // 7. Transcribe (Aliyun Fun-ASR, async submit + poll)
+    await observeFunnel("transcription_started", "started");
     const result = await transcribe(env, mediaUrl);
 
     // 8. Authoritative post-ASR gate. Use the largest provider/segment signal
@@ -181,7 +233,11 @@ export async function POST(req: Request): Promise<Response> {
     if (!verdict.ok) {
       await refund();
       await cleanup();
-      return errorJson(verdict.message, verdict.status);
+      await observeFunnel("transcription_failed", "failed", "post_asr_duration_gate");
+      return errorJson(verdict.message, verdict.status, {
+        stage: "duration_gate",
+        reason: "post_asr_duration_gate",
+      });
     }
 
     if (pro && proReservation) {
@@ -196,9 +252,11 @@ export async function POST(req: Request): Promise<Response> {
         if (additional === null) {
           await refund();
           await cleanup();
+          await observeFunnel("transcription_failed", "failed", "monthly_minute_limit");
           return errorJson(
             `This transcript would exceed your ${PRO_MONTHLY_MINUTE_LIMIT}-minute monthly Pro allowance.`,
             429,
+            { stage: "quota", reason: "monthly_minute_limit" },
           );
         }
         reservedProSeconds += additional;
@@ -221,6 +279,12 @@ export async function POST(req: Request): Promise<Response> {
       ),
       `transcription_success:${metricPlatform}:${metricProvider}`,
     );
+    await observeFunnel(
+      "transcription_completed",
+      "succeeded",
+      undefined,
+      Date.now() - startedAt,
+    );
 
     await cleanup();
 
@@ -230,14 +294,34 @@ export async function POST(req: Request): Promise<Response> {
       language: result.language,
       timestamps: result.segments,
       durationSec: verdict.durationSec,
+      telemetry: {
+        platform: metricPlatform,
+        provider: metricProvider,
+        workflowMode,
+      },
     });
   } catch (err) {
     await refund(); // failed jobs must not burn the user's quota
     await cleanup();
-    if (err instanceof MediaResolveError || err instanceof TranscribeError) {
-      return errorJson(err.message, err.status);
+    if (err instanceof MediaResolveError) {
+      await observeFunnel("resolver_failed", "failed", err.status === 503 ? "provider_unavailable" : "source_unavailable");
+      return errorJson(err.message, err.status, {
+        stage: "resolver",
+        reason: err.status === 503 ? "provider_unavailable" : "source_unavailable",
+      });
+    }
+    if (err instanceof TranscribeError) {
+      await observeFunnel("transcription_failed", "failed", err.status >= 500 ? "provider_unavailable" : "transcription_rejected");
+      return errorJson(err.message, err.status, {
+        stage: "transcription",
+        reason: err.status >= 500 ? "provider_unavailable" : "transcription_rejected",
+      });
     }
     console.error("transcribe error", err);
-    return errorJson("Transcription failed. Please try another file or link.", 500);
+    await observeFunnel("transcription_failed", "failed", "server_error");
+    return errorJson("Transcription failed. Please try another file or link.", 500, {
+      stage: "transcription",
+      reason: "server_error",
+    });
   }
 }

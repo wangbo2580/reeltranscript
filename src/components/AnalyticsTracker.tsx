@@ -1,14 +1,17 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import {
   flushPendingGaEvents,
   GA_MEASUREMENT_ID,
   GA_READY_EVENT,
+  safePagePath,
+  sessionAttribution,
   setAnalyticsContext,
   trackEvent,
   trackEventOncePerSession,
+  trackEventOncePerSessionWithKey,
 } from "@/lib/analytics";
 import { useAuth } from "@/lib/useAuth";
 
@@ -27,12 +30,23 @@ export function AnalyticsTracker() {
   const planType =
     auth.plan === "pro" ? auth.planKind ?? "pro" : auth.loading ? "unknown" : "free";
 
+  const landing = useMemo(
+    () =>
+      pathname === "/"
+        ? { platform: "tiktok", workflow_mode: "single", landing_type: "transcript" }
+        : pathname === "/tiktok-script-extractor"
+          ? { platform: "tiktok", workflow_mode: "single", landing_type: "script_extractor" }
+          : pathname === "/instagram-transcript-generator"
+            ? { platform: "instagram", workflow_mode: "single", landing_type: "transcript_beta" }
+            : null,
+    [pathname],
+  );
+
   const syncGa = useCallback(() => {
     if (!window.gtag) return;
     window.gtag("config", GA_MEASUREMENT_ID, {
       anonymize_ip: true,
       send_page_view: false,
-      user_id: auth.authenticated ? auth.userId ?? null : null,
     });
     window.gtag("set", "user_properties", {
       login_state: loginState,
@@ -40,25 +54,37 @@ export function AnalyticsTracker() {
     });
     flushPendingGaEvents();
 
-    const pagePath = `${pathname}${window.location.search}`;
+    const pagePath = safePagePath(window.location);
     if (lastPageView.current === pagePath) return;
     lastPageView.current = pagePath;
     window.gtag("event", "page_view", {
       page_title: document.title,
-      page_location: window.location.href,
+      page_location: `${window.location.origin}${pagePath}`,
       page_path: pagePath,
       login_state: loginState,
       plan_type: planType,
     });
-  }, [auth.authenticated, auth.userId, loginState, pathname, planType]);
+  }, [loginState, planType]);
 
   useEffect(() => {
-    setAnalyticsContext({ login_state: loginState, plan_type: planType });
+    const pagePath = safePagePath(window.location);
+    setAnalyticsContext({
+      login_state: loginState,
+      plan_type: planType,
+      page_path: pagePath,
+      ...sessionAttribution(window.location, document.referrer),
+    });
+    if (landing) {
+      trackEventOncePerSessionWithKey("landing_view", pagePath, {
+        ...landing,
+        outcome: "viewed",
+      });
+    }
     const onReady = () => syncGa();
     window.addEventListener(GA_READY_EVENT, onReady);
     syncGa();
     return () => window.removeEventListener(GA_READY_EVENT, onReady);
-  }, [loginState, planType, syncGa]);
+  }, [landing, loginState, planType, syncGa]);
 
   useEffect(() => {
     if (auth.loading) return;

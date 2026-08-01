@@ -11,6 +11,7 @@ type TranscriptResult = {
   transcript: string;
   language?: string;
   timestamps?: Array<{ start: number; end: number; text: string }>;
+  durationSec?: number;
 };
 
 type Status = "idle" | "reading" | "uploading" | "transcribing" | "error" | "done";
@@ -55,8 +56,14 @@ export function FileTranscribeTool() {
     setFileName(file.name);
 
     setStatus("reading");
+    const startedAt = performance.now();
     const durationSec = await readDuration(file);
-    trackEvent("tool_submit", { location: "tool", tool: "mp3-to-text" });
+    const eventContext = {
+      platform: "upload",
+      surface: "mp3_to_text",
+      workflow_mode: "single",
+    } as const;
+    trackEvent("transcript_submit", { ...eventContext, outcome: "started" });
 
     try {
       // 1. Upload to R2 (we get back an opaque key; the file is deleted after transcription).
@@ -69,22 +76,24 @@ export function FileTranscribeTool() {
         const message = body?.error || "Upload failed. Please try a smaller or different file.";
         setStatus("error");
         setError(message);
-        trackEvent("transcribe_failure", {
-          location: "tool",
-          tool: "mp3-to-text",
-          stage: "upload",
-          reason: failureCategory(message, up.status),
+        trackEvent("resolver_failed", {
+          ...eventContext,
+          outcome: "failed",
+          failure_reason: failureCategory(message, up.status),
+          http_status: up.status,
         });
         return;
       }
       const { fileKey } = (await up.json()) as { fileKey: string };
+      trackEvent("resolver_succeeded", { ...eventContext, provider: "upload", outcome: "succeeded" });
 
       // 2. Transcribe by key — reuses the same ASR + limits as URL transcription.
       setStatus("transcribing");
+      trackEvent("transcription_started", { ...eventContext, provider: "upload", outcome: "started" });
       const res = await fetch("/api/transcribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fileKey, durationSec }),
+        body: JSON.stringify({ fileKey, durationSec, workflowMode: "single" }),
       });
 
       if (res.status === 429) {
@@ -94,12 +103,12 @@ export function FileTranscribeTool() {
           body?.error ||
             "You've reached the current transcription allowance. Try again after it resets.",
         );
-        trackEvent("rate_limited", { location: "tool", tool: "mp3-to-text" });
-        trackEvent("transcribe_failure", {
-          location: "tool",
-          tool: "mp3-to-text",
-          stage: "transcribe",
-          reason: "rate_limit",
+        trackEvent("transcription_failed", {
+          ...eventContext,
+          provider: "upload",
+          outcome: "failed",
+          failure_reason: "rate_limit",
+          http_status: res.status,
         });
         return;
       }
@@ -108,11 +117,12 @@ export function FileTranscribeTool() {
         const message = body?.error || "Transcription failed. Please try another file.";
         setStatus("error");
         setError(message);
-        trackEvent("transcribe_failure", {
-          location: "tool",
-          tool: "mp3-to-text",
-          stage: "transcribe",
-          reason: failureCategory(message, res.status),
+        trackEvent("transcription_failed", {
+          ...eventContext,
+          provider: "upload",
+          outcome: "failed",
+          failure_reason: failureCategory(message, res.status),
+          http_status: res.status,
         });
         return;
       }
@@ -121,15 +131,22 @@ export function FileTranscribeTool() {
       setResult(data);
       setViewMode("plain");
       setStatus("done");
-      trackEvent("tool_result_view", { location: "tool", tool: "mp3-to-text" });
+      trackEvent("transcription_completed", {
+        ...eventContext,
+        provider: "upload",
+        outcome: "succeeded",
+        elapsed_ms: Math.round(performance.now() - startedAt),
+        duration_sec: data.durationSec,
+      });
     } catch {
       setStatus("error");
       const message = "Couldn't reach the transcription service. Please try again in a moment.";
       setError(message);
-      trackEvent("transcribe_failure", {
-        location: "tool",
-        tool: "mp3-to-text",
-        reason: failureCategory(message),
+      trackEvent("transcription_failed", {
+        ...eventContext,
+        provider: "upload",
+        outcome: "failed",
+        failure_reason: failureCategory(message),
       });
     } finally {
       if (fileRef.current) fileRef.current.value = "";
@@ -140,7 +157,13 @@ export function FileTranscribeTool() {
     if (!result) return;
     navigator.clipboard.writeText(result.transcript).then(() => {
       setCopied(true);
-      trackEvent("copy_result_click", { tool: "mp3-to-text" });
+      trackEvent("result_copy", {
+        platform: "upload",
+        surface: "mp3_to_text",
+        workflow_mode: "single",
+        result_type: "transcript",
+        outcome: "succeeded",
+      });
       setTimeout(() => setCopied(false), 2000);
     });
   }
@@ -154,7 +177,13 @@ export function FileTranscribeTool() {
     a.download = "transcript.txt";
     a.click();
     URL.revokeObjectURL(href);
-    trackEvent("download_click", { format: "txt", tool: "mp3-to-text" });
+    trackEvent("result_download", {
+      platform: "upload",
+      surface: "mp3_to_text",
+      workflow_mode: "single",
+      format: "txt",
+      outcome: "succeeded",
+    });
   }
 
   async function handleDownloadSrt() {
@@ -178,7 +207,13 @@ export function FileTranscribeTool() {
       a.download = "transcript.srt";
       a.click();
       URL.revokeObjectURL(href);
-      trackEvent("download_click", { format: "srt", tool: "mp3-to-text" });
+      trackEvent("result_download", {
+        platform: "upload",
+        surface: "mp3_to_text",
+        workflow_mode: "single",
+        format: "srt",
+        outcome: "succeeded",
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : "SRT export failed.");
     } finally {

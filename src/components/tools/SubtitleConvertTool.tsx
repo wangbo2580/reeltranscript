@@ -93,7 +93,13 @@ export function SubtitleConvertTool({ mode, bridge }: Props) {
     if (!output) return;
     navigator.clipboard.writeText(output).then(() => {
       setCopied(true);
-      trackEvent("copy_result_click", { tool: mode });
+      trackEvent("result_copy", {
+        platform: "upload",
+        surface: mode,
+        workflow_mode: "single",
+        result_type: "converted_subtitle",
+        outcome: "succeeded",
+      });
       setTimeout(() => setCopied(false), 2000);
     });
   }
@@ -107,7 +113,13 @@ export function SubtitleConvertTool({ mode, bridge }: Props) {
     a.download = cfg.outName;
     a.click();
     URL.revokeObjectURL(href);
-    trackEvent("download_click", { tool: mode });
+    trackEvent("result_download", {
+      platform: "upload",
+      surface: mode,
+      workflow_mode: "single",
+      format: mode,
+      outcome: "succeeded",
+    });
   }
 
   return (

@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import type { ScriptAnalysis } from "@/lib/script-analysis";
+import { analyzeTranscript, type ScriptAnalysis } from "@/lib/script-analysis";
 import { ScriptAnalysisPanel } from "@/components/results/ScriptAnalysisPanel";
 import { TranscriptBody, type TranscriptViewMode } from "@/components/results/TranscriptBody";
 import { useAuth } from "@/lib/useAuth";
+import { trackEvent } from "@/lib/analytics";
 
 type LibraryItem = {
   id: string;
@@ -29,6 +30,7 @@ export function LibraryClient() {
   const [selected, setSelected] = useState<LibraryItem | null>(null);
   const [draftTitle, setDraftTitle] = useState("");
   const [draftTags, setDraftTags] = useState("");
+  const [draftTranscript, setDraftTranscript] = useState("");
   const [savingMetadata, setSavingMetadata] = useState(false);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
@@ -98,6 +100,13 @@ export function LibraryClient() {
     setHighlightedSegment(null);
     setDraftTitle(item.title ?? "");
     setDraftTags(item.tags.join(", "));
+    setDraftTranscript(item.transcript);
+    trackEvent("analysis_viewed", {
+      platform: item.platform,
+      surface: "library",
+      workflow_mode: "single",
+      outcome: "viewed",
+    });
   }
 
   function showEvidence(segmentIndex: number) {
@@ -119,20 +128,50 @@ export function LibraryClient() {
       .map((tag) => tag.trim())
       .filter(Boolean)
       .slice(0, 10);
+    const transcript = draftTranscript.trim();
+    const transcriptChanged = transcript !== item.transcript;
+    const analysis = transcriptChanged ? analyzeTranscript(transcript) : item.analysis;
     try {
       const response = await fetch(`/api/library/${item.id}`, {
         method: "PATCH",
         credentials: "include",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ title: draftTitle, tags }),
+        body: JSON.stringify({
+          title: draftTitle,
+          tags,
+          ...(transcriptChanged ? { transcript, analysis } : {}),
+        }),
       });
       if (!response.ok) {
         const body = (await response.json().catch(() => null)) as { error?: string } | null;
         throw new Error(body?.error || "Could not update this transcript.");
       }
-      const updated = { ...item, title: draftTitle.trim() || null, tags };
+      const updated = {
+        ...item,
+        title: draftTitle.trim() || null,
+        tags,
+        transcript,
+        analysis,
+        timestamps: transcriptChanged ? [] : item.timestamps,
+      };
       setSelected(updated);
       setItems((current) => current.map((entry) => (entry.id === item.id ? updated : entry)));
+      trackEvent("library_update", {
+        platform: item.platform,
+        surface: "library",
+        workflow_mode: "single",
+        transcript_corrected: transcriptChanged,
+        outcome: "succeeded",
+      });
+      if (transcriptChanged) {
+        trackEvent("research_correction", {
+          platform: item.platform,
+          surface: "library",
+          workflow_mode: "single",
+          field: "transcript",
+          outcome: "edited",
+        });
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not update this transcript.");
     } finally {
@@ -250,6 +289,11 @@ export function LibraryClient() {
                 mode={viewMode}
                 onModeChange={setViewMode}
                 highlightIndex={highlightedSegment}
+                analyticsProps={{
+                  platform: selected.platform,
+                  surface: "library",
+                  workflow_mode: "single",
+                }}
               />
             </div>
             <form
@@ -259,6 +303,19 @@ export function LibraryClient() {
               }}
               className="mt-5 grid gap-3 rounded-xl border border-linesub bg-canvas/40 p-4 sm:grid-cols-2"
             >
+              <label className="text-xs font-medium text-muted sm:col-span-2">
+                Correct transcript
+                <textarea
+                  value={draftTranscript}
+                  onChange={(event) => setDraftTranscript(event.target.value)}
+                  rows={8}
+                  maxLength={100_000}
+                  className="mt-1.5 w-full resize-y rounded-lg border border-line bg-canvas px-3 py-2 text-sm leading-6 text-body outline-none focus:border-iris"
+                />
+                <span className="mt-1 block text-[11px] leading-5 text-faint">
+                  Editing the transcript clears old timestamp links and regenerates the structure draft so evidence is never shown against stale text.
+                </span>
+              </label>
               <label className="text-xs font-medium text-muted">
                 Research title
                 <input
@@ -284,7 +341,7 @@ export function LibraryClient() {
                   disabled={savingMetadata}
                   className="rounded-lg border border-iris/50 bg-iris/[0.08] px-3.5 py-2 text-xs font-semibold text-irislight disabled:opacity-60"
                 >
-                  {savingMetadata ? "Saving…" : "Save title and tags"}
+                  {savingMetadata ? "Saving…" : "Save research changes"}
                 </button>
               </div>
             </form>

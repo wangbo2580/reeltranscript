@@ -48,7 +48,14 @@ export function Pricing() {
     }
     setCheckoutPlan(plan);
     try {
-      trackEvent("checkout_start", { plan, provider: "creem" });
+      trackEvent("checkout_start", {
+        plan,
+        provider: "creem",
+        platform: "not_applicable",
+        surface: "pricing",
+        workflow_mode: "billing",
+        outcome: "started",
+      });
       trackEvent("begin_checkout", { plan, provider: "creem", ...commerceDetails(plan) });
       const response = await fetch("/api/checkout/creem", {
         method: "POST",
@@ -93,7 +100,12 @@ export function Pricing() {
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (!entry.isIntersecting) return;
-        trackEventOncePerSession("pricing_view", { location: "homepage" });
+        trackEventOncePerSession("pricing_view", {
+          platform: "not_applicable",
+          surface: "homepage_pricing",
+          workflow_mode: "billing",
+          outcome: "viewed",
+        });
         observer.disconnect();
       },
       { threshold: 0.35 },

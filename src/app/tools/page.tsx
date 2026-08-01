@@ -8,7 +8,7 @@ import { FUNNEL_TOOLS } from "@/lib/funnel-tools";
 const LAUNCH_TOOL_SLUGS = new Set(["srt-to-txt", "vtt-to-srt", "srt-editor", "mp3-to-text"]);
 
 export const metadata: Metadata = {
-  title: "Free Video & Subtitle Tools — ReelTranscript",
+  title: "Free Video & Subtitle Tools",
   description:
     "Free in-browser tools for creators: extract audio from video, convert subtitles (SRT/VTT/TXT), edit captions, and transcribe audio to text. No signup.",
   alternates: { canonical: "/tools" },

@@ -1,6 +1,7 @@
 import { currentUser } from "@/server/auth";
 import { getEnv } from "@/server/env";
 import { errorJson, json } from "@/server/http";
+import { analyzeTranscript } from "@/lib/script-analysis";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +22,7 @@ export async function PATCH(req: Request, { params }: Params): Promise<Response>
   const body = (await req.json().catch(() => null)) as {
     title?: string;
     tags?: string[];
+    transcript?: string;
   } | null;
   if (!body) return errorJson("Invalid update.", 400);
 
@@ -30,17 +32,30 @@ export async function PATCH(req: Request, { params }: Params): Promise<Response>
     .map((tag) => tag.trim().slice(0, 40))
     .filter(Boolean)
     .slice(0, 10);
+  const hasTranscriptUpdate = typeof body.transcript === "string";
+  const transcript = hasTranscriptUpdate ? body.transcript!.trim() : null;
+  if (hasTranscriptUpdate && (!transcript || transcript.length > 100_000)) {
+    return errorJson("Transcript must be between 1 and 100,000 characters.", 400);
+  }
+  const analysisJson = hasTranscriptUpdate
+    ? JSON.stringify(analyzeTranscript(transcript!))
+    : null;
 
   const result = await env.DB.prepare(
     `UPDATE saved_transcripts
-       SET title = ?1, tags_json = ?2, updated_at = datetime('now')
-     WHERE id = ?3 AND user_id = ?4`,
+       SET title = ?1,
+           tags_json = ?2,
+           transcript = CASE WHEN ?3 IS NULL THEN transcript ELSE ?3 END,
+           timestamps_json = CASE WHEN ?3 IS NULL THEN timestamps_json ELSE '[]' END,
+           analysis_json = CASE WHEN ?3 IS NULL THEN analysis_json ELSE ?4 END,
+           updated_at = datetime('now')
+     WHERE id = ?5 AND user_id = ?6`,
   )
-    .bind(title, JSON.stringify(tags), id, user.id)
+    .bind(title, JSON.stringify(tags), transcript, analysisJson, id, user.id)
     .run();
 
   if (result.meta.changes === 0) return errorJson("Library item not found.", 404);
-  return json({ updated: true, title, tags });
+  return json({ updated: true, title, tags, transcriptEdited: hasTranscriptUpdate });
 }
 
 export async function DELETE(req: Request, { params }: Params): Promise<Response> {

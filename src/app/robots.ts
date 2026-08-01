@@ -6,7 +6,10 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/api/", "/files/", "/account", "/library", "/batch", "/pro/"],
+      // Workspace and payment-return pages carry explicit noindex metadata.
+      // Let crawlers read that directive; blocking them here can leave a URL-only
+      // result because the crawler never sees the noindex tag.
+      disallow: ["/api/", "/files/"],
     },
     sitemap: `${SITE.url}/sitemap.xml`,
     host: SITE.url,
