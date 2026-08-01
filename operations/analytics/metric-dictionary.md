@@ -1,7 +1,7 @@
 # ReelTranscript metric dictionary
 
 Date: 2026-08-01
-Evidence state: `partial` until the new events are visible in GA4/Plausible and migration `0006_operational_funnel.sql` is applied.
+Evidence state: `partial` until the new events are visible in GA4/Plausible; migration `0006_operational_funnel.sql` was applied to production on 2026-08-01.
 Privacy rule: never send or store source URLs, transcript text, filenames, email, user id, raw IP, checkout URL, or free-form provider errors.
 
 ## Canonical funnel events
@@ -55,7 +55,7 @@ Supporting product events: `research_correction`, `evidence_jump`, and `library_
 ## Reconciliation sources
 
 1. GA4/Plausible: page, acquisition, UI adoption, and consent-aware funnel direction.
-2. D1 `operational_funnel`: privacy-safe server stages and failure counts after migration 0006.
+2. D1 `operational_funnel`: privacy-safe server stages and failure counts; migration 0006 is present in production.
 3. D1 `operational_metrics`: resolver/ASR attempts, successes, and billable duration by provider.
 4. D1 billing tables and Creem: checkout/order/subscription truth.
 5. Benchmark raw rows: stopwatch, correction cost, evidence and export scores.

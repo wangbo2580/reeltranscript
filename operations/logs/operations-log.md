@@ -2,6 +2,27 @@
 
 本文件采用追加式记录。新记录写在文件顶部，不删除旧事实；纠正历史记录时增加新的“更正”条目。
 
+## 2026-08-01｜生产提交与部署更正
+
+### 事实
+
+- 用户在本轮后续消息中明确授权 commit 和 deploy；此前“未获部署授权”的记录因此被后续授权取代。
+- `0006_operational_funnel.sql` 已在迁移前完成远端 D1 导出备份，随后成功应用；远端迁移列表为空，`operational_funnel` 表查询成功。
+- 生产 Worker 已由本轮发布分支部署。Cloudflare 所需 9 个 secret 名称均仍存在，没有读取、输出或修改 secret 值。
+- Post-deploy smoke：HTTP apex 和 `www` 均 308 到 canonical；首页、Extractor、robots、API 正常；17/17 sitemap URL 返回 200；Instagram 与 Batch 继续 noindex。
+
+### 验证
+
+- `npm run check`：TypeScript、ESLint、Node 34/34、Vitest 37/37、Next.js production build 通过。
+- OpenNext/Cloudflare production deploy 通过；生产 smoke 全部通过。
+- `PRELAUNCH_OPEN_ACCESS=false`；没有打开生产测试开关、没有付款、没有修改生产 secret、没有外部发布。
+
+### 剩余缺口
+
+- GA4 unwanted referrals 仍需后台人工配置；GA4/Plausible/GSC 数据仍需等待平台刷新。
+- Instagram 46 条闸门和完整 benchmark 仍受现有额度/授权边界约束，页面保持 noindex。
+- Next.js `middleware` 命名弃用与 OpenNext Windows 兼容提醒均为非阻断警告。
+
 ## 2026-08-01｜P0/P1 本地执行与只读生产核验
 
 ### 事实
