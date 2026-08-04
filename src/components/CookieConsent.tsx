@@ -3,7 +3,11 @@
 import Script from "next/script";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { GA_MEASUREMENT_ID, GA_READY_EVENT } from "@/lib/analytics";
+import {
+  ensureGoogleTagQueue,
+  GA_MEASUREMENT_ID,
+  GA_READY_EVENT,
+} from "@/lib/analytics";
 
 const KEY = "rt_cookie_consent"; // "accepted" | "rejected"
 const CLARITY_ID = process.env.NEXT_PUBLIC_CLARITY_ID;
@@ -32,12 +36,9 @@ export function CookieConsent() {
 
   useEffect(() => {
     if (consent !== "accepted") return;
-    window.dataLayer ??= [];
-    window.gtag ??= (...args: unknown[]) => {
-      window.dataLayer?.push(args);
-    };
-    window.gtag("js", new Date());
-    window.gtag("config", GA_MEASUREMENT_ID, {
+    const gtag = ensureGoogleTagQueue(window);
+    gtag("js", new Date());
+    gtag("config", GA_MEASUREMENT_ID, {
       anonymize_ip: true,
       send_page_view: false,
     });

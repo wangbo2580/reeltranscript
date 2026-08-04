@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { failureCategory, safePagePath } from "../src/lib/analytics";
+import {
+  ensureGoogleTagQueue,
+  failureCategory,
+  safePagePath,
+} from "../src/lib/analytics";
 
 test("analytics failure categories never expose raw source data", () => {
   assert.equal(failureCategory("Too many requests", 429), "rate_limit");
@@ -14,4 +18,23 @@ test("analytics page dimension excludes query parameters and checkout identifier
     safePagePath({ pathname: "/pro/success" }),
     "/pro/success",
   );
+});
+
+test("GA4 queue preserves the arguments-object command contract", () => {
+  const target: {
+    dataLayer?: unknown[];
+    gtag?: (...args: unknown[]) => void;
+  } = {};
+
+  ensureGoogleTagQueue(target);
+  target.gtag?.("event", "transcription_completed", { outcome: "succeeded" });
+
+  assert.equal(target.dataLayer?.length, 1);
+  const command = target.dataLayer?.[0] as IArguments;
+  assert.equal(Object.prototype.toString.call(command), "[object Arguments]");
+  assert.deepEqual(Array.from(command), [
+    "event",
+    "transcription_completed",
+    { outcome: "succeeded" },
+  ]);
 });

@@ -30,6 +30,23 @@ declare global {
   }
 }
 
+type GoogleTagTarget = Pick<Window, "dataLayer" | "gtag">;
+
+/**
+ * Install the queue shape required by gtag.js. Google processes command
+ * arguments objects here; pushing rest-parameter arrays leaves the tag loaded
+ * but the queued config and events are not dispatched.
+ */
+export function ensureGoogleTagQueue(target: GoogleTagTarget): NonNullable<Window["gtag"]> {
+  target.dataLayer ??= [];
+  target.gtag ??= function gtag() {
+    // gtag.js requires the function's arguments object, not a rest-parameter array.
+    // eslint-disable-next-line prefer-rest-params
+    target.dataLayer?.push(arguments);
+  };
+  return target.gtag;
+}
+
 function plausibleClient(): PlausibleFunction {
   if (window.plausible) return window.plausible;
   const queued: PlausibleFunction = (...args: unknown[]) => {

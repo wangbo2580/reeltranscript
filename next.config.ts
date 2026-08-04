@@ -3,6 +3,10 @@ import type { NextConfig } from "next";
 const developmentScriptPolicy = process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : "";
 
 const nextConfig: NextConfig = {
+	experimental: {
+		// Keep Next/OpenNext builds viable on the low-memory Windows release host.
+		cpus: 1,
+	},
 	async headers() {
 		return [
 			{
