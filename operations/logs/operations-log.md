@@ -2,6 +2,38 @@
 
 本文件采用追加式记录。新记录写在文件顶部，不删除旧事实；纠正历史记录时增加新的“更正”条目。
 
+## 2026-08-04｜GA4 可读性恢复阶段 1（生产已验证，等待标准报表入账）
+
+### 事实与判断
+
+- Growth Console 行动 `#1` 已由 `backlog` 更新为 `in_progress`。行动基线为 GA4 `COMPLETED / DATA_INSUFFICIENT / rowsWritten=0`；阶段完成门仍是新窗口 `VERIFIED` 且 `rowsWritten>0`，没有把代码或实时事件成功冒充增长有效。
+- GA4 管理后台确认唯一映射为 Property `547096987` → Web stream `15325178297` → Measurement ID `G-GKT8HWPBPM`；生产配置、部署绑定和 bundle 均使用同一 Measurement ID。
+- 修复前生产会加载 `gtag/js?id=G-GKT8HWPBPM` 并排入 `page_view`，但没有 GA4 collect。代码把命令以普通数组推入 `dataLayer`，与 Google 官方 `dataLayer.push(arguments)` 初始化契约不一致，因此判断为实际发送链路缺陷，而不是 0 用户证据。
+
+### 动作与代码证据
+
+- `src/lib/analytics.ts` 新增单一 gtag 队列初始化器，按标准契约推入 `arguments` 对象；`src/components/CookieConsent.tsx` 在同意后复用该初始化器，保留显式同意门和 `send_page_view:false` 的 SPA 页面事件逻辑。
+- `tests/analytics.test.ts` 新增回归测试，锁定命令队列必须为 `[object Arguments]`，并验证 `transcription_completed` 参数不变；`next.config.ts` 把 Next 构建 worker 限制为 1，适配本机低内存发布环境。
+- 代码提交 `f309eab`（`fix: restore GA4 event dispatch`）只包含上述 4 个文件，已推送到 `origin/agent/reeltranscript-p0-p1-funnel-workflow`。用户已有 `README.md` 与 `operations/plans|status|trackers` 改动未被覆盖或纳入暂存。
+
+### 验证与资源终态
+
+- `npm.cmd run typecheck`、`npm.cmd run lint` 均通过；`npx.cmd tsx --test --test-concurrency=1 tests/*.test.ts` 35/35 通过；`npm.cmd run test:vitest -- --reporter=verbose --maxWorkers=1 --minWorkers=1` 37/37 通过。
+- 资源释放后按单进程顺序重跑：Next production build 通过（29 routes），OpenNext/Cloudflare build 在 1 worker 下通过并生成 `.open-next/worker.js`。此前 `spawn UNKNOWN`、`failed to create new OS thread` 和并行 OpenNext 退出码 `3221226505` 均归类为低内存环境中断，不是产品断言失败。
+- 使用既有 `.open-next` 产物完成范围明确的 Cloudflare 部署，生产 Worker Version ID 为 `49fd620f-2127-4e2e-8500-81d933d7fc9e`；没有修改 D1、R2 或远端 secret。apex/`www` HTTP 与 HTTPS canonical 跳转正常，首页、Extractor、robots、sitemap 均返回 200。
+
+### 生产核心流程与 GA4 证据
+
+- 无扩展应用内浏览器访问唯一窗口：`utm_source=codex`、`utm_medium=qa`、`utm_campaign=ga4_recovery_20260804`、`utm_content=iab_core_49fd620f`。显式 `Accept all` 后，`www.google-analytics.com/g/collect` 对 Property `G-GKT8HWPBPM` 返回 HTTP 204。
+- 在同一窗口提交公开样本 `https://www.tiktok.com/@bcemercer/video/7556306061293210883`；生产 `/api/transcribe` 返回 200，并显示真实 transcript、来源链接及 Hook/Problem/Solution/Proof/CTA 结构稿。
+- 两个 GA4 批量 collect 均返回 204，逐行解码确认 `transcript_submit`、`resolver_succeeded`、`transcription_started`、`transcription_completed`、`analysis_viewed` 全部发送到 `G-GKT8HWPBPM`，且每个事件携带上述唯一 UTM。
+- GA4 Realtime Data API 随后对 Property `547096987` 返回 5 行：上述 5 个事件各 `eventCount=1`，确认平台实时接收与 Property 映射正确。
+
+### 当前缺口
+
+- 生产验证后以 `2026-08-04` 为显式起止日期两次重跑 Growth Console GA4 collector；事件、落地页和来源标准报表仍全部 0 行，结果均为 `COMPLETED / DATA_INSUFFICIENT / rowsWritten=0`。这与已出现的 Realtime 事件不矛盾，属于 GA4 标准报表尚未入账的外部时间门。
+- 行动 `#1` 因未满足 `VERIFIED + rowsWritten>0` 继续保持 `in_progress`，不更新为 `completed_pending_review`。下一次复查应重采包含 `2026-08-04` 的窗口；达到门槛后再更新状态并保留 D1/D3 复查。
+
 ## 2026-08-01｜生产提交与部署更正
 
 ### 事实
