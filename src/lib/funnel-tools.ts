@@ -43,9 +43,9 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
     label: "SRT to TXT",
     cardDesc: "Strip timecodes from subtitles into clean plain text",
     meta: {
-      title: "SRT to TXT Converter — Free, Online, No Upload",
+      title: "SRT to TXT / Text Converter — Free, No Upload",
       description:
-        "Convert an .srt subtitle file to clean plain text in your browser. Removes timecodes and numbering. Free, instant, nothing leaves your device.",
+        "Convert an SRT file to TXT or clean plain text online. Remove timecodes and cue numbers in your browser — free, instant, private, and no upload.",
     },
     hero: {
       h1: "SRT to TXT",
@@ -70,6 +70,21 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
           "An .srt file is great for video players, but useless when you just want the words. This tool removes the cue numbers and the timestamp lines (like 00:00:01,500 --> 00:00:04,000) and leaves you with clean, readable text you can paste into a doc, blog post, or email.",
       },
       {
+        heading: "SRT to TXT and SRT to text are the same conversion",
+        body:
+          "Whether you searched for SRT to TXT, SRT to text, SRT to text file, or convert SRT file to text, the goal is the same: keep the spoken words and remove subtitle formatting. The download uses the .txt extension, so it opens in Notepad, TextEdit, Google Docs, Word, and most writing tools.",
+      },
+      {
+        heading: "What the converter removes — and what it keeps",
+        items: [
+          "Removes cue numbers such as 1, 2, and 3",
+          "Removes SRT and WebVTT timestamp lines",
+          "Keeps the subtitle text in its original order",
+          "Keeps each caption cue on its own text line",
+          "Lets you copy the result or download a UTF-8 .txt file",
+        ],
+      },
+      {
         heading: "Everything runs in your browser",
         body:
           "Your subtitle file never leaves your device. The conversion happens locally in JavaScript — there's no upload, no account, and no waiting on a server. That makes it instant and private, even for client work.",
@@ -92,6 +107,10 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
       {
         q: "Does it work with .vtt files too?",
         a: "Yes — it parses both SRT and WebVTT timestamps. If you want to keep timecodes and just change format, use the VTT to SRT tool instead.",
+      },
+      {
+        q: "Can I convert an SRT file to a TXT file without installing software?",
+        a: "Yes. Add the SRT file in this page and download the cleaned result as a .txt file. The conversion runs in your browser, so there is nothing to install and no server upload.",
       },
       {
         q: "What if I only have the video, not a subtitle file?",
