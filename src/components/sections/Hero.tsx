@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { TrackedLink } from "@/components/TrackedLink";
 import { TranscribeTool } from "@/components/TranscribeTool";
 import { SectionLabel } from "@/components/ui/SectionLabel";
 import { PLATFORMS } from "@/lib/site";
@@ -45,6 +46,51 @@ export function Hero() {
           <span aria-hidden="true" className="hidden text-irislight/70 sm:inline">·</span>
           <span>No credit card</span>
         </div>
+
+        <nav
+          aria-label="Choose a transcription workflow"
+          className="mx-auto mt-5 flex max-w-[900px] flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[13px]"
+        >
+          <TrackedLink
+            href="/blog/transcribe-tiktok-video"
+            eventName="workflow_path_click"
+            eventProps={{
+              source_page: "/",
+              destination: "/blog/transcribe-tiktok-video",
+              intent: "transcription_help",
+              placement: "homepage_after_tool",
+            }}
+            className="text-irislight underline decoration-iris/35 underline-offset-4 transition-colors hover:text-body"
+          >
+            Follow the TikTok workflow
+          </TrackedLink>
+          <TrackedLink
+            href="/tiktok-script-extractor"
+            eventName="workflow_path_click"
+            eventProps={{
+              source_page: "/",
+              destination: "/tiktok-script-extractor",
+              intent: "script_analysis",
+              placement: "homepage_after_tool",
+            }}
+            className="text-irislight underline decoration-iris/35 underline-offset-4 transition-colors hover:text-body"
+          >
+            Study script structure
+          </TrackedLink>
+          <TrackedLink
+            href="/tools/mp3-to-text"
+            eventName="workflow_path_click"
+            eventProps={{
+              source_page: "/",
+              destination: "/tools/mp3-to-text",
+              intent: "file_upload",
+              placement: "homepage_after_tool",
+            }}
+            className="text-irislight underline decoration-iris/35 underline-offset-4 transition-colors hover:text-body"
+          >
+            Upload an audio file
+          </TrackedLink>
+        </nav>
 
         <div className="mt-5 flex flex-wrap justify-center gap-2">
           {PLATFORMS.map((p) => (

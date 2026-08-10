@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { TrackedLink } from "@/components/TrackedLink";
 import { Markdown } from "@/lib/markdown";
 import { BLOG_POSTS } from "@/lib/seo-pages";
 import { BLOG_BODIES } from "@/content/blog";
@@ -36,6 +37,7 @@ export default async function BlogPostPage({ params }: Params) {
   const post = BLOG_POSTS.find((p) => p.slug === slug);
   const body = BLOG_BODIES[slug];
   if (!post || !body) notFound();
+  const isTikTokWorkflowGuide = slug === "transcribe-tiktok-video";
 
   return (
     <>
@@ -58,18 +60,71 @@ export default async function BlogPostPage({ params }: Params) {
           <Markdown source={body} />
         </article>
 
-        <div className="mt-12 rounded-xl border border-iris/30 bg-overlay p-6 text-center">
-          <div className="mb-1 text-base font-bold text-ink">Try it on a real video</div>
-          <p className="mb-4 text-sm text-muted">
-            Paste a public link and turn the spoken audio into text. 3 free per day, no signup.
-          </p>
-          <Link
-            href="/"
-            className="inline-flex min-h-10 items-center justify-center rounded-lg border border-irislight/35 bg-iris px-5 text-sm font-semibold text-white transition-colors hover:bg-irisdeep"
-          >
-            Open the free transcriber
-          </Link>
-        </div>
+        {isTikTokWorkflowGuide ? (
+          <section className="mt-12 rounded-xl border border-iris/30 bg-overlay p-6">
+            <h2 className="mb-1 text-center text-base font-bold text-ink">
+              Choose the path that matches your source
+            </h2>
+            <p className="mb-5 text-center text-sm text-muted">
+              Use a public TikTok URL, upload audio you already have, or move from a transcript
+              into a reviewable script-structure draft.
+            </p>
+            <div className="grid gap-3 sm:grid-cols-3">
+              {[
+                {
+                  href: "/",
+                  label: "Paste a public TikTok URL",
+                  intent: "url_transcription",
+                },
+                {
+                  href: "/tools/mp3-to-text",
+                  label: "Upload an audio file",
+                  intent: "file_upload",
+                },
+                {
+                  href: "/tiktok-script-extractor",
+                  label: "Study script structure",
+                  intent: "script_analysis",
+                },
+              ].map((path) => (
+                <TrackedLink
+                  key={path.href}
+                  href={path.href}
+                  eventName="workflow_path_click"
+                  eventProps={{
+                    source_page: "/blog/transcribe-tiktok-video",
+                    destination: path.href,
+                    intent: path.intent,
+                    placement: "guide_workflow_paths",
+                  }}
+                  className="inline-flex min-h-12 items-center justify-center rounded-lg border border-irislight/35 bg-iris px-4 text-center text-sm font-semibold text-white transition-colors hover:bg-irisdeep"
+                >
+                  {path.label}
+                </TrackedLink>
+              ))}
+            </div>
+          </section>
+        ) : (
+          <div className="mt-12 rounded-xl border border-iris/30 bg-overlay p-6 text-center">
+            <div className="mb-1 text-base font-bold text-ink">Try it on a real video</div>
+            <p className="mb-4 text-sm text-muted">
+              Paste a public link and turn the spoken audio into text. 3 free per day, no signup.
+            </p>
+            <TrackedLink
+              href="/"
+              eventName="workflow_path_click"
+              eventProps={{
+                source_page: `/blog/${slug}`,
+                destination: "/",
+                intent: "url_transcription",
+                placement: "blog_footer_cta",
+              }}
+              className="inline-flex min-h-10 items-center justify-center rounded-lg border border-irislight/35 bg-iris px-5 text-sm font-semibold text-white transition-colors hover:bg-irisdeep"
+            >
+              Open the free transcriber
+            </TrackedLink>
+          </div>
+        )}
       </main>
       <Footer />
     </>
