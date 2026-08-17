@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { SeoLanding } from "@/components/sections/SeoLanding";
+import { TrackedLink } from "@/components/TrackedLink";
 import { safeJsonLd } from "@/lib/json-ld";
 
 export const metadata: Metadata = {
@@ -71,6 +72,37 @@ export default function TikTokScriptExtractorPage() {
         opening hook, the pain being named, the proposed solution, the evidence, and the final
         call to action without trusting a black-box score.
       </p>
+
+      <h2>Transcript generator or script extractor?</h2>
+      <p>
+        Use the transcript generator when you only need the exact spoken words, timestamps, and
+        a text download. Stay here when the job is to inspect how a short video moves from its
+        opening line to evidence and a call to action.
+      </p>
+      <div className="not-prose grid gap-3 sm:grid-cols-2" aria-label="Choose a TikTok workflow">
+        <TrackedLink
+          href="/"
+          eventName="workflow_path_click"
+          eventProps={{
+            source_page: "/tiktok-script-extractor",
+            destination: "/",
+            intent: "transcript_only",
+            placement: "script_extractor_intent_split",
+          }}
+          className="rounded-xl border border-line bg-canvas/40 p-4 transition-colors hover:border-iris"
+        >
+          <span className="block text-sm font-semibold text-ink">I only need the transcript</span>
+          <span className="mt-1 block text-xs leading-5 text-muted">
+            Generate text and timestamps from a public TikTok URL.
+          </span>
+        </TrackedLink>
+        <div className="rounded-xl border border-iris/40 bg-iris/[0.08] p-4">
+          <span className="block text-sm font-semibold text-ink">I want to study the script</span>
+          <span className="mt-1 block text-xs leading-5 text-muted">
+            Keep the transcript visible while reviewing Hook, Problem, Solution, Proof, and CTA.
+          </span>
+        </div>
+      </div>
 
       <h2>What the evidence-first result looks like</h2>
       <p>

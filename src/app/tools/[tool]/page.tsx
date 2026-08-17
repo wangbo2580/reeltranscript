@@ -6,12 +6,21 @@ import { FileTranscribeTool } from "@/components/tools/FileTranscribeTool";
 import { AudioExtractTool } from "@/components/tools/AudioExtractTool";
 import { FUNNEL_TOOLS, getTool, type FunnelTool } from "@/lib/funnel-tools";
 
-const INDEXED_TOOLS = new Set(["srt-to-txt", "vtt-to-srt", "srt-editor", "mp3-to-text"]);
+const INDEXED_TOOLS = new Set([
+  "srt-to-txt",
+  "vtt-to-srt",
+  "srt-editor",
+  "mp3-to-text",
+  "audio-extractor",
+  "video-to-mp3",
+]);
 
 type Params = { params: Promise<{ tool: string }> };
 
 export function generateStaticParams() {
-  return FUNNEL_TOOLS.map((t) => ({ tool: t.slug }));
+  return FUNNEL_TOOLS.filter((t) => t.slug !== "extract-audio-from-video").map((t) => ({
+    tool: t.slug,
+  }));
 }
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {

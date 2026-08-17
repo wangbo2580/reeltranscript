@@ -24,11 +24,12 @@ const nextConfig: NextConfig = {
 							"object-src 'none'",
 							"frame-ancestors 'none'",
 							"form-action 'self'",
-							`script-src 'self' 'unsafe-inline'${developmentScriptPolicy} https://plausible.io https://www.googletagmanager.com https://www.clarity.ms https://analytics.ahrefs.com`,
+							`script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:${developmentScriptPolicy} https://plausible.io https://www.googletagmanager.com https://www.clarity.ms https://analytics.ahrefs.com https://unpkg.com`,
 							"style-src 'self' 'unsafe-inline'",
 							"font-src 'self' data:",
 							"img-src 'self' data: blob: https:",
-							"connect-src 'self' https://plausible.io https://www.google-analytics.com https://region1.google-analytics.com https://*.clarity.ms https://analytics.ahrefs.com",
+							"connect-src 'self' blob: https://plausible.io https://www.google-analytics.com https://region1.google-analytics.com https://*.clarity.ms https://analytics.ahrefs.com https://unpkg.com",
+							"worker-src 'self' blob:",
 							"upgrade-insecure-requests",
 						].join("; "),
 					},
@@ -38,6 +39,7 @@ const nextConfig: NextConfig = {
 	},
 	async redirects() {
 		return [
+			{ source: "/tools/extract-audio-from-video", destination: "/tools/audio-extractor", permanent: true },
 			{ source: "/tiktok-to-text", destination: "/", permanent: true },
 			{ source: "/tiktok-audio-to-text", destination: "/", permanent: true },
 			{ source: "/tiktok-transcript-for-creators", destination: "/", permanent: true },

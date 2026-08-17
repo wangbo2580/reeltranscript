@@ -35,6 +35,8 @@ const LAUNCH_TOOL_HREFS = new Set([
   "/tools/vtt-to-srt",
   "/tools/srt-editor",
   "/tools/mp3-to-text",
+  "/tools/audio-extractor",
+  "/tools/video-to-mp3",
 ]);
 
 export function ToolLanding({ slug, h1, h1Accent, subhead, steps, sections, faqs, tool }: Props) {

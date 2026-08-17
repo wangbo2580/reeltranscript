@@ -75,7 +75,7 @@ export function Hero() {
             }}
             className="text-irislight underline decoration-iris/35 underline-offset-4 transition-colors hover:text-body"
           >
-            Study script structure
+            Analyze Hook, Proof &amp; CTA
           </TrackedLink>
           <TrackedLink
             href="/tools/mp3-to-text"

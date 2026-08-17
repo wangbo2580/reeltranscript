@@ -2,7 +2,14 @@ import type { MetadataRoute } from "next";
 import { SITE } from "@/lib/site";
 import { STATIC_ROUTES } from "@/lib/seo-pages";
 
-const LAUNCH_TOOLS = ["srt-to-txt", "vtt-to-srt", "srt-editor", "mp3-to-text"] as const;
+const LAUNCH_TOOLS = [
+  "srt-to-txt",
+  "vtt-to-srt",
+  "srt-editor",
+  "mp3-to-text",
+  "audio-extractor",
+  "video-to-mp3",
+] as const;
 
 // Instagram remains noindex and outside the sitemap until the real-URL
 // resolver success-rate gate is met.

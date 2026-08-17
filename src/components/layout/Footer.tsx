@@ -9,6 +9,8 @@ export function Footer() {
     { label: "How to Get a TikTok Transcript", href: "/blog/how-to-get-tiktok-transcript" },
     { label: "SRT to TXT", href: "/tools/srt-to-txt" },
     { label: "VTT to SRT", href: "/tools/vtt-to-srt" },
+    { label: "Audio Extractor", href: "/tools/audio-extractor" },
+    { label: "Video to MP3", href: "/tools/video-to-mp3" },
     { label: "Subtitle Tools", href: "/tools" },
   ];
 

@@ -5,7 +5,14 @@ import { Footer } from "@/components/layout/Footer";
 import { SectionLabel } from "@/components/ui/SectionLabel";
 import { FUNNEL_TOOLS } from "@/lib/funnel-tools";
 
-const LAUNCH_TOOL_SLUGS = new Set(["srt-to-txt", "vtt-to-srt", "srt-editor", "mp3-to-text"]);
+const LAUNCH_TOOL_SLUGS = new Set([
+  "srt-to-txt",
+  "vtt-to-srt",
+  "srt-editor",
+  "mp3-to-text",
+  "audio-extractor",
+  "video-to-mp3",
+]);
 
 export const metadata: Metadata = {
   title: "Free Video & Subtitle Tools",

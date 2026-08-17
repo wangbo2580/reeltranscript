@@ -305,27 +305,27 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
     label: "Audio Extractor",
     cardDesc: "Pull the audio track out of any video file",
     meta: {
-      title: "Audio Extractor — Extract Audio from Video Free, In-Browser",
+      title: "Audio Extractor — Extract WAV or MP3 from Video Free",
       description:
-        "Extract the audio track from any video to MP3 in your browser. No upload, no watermark, no signup. Fast, private, and free.",
+        "Extract the audio track from any video as WAV or MP3 in your browser. No upload, no watermark, no signup. Fast, private, and free.",
     },
     hero: {
       h1: "Audio",
       h1Accent: "Extractor",
       subhead:
-        "Pull the sound out of any video and save it as MP3 — right in your browser. No upload, no watermark, no signup.",
+        "Pull the sound out of any video and choose an editable WAV or compact MP3 — right in your browser. No upload or signup.",
     },
     steps: [
       { n: "1", t: "Choose a video", d: "MP4, MOV, WebM, MKV and more" },
       { n: "2", t: "We extract the audio", d: "Processed locally with in-browser ffmpeg" },
-      { n: "3", t: "Download MP3", d: "Save the audio track to your device" },
+      { n: "3", t: "Choose WAV or MP3", d: "Keep an editing copy or a smaller listening file" },
     ],
     bridge: BRIDGE_TO_TRANSCRIBE,
     sections: [
       {
         heading: "Get just the audio from a video",
         body:
-          "Want the soundtrack, a quote, or the voice from a video without the picture? This tool extracts the audio track and saves it as an MP3. It runs entirely in your browser using WebAssembly — your video is never uploaded to a server.",
+          "Want the soundtrack, a quote, or the voice from a video without the picture? This tool extracts the audio track as WAV for editing or MP3 for a smaller listening file. It runs entirely in your browser using WebAssembly — your video is never uploaded to a server.",
       },
       {
         heading: "Private, no watermarks, no limits from us",
@@ -349,6 +349,10 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
       {
         q: "The first run is slow — why?",
         a: "The in-browser converter (about 25 MB) loads once on first use, then is cached. After that, extraction is fast.",
+      },
+      {
+        q: "Should I choose WAV or MP3?",
+        a: "Choose WAV when you want an uncompressed editing or transcription file. Choose MP3 when you want a smaller file for listening and sharing.",
       },
       {
         q: "Can I get the words, not just the audio?",
@@ -431,8 +435,8 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
     },
     steps: [
       { n: "1", t: "Pick a video", d: "MP4, MOV, WebM, MKV, AVI and more" },
-      { n: "2", t: "Convert to MP3", d: "In-browser ffmpeg — no server, no upload" },
-      { n: "3", t: "Download", d: "Save your MP3 instantly" },
+      { n: "2", t: "Choose MP3 quality", d: "128, 192, or 256 kbps" },
+      { n: "3", t: "Download", d: "Save the converted MP3 to your device" },
     ],
     bridge: BRIDGE_TO_TRANSCRIBE,
     sections: [
@@ -440,6 +444,11 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
         heading: "Convert video to MP3, privately",
         body:
           "This converter turns a video file into an MP3 you can play anywhere. It runs in your browser with WebAssembly, so unlike most online converters it never uploads your file, never adds a watermark, and never asks you to sign up.",
+      },
+      {
+        heading: "Choose the MP3 size and quality",
+        body:
+          "Use 128 kbps for speech and smaller files, 192 kbps for a balanced default, or 256 kbps when music quality matters more than file size.",
       },
       {
         heading: "Common uses",
@@ -454,6 +463,10 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
       {
         q: "Is there a file size limit?",
         a: "There's no server limit because nothing is uploaded — the practical limit is your device's available memory.",
+      },
+      {
+        q: "Which MP3 quality should I use?",
+        a: "For spoken audio, 128 kbps is usually enough. Choose 192 kbps for a balanced default or 256 kbps for music and higher-quality source files.",
       },
       {
         q: "Can I turn the audio into text afterward?",
