@@ -120,13 +120,15 @@ export async function POST(req: Request): Promise<Response> {
   let refunded = false;
   const refund = async () => {
     if (refunded) return;
-    refunded = true;
     if (pro && proReservation) {
       await refundProMonthly(env, user!.id, proReservation, reservedProSeconds);
     } else {
       await refundDaily(env, ip);
     }
+    refunded = true;
   };
+  const quotaProtected = (message: string) =>
+    `${message} This failed attempt was not counted against your allowance.`;
   // Uploaded files are temporary — always remove them once we're done.
   const cleanup = async () => {
     if (fileKey) await removeUpload(env, fileKey).catch(() => {});
@@ -169,7 +171,7 @@ export async function POST(req: Request): Promise<Response> {
         await refund();
         await cleanup();
         await observeFunnel("transcription_failed", "failed", "hard_duration_limit");
-        return errorJson("This file is too long (max 60 minutes).", 400, {
+        return errorJson(quotaProtected("This file is too long (max 60 minutes)."), 400, {
           stage: "duration_gate",
           reason: "hard_duration_limit",
         });
@@ -178,7 +180,7 @@ export async function POST(req: Request): Promise<Response> {
         await refund();
         await cleanup();
         await observeFunnel("transcription_failed", "failed", "free_duration_limit");
-        return errorJson("Over 5 min — Pro required for longer files.", 400, {
+        return errorJson(quotaProtected("Over 5 min — Pro required for longer files."), 400, {
           stage: "duration_gate",
           reason: "free_duration_limit",
         });
@@ -201,7 +203,9 @@ export async function POST(req: Request): Promise<Response> {
         await cleanup();
         await observeFunnel("transcription_failed", "failed", "monthly_minute_limit");
         return errorJson(
-          `You've used all ${PRO_MONTHLY_MINUTE_LIMIT} Pro transcription minutes this month.`,
+          quotaProtected(
+            `You've used all ${PRO_MONTHLY_MINUTE_LIMIT} Pro transcription minutes this month.`,
+          ),
           429,
           { stage: "quota", reason: "monthly_minute_limit" },
         );
@@ -234,7 +238,7 @@ export async function POST(req: Request): Promise<Response> {
       await refund();
       await cleanup();
       await observeFunnel("transcription_failed", "failed", "post_asr_duration_gate");
-      return errorJson(verdict.message, verdict.status, {
+      return errorJson(quotaProtected(verdict.message), verdict.status, {
         stage: "duration_gate",
         reason: "post_asr_duration_gate",
       });
@@ -254,7 +258,9 @@ export async function POST(req: Request): Promise<Response> {
           await cleanup();
           await observeFunnel("transcription_failed", "failed", "monthly_minute_limit");
           return errorJson(
-            `This transcript would exceed your ${PRO_MONTHLY_MINUTE_LIMIT}-minute monthly Pro allowance.`,
+            quotaProtected(
+              `This transcript would exceed your ${PRO_MONTHLY_MINUTE_LIMIT}-minute monthly Pro allowance.`,
+            ),
             429,
             { stage: "quota", reason: "monthly_minute_limit" },
           );
@@ -305,23 +311,27 @@ export async function POST(req: Request): Promise<Response> {
     await cleanup();
     if (err instanceof MediaResolveError) {
       await observeFunnel("resolver_failed", "failed", err.status === 503 ? "provider_unavailable" : "source_unavailable");
-      return errorJson(err.message, err.status, {
+      return errorJson(quotaProtected(err.message), err.status, {
         stage: "resolver",
         reason: err.status === 503 ? "provider_unavailable" : "source_unavailable",
       });
     }
     if (err instanceof TranscribeError) {
       await observeFunnel("transcription_failed", "failed", err.status >= 500 ? "provider_unavailable" : "transcription_rejected");
-      return errorJson(err.message, err.status, {
+      return errorJson(quotaProtected(err.message), err.status, {
         stage: "transcription",
         reason: err.status >= 500 ? "provider_unavailable" : "transcription_rejected",
       });
     }
     console.error("transcribe error", err);
     await observeFunnel("transcription_failed", "failed", "server_error");
-    return errorJson("Transcription failed. Please try another file or link.", 500, {
+    return errorJson(
+      quotaProtected("Transcription failed. Please try another file or link."),
+      500,
+      {
       stage: "transcription",
       reason: "server_error",
-    });
+      },
+    );
   }
 }

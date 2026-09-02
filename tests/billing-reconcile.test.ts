@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  checkoutOrderFinancials,
   checkoutMatchesLocalPurchase,
   recordCheckoutCompleted,
   type LocalCheckoutForReconcile,
@@ -83,13 +84,17 @@ test("reconcile rejects mismatched products and non-entitled subscription states
 });
 
 test("checkout completion reports whether a server-created order was matched", async () => {
+  const bindings: unknown[][] = [];
   const envWithChanges = (changes: number) =>
     ({
       DB: {
         prepare: () => ({
-          bind: () => ({
-            run: async () => ({ meta: { changes } }),
-          }),
+          bind: (...values: unknown[]) => {
+            bindings.push(values);
+            return {
+              run: async () => ({ meta: { changes } }),
+            };
+          },
         }),
       },
     }) as unknown as AppEnv;
@@ -99,8 +104,22 @@ test("checkout completion reports whether a server-created order was matched", a
     orderId: "order_123",
     subscriptionId: "subscription_123",
     customerId: "customer_123",
+    amount: 800,
+    currency: "usd",
   };
 
   assert.equal(await recordCheckoutCompleted(envWithChanges(1), completed), true);
   assert.equal(await recordCheckoutCompleted(envWithChanges(0), completed), false);
+  assert.deepEqual(bindings[0]?.slice(-2), [800, "USD"]);
+});
+
+test("checkout order financials accept only non-negative minor units and ISO-like currency", () => {
+  assert.deepEqual(checkoutOrderFinancials({ amount: 800, currency: "usd" }), {
+    amount: 800,
+    currency: "USD",
+  });
+  assert.deepEqual(checkoutOrderFinancials({ amount: -1, currency: "US dollars" }), {
+    amount: null,
+    currency: null,
+  });
 });

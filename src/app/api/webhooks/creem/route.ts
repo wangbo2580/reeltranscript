@@ -1,6 +1,7 @@
 import {
   beginWebhookEvent,
   completeWebhookEvent,
+  checkoutOrderFinancials,
   failWebhookEvent,
   findBillingUserId,
   findPlanForSubscription,
@@ -173,6 +174,7 @@ async function processEvent(env: AppEnv, event: CreemEvent): Promise<void> {
       orderId: stringValue(order.id),
       subscriptionId,
       customerId,
+      ...checkoutOrderFinancials(object.order),
     });
     // Signed dashboard samples and out-of-band Creem payment links do not have
     // a server-created local request. Acknowledge them without granting access;

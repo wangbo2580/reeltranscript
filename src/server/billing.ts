@@ -22,6 +22,11 @@ export type BillingSummary = {
   customerId: string | null;
 };
 
+export type CheckoutOrderFinancials = {
+  amount: number | null;
+  currency: string | null;
+};
+
 type SubscriptionInput = {
   subscriptionId: string;
   userId: string;
@@ -120,14 +125,28 @@ export async function recordCheckoutCompleted(
     orderId: string | null;
     subscriptionId: string | null;
     customerId: string | null;
+    amount?: number | null;
+    currency?: string | null;
   },
 ): Promise<boolean> {
+  const amount =
+    typeof input.amount === "number" &&
+    Number.isSafeInteger(input.amount) &&
+    input.amount >= 0
+      ? input.amount
+      : null;
+  const currency =
+    typeof input.currency === "string" && /^[a-z]{3}$/i.test(input.currency)
+      ? input.currency.toUpperCase()
+      : null;
   const result = await env.DB.prepare(
     `UPDATE orders
         SET provider_checkout_id = COALESCE(?2, provider_checkout_id),
             provider_order_id = COALESCE(?3, provider_order_id),
             provider_subscription_id = COALESCE(?4, provider_subscription_id),
             provider_customer_id = COALESCE(?5, provider_customer_id),
+            amount = COALESCE(?6, amount),
+            currency = COALESCE(?7, currency),
             status = 'completed', updated_at = CURRENT_TIMESTAMP
       WHERE request_id = ?1`,
   )
@@ -137,6 +156,8 @@ export async function recordCheckoutCompleted(
       input.orderId,
       input.subscriptionId,
       input.customerId,
+      amount,
+      currency,
     )
     .run();
   return result.meta.changes > 0;
@@ -400,6 +421,24 @@ function objectId(value: unknown): string | null {
   return stringValue(value) ?? stringValue(record(value).id);
 }
 
+export function checkoutOrderFinancials(value: unknown): CheckoutOrderFinancials {
+  const order = record(value);
+  const rawAmount = order.amount;
+  const rawCurrency = order.currency;
+  return {
+    amount:
+      typeof rawAmount === "number" &&
+      Number.isSafeInteger(rawAmount) &&
+      rawAmount >= 0
+        ? rawAmount
+        : null,
+    currency:
+      typeof rawCurrency === "string" && /^[a-z]{3}$/i.test(rawCurrency)
+        ? rawCurrency.toUpperCase()
+        : null,
+  };
+}
+
 function checkoutProductId(checkout: CreemCheckout): string | null {
   const subscription = record(checkout.subscription);
   const order = record(checkout.order);
@@ -482,6 +521,7 @@ export async function reconcileCheckout(
     orderId: objectId(checkout.order),
     subscriptionId,
     customerId,
+    ...checkoutOrderFinancials(checkout.order),
   });
   await grantEntitlement(env, {
     subscriptionId,
