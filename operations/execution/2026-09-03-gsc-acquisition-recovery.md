@@ -2,7 +2,9 @@
 
 ## Terminal state
 
-- `LOCAL_VERIFIED / NOT_COMMITTED / NOT_DEPLOYED`
+- `PRODUCTION_VERIFIED / OBSERVING`
+- Commit: `f630045afa12d4196bf592afaee6da0e7fca8875` (pushed to the agent branch and `origin/main`).
+- Cloudflare Worker version: `680b2eb5-4a9f-4629-a469-a23f54acf321`.
 - `GSC_REFRESH_BLOCKED`: the targeted 2026-09-03 collection wrote `0` rows because the Google OAuth token request failed. The latest stored GSC date remains 2026-08-24.
 - Paid-user contract unchanged: `$8/month`, `$59/year`, 300 transcripts, 900 minutes, 60-minute per-item cap, 10-URL batch, Library, SRT and VTT.
 
@@ -41,7 +43,7 @@ Verification: typecheck PASS, ESLint PASS, Node tests 40/40, Vitest 46/46, Next.
 
 ## Release and measurement gates
 
-This work is local only. It must not be described as a production SEO improvement until a separately authorized commit and deployment succeeds.
+The release is live, but production verification proves only delivery and compatibility. It does not prove a ranking, traffic, conversion, or retention improvement.
 
 - D1 after deployment: production pages, canonicals, footer links and sitemap dates return correctly; homepage transcription, Pro entitlement, Library, Batch, SRT/VTT, checkout and portal smoke tests remain unchanged.
 - D3: GSC or URL inspection discovers Subtitle Downloader and Translator, and query-page routing keeps `tiktok transcript` on `/` and `tiktok script extractor` on `/tiktok-script-extractor`. If OAuth still fails, status remains `DATA_INSUFFICIENT`, never zero.
@@ -51,3 +53,13 @@ This work is local only. It must not be described as a production SEO improvemen
 ## Next external lever (not executed)
 
 Existing backlink quantity is not the same as useful authority: prior records show 43 links across 29 domains but 95.3% nofollow and no demonstrated traffic lift. A future authorized distribution batch should prioritize creator-tool comparisons, caption/accessibility tutorials, UGC-agency resource pages, video-editing workflow guides, and developer/API resource pages that can link to one exact task page. Generic automated nofollow volume should not be treated as the ranking solution.
+
+## Production release verification
+
+- Release source was an isolated detached worktree at commit `f630045`; unrelated untracked operations drafts were not copied into the commit or release.
+- OpenNext/Cloudflare build generated all 30 static pages and deployed Worker version `680b2eb5-4a9f-4629-a469-a23f54acf321` to both custom domains.
+- Production HTTP 200: `/`, `/blog`, the principal TikTok guide, Script Extractor, Subtitle Downloader, Translator, `/batch`, `/account`, `/library`, `/sitemap.xml`, and `/api/usage`.
+- Production content checks passed for the Blog hub title/navigation, all four guide intent routes, sitewide Subtitle/Translator footer links, and the 2026-09-03 sitemap dates.
+- Anonymous billing checks remained protected: Checkout and Portal returned 401; an invalid transcription request returned 400 without starting a real job.
+- Remote D1 read-only verification returned one production Creem subscription: `active`, `monthly`, `scheduled_cancel=0`, period end `2026-10-02T16:33:18.778Z`; the query reported `rows_written=0` and `changed_db=false`.
+- No migration, secret, pricing, quota, or product-id change was made. `npm ci` reported 3 moderate and 5 high dependency advisories; no lockfile-mutating `npm audit fix` was run during this scoped SEO release.
