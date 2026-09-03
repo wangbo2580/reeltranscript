@@ -14,7 +14,7 @@ export const SITE = {
 // Provider-backed features stay hidden until their production canary passes.
 export const PUBLIC_FEATURES = {
   subtitleDownloader: true,
-  translator: false,
+  translator: true,
 } as const;
 
 // Single source of truth for price strings shown in prose/CTAs (the PRICING

@@ -19,11 +19,11 @@ test("paid contract remains backward compatible while acquisition expands", () =
   assert.ok(pro.features.some((feature) => feature.includes("SRT & VTT")));
 });
 
-test("provider-backed translator stays private until its production canary passes", () => {
+test("provider-backed translator is public only after its production canary passed", () => {
   assert.equal(PUBLIC_FEATURES.subtitleDownloader, true);
-  assert.equal(PUBLIC_FEATURES.translator, false);
+  assert.equal(PUBLIC_FEATURES.translator, true);
   assert.ok(NAV.some((item) => item.href === "/tiktok-subtitle-downloader"));
-  assert.ok(!NAV.some((item) => item.href === "/tiktok-translator"));
+  assert.ok(NAV.some((item) => item.href === "/tiktok-translator"));
   assert.ok(STATIC_ROUTES.includes("/tiktok-subtitle-downloader"));
-  assert.ok(!STATIC_ROUTES.includes("/tiktok-translator"));
+  assert.ok(STATIC_ROUTES.includes("/tiktok-translator"));
 });
