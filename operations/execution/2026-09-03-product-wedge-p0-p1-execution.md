@@ -1,9 +1,9 @@
 # ReelTranscript 产品楔子 P0/P1 执行记录
 
 > 日期：2026-09-03
-> 终态：`LOCAL_VERIFIED / NOT_DEPLOYED`
+> 终态：`LOCAL_COMMITTED / PUSH_BLOCKED / NOT_DEPLOYED`
 > 范围：P0 TikTok Subtitle Downloader；P1 TikTok Translator。
-> 发布边界：本轮没有 commit、push、deploy、生产数据写入或外部发布授权。
+> 发布边界：功能提交为 `01aae82`；GitHub 443 网络阻断导致尚未 push，未部署本批功能。此前付费保护热修复不受影响，已在生产运行。
 
 ## P0 — TikTok Subtitle Downloader
 
@@ -34,18 +34,18 @@
 
 - `npm.cmd run typecheck`：通过。
 - `npm.cmd run lint`：通过。
-- `npm.cmd run test`：通过；Node 35/35、Vitest 46/46，共 81/81。
+- `npm.cmd run test`：通过；Node 38/38、Vitest 46/46，共 84/84；新增付费合同回归，锁定 `$8/月`、`$59/年`、300 次、900 分钟、60 分钟、10 条批量、Library 与 SRT/VTT 权益。
 - `npm.cmd run build`：通过；30/30 静态页生成，新增两页与 `/api/translate` 路由均进入构建产物。
 - `git diff --check`：通过；仅有 Windows LF→CRLF 提示。
 - 本地桌面浏览器：两页 200、标题/H1/canonical/robots 正确，无错误 overlay；非 TikTok URL 正确显示阻止信息。
 - 本地 390px 移动浏览器：两页无横向溢出，主输入、语言选择与 CTA 可见。
 - 本地 `/api/translate` 空 segments：HTTP 400，返回稳定的 `invalid_segments`，没有触发外部翻译费用。
-- 本地 sitemap：包含两个 canonical URL，priority 均为 0.9。
+- 本地 sitemap：Subtitle Downloader 进入 sitemap；Translator 在生产 canary 通过前保持 `noindex`，不进入 sitemap、导航或套餐承诺。
 - Cloudflare 只读 secret 清单：生产项目存在 `ALIYUN_ASR_API_KEY` 名称；未读取或修改 secret 值。
 
 ## 未完成且不得冒充完成
 
-- `NOT_DEPLOYED`：本轮没有提交、推送或部署授权，生产页面与 API 尚未包含本轮改动。
+- `PUSH_BLOCKED / NOT_DEPLOYED`：本地提交 `01aae82` 已完成；到 `github.com:443` 的连接连续失败，未 push。为避免生产领先远程源码，本批未部署；生产仍运行上一版付费保护热修复。
 - `PROVIDER_RUNTIME_NEEDS_DEPLOY_VERIFICATION`：本地没有 Alibaba key，不能完成真实 Qwen 请求；生产仅核实 secret 名称存在，尚未证明该 key 对 `qwen-mt-flash` 有权限，也未证明 endpoint/区域组合运行成功。
 - `DATA_INSUFFICIENT`：尚无真实用户的 landing → submit → translation complete → edit/export → upgrade 数据，不能声称获客或付费转化已验证。
 - `DEPENDENCY_AUDIT_OPEN`：`npm audit --omit=dev` 检出 6 个既有传递依赖告警（3 high、3 moderate），来自 OpenNext/Wrangler、Tailwind/PostCSS 和 Express 链；本轮未改 package/lock，也未直接执行可能大幅重写工具链的 audit fix。
