@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { PRICING, PRICE, PUBLIC_FEATURES, NAV } from "../src/lib/site";
+import {
+  FOOTER_GROWTH_LINKS,
+  PRICING,
+  PRICE,
+  PUBLIC_FEATURES,
+  NAV,
+} from "../src/lib/site";
 import { STATIC_ROUTES } from "../src/lib/seo-pages";
 
 test("paid contract remains backward compatible while acquisition expands", () => {
@@ -26,4 +32,6 @@ test("provider-backed translator is public only after its production canary pass
   assert.ok(NAV.some((item) => item.href === "/tiktok-translator"));
   assert.ok(STATIC_ROUTES.includes("/tiktok-subtitle-downloader"));
   assert.ok(STATIC_ROUTES.includes("/tiktok-translator"));
+  assert.ok(FOOTER_GROWTH_LINKS.some((item) => item.href === "/tiktok-subtitle-downloader"));
+  assert.ok(FOOTER_GROWTH_LINKS.some((item) => item.href === "/tiktok-translator"));
 });

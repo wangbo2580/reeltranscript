@@ -30,7 +30,7 @@ export const BLOG_POSTS: BlogMeta[] = [
     title: "How to Get a TikTok Transcript (3 Ways)",
     description:
       "Three ways to turn a TikTok video into text in 2026 — a free transcript tool, TikTok's own captions, and manual transcription — with the pros and cons of each.",
-    date: "2026-06-16",
+    date: "2026-09-03",
     index: true,
   },
   {

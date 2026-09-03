@@ -3,12 +3,14 @@ import Link from "next/link";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { SectionLabel } from "@/components/ui/SectionLabel";
-import { BLOG_POSTS } from "@/lib/seo-pages";
+import { BLOG_POSTS, SEO_CARDS } from "@/lib/seo-pages";
+
+const BLOG_TOOL_CARDS = SEO_CARDS.slice(0, 4);
 
 export const metadata: Metadata = {
-  title: "Blog — Transcription Guides & Tips",
+  title: "TikTok Transcript Guides — Captions, Scripts & Fixes",
   description:
-    "Practical guides for TikTok transcript research, Instagram Reel transcription, script extraction, captions, and creator workflows.",
+    "Step-by-step TikTok transcript guides for choosing a method, fixing failed links, creating subtitles, translating speech, and reviewing scripts.",
   alternates: { canonical: "/blog" },
 };
 
@@ -19,11 +21,31 @@ export default function BlogIndexPage() {
       <main className="mx-auto max-w-3xl px-6 py-16 sm:py-24">
         <SectionLabel>Blog</SectionLabel>
         <h1 className="h-display mb-3 mt-3 text-[2rem] font-extrabold tracking-[-0.03em] text-ink sm:text-[2.4rem]">
-          Guides & tips
+          TikTok transcript guides
         </h1>
         <p className="mb-10 text-[15px] text-muted">
-          How to get the most out of social video transcription.
+          Choose a method, fix a failed link, improve accuracy, or move from spoken words to
+          editable subtitles and script evidence.
         </p>
+
+        <section className="mb-10 rounded-xl border border-iris/30 bg-overlay p-5">
+          <h2 className="mb-2 text-base font-bold text-ink">Need a tool, not a guide?</h2>
+          <p className="mb-4 text-[13px] leading-[1.6] text-muted">
+            Go directly to the output you need. Each page has one job, so a transcript request
+            does not get mixed with subtitle, translation, or script-analysis intent.
+          </p>
+          <nav aria-label="TikTok transcript tools" className="grid gap-2 sm:grid-cols-2">
+            {BLOG_TOOL_CARDS.map((tool) => (
+              <Link
+                key={tool.href}
+                href={tool.href}
+                className="rounded-lg border border-line bg-surface px-4 py-3 text-sm font-semibold text-irislight transition-colors hover:border-iris"
+              >
+                {tool.title}
+              </Link>
+            ))}
+          </nav>
+        </section>
 
         <div className="flex flex-col gap-3">
           {BLOG_POSTS.map((post) => (

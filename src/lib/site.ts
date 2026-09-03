@@ -44,6 +44,21 @@ export const NAV: NavItem[] = [
   { label: "Pricing", href: "/#pricing" },
 ];
 
+export const FOOTER_GROWTH_LINKS: NavItem[] = [
+  { label: "TikTok Transcript Generator", href: "/" },
+  { label: "TikTok Subtitle Downloader", href: "/tiktok-subtitle-downloader" },
+  ...(PUBLIC_FEATURES.translator
+    ? [{ label: "TikTok Translator", href: "/tiktok-translator" }]
+    : []),
+  { label: "TikTok Script Extractor", href: "/tiktok-script-extractor" },
+  { label: "How to Get a TikTok Transcript", href: "/blog/how-to-get-tiktok-transcript" },
+  { label: "SRT to TXT", href: "/tools/srt-to-txt" },
+  { label: "VTT to SRT", href: "/tools/vtt-to-srt" },
+  { label: "Audio Extractor", href: "/tools/audio-extractor" },
+  { label: "Video to MP3", href: "/tools/video-to-mp3" },
+  { label: "Subtitle Tools", href: "/tools" },
+];
+
 // Hero platform pills
 export const PLATFORMS = [
   "TikTok",

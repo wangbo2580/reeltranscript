@@ -1,19 +1,8 @@
 import Link from "next/link";
 import { CookiePrefsButton } from "@/components/CookiePrefsButton";
-import { SITE, FOOTER_LEGAL, TRADEMARK_NOTICE } from "@/lib/site";
+import { FOOTER_GROWTH_LINKS, SITE, FOOTER_LEGAL, TRADEMARK_NOTICE } from "@/lib/site";
 
 export function Footer() {
-  const growthLinks = [
-    { label: "TikTok Transcript Generator", href: "/" },
-    { label: "TikTok Script Extractor", href: "/tiktok-script-extractor" },
-    { label: "How to Get a TikTok Transcript", href: "/blog/how-to-get-tiktok-transcript" },
-    { label: "SRT to TXT", href: "/tools/srt-to-txt" },
-    { label: "VTT to SRT", href: "/tools/vtt-to-srt" },
-    { label: "Audio Extractor", href: "/tools/audio-extractor" },
-    { label: "Video to MP3", href: "/tools/video-to-mp3" },
-    { label: "Subtitle Tools", href: "/tools" },
-  ];
-
   return (
     <footer className="footer-accent relative border-t border-linesub px-6 py-10">
       <div className="mx-auto max-w-[1100px]">
@@ -46,7 +35,7 @@ export function Footer() {
             Transcript tools and guides
           </p>
           <div className="flex flex-wrap gap-x-5 gap-y-2">
-            {growthLinks.map((link) => (
+            {FOOTER_GROWTH_LINKS.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}

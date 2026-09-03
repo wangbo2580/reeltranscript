@@ -24,6 +24,17 @@ There are three realistic ways to turn a TikTok into text, and they are good at 
 | TikTok auto-captions | Your own recent uploads | Free | No |
 | Typing it yourself | One short quote | Your time | Only what you type |
 
+## Choose the output before choosing the tool
+
+The same TikTok link can lead to four different jobs. Keeping those jobs separate avoids ending up with plain text when you actually needed an editor-ready file.
+
+- Use the [TikTok Transcript Generator](/) when you need the spoken words and timestamps.
+- Use the [TikTok Subtitle Downloader](/tiktok-subtitle-downloader) when the deliverable is an editable SRT, VTT, or TXT caption file.
+- Use the [TikTok Translator](/tiktok-translator) when you need the source speech aligned with translated subtitle lines.
+- Use the [TikTok Script Extractor](/tiktok-script-extractor) when you need to review the Hook, Problem, Solution, Proof, and CTA against transcript evidence.
+
+These are not four names for the same page. Transcript, subtitle export, translation, and script review are distinct outcomes, and each link opens the matching workflow directly.
+
 ## 1. A transcript tool
 
 Paste the video link into [ReelTranscript](/), let it process the audio, and you get text you can copy plus a downloadable file. Nothing to install, and the free tier is three videos a day with no account.
