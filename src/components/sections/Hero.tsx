@@ -27,12 +27,12 @@ export function Hero() {
         <h1 className="h-display mx-auto mb-5 max-w-[1000px] text-4xl font-extrabold text-ink sm:text-5xl lg:text-[4rem]">
           TikTok Transcript Generator.
           <br />
-          <span className="text-irislight">From video to script structure.</span>
+          <span className="text-irislight">From video to an evidence-backed message audit.</span>
         </h1>
 
-        <p className="mx-auto mb-8 max-w-[620px] text-[17px] leading-[1.7] text-muted sm:text-lg">
-          Paste a public TikTok URL. Get the full transcript, timestamps, and a reviewable
-          Hook, Problem, Solution, Proof, and CTA draft.
+        <p className="mx-auto mb-8 max-w-[700px] text-[17px] leading-[1.7] text-muted sm:text-lg">
+          For media buyers and UGC teams who already found the videos worth studying. Turn each
+          public link into transcript evidence, a reviewable message map, and a client-ready comparison.
         </p>
 
         <div className="mx-auto max-w-[1080px]">
@@ -75,7 +75,20 @@ export function Hero() {
             }}
             className="text-irislight underline decoration-iris/35 underline-offset-4 transition-colors hover:text-body"
           >
-            Analyze Hook, Proof &amp; CTA
+            Audit one video&apos;s message
+          </TrackedLink>
+          <TrackedLink
+            href="/batch"
+            eventName="workflow_path_click"
+            eventProps={{
+              source_page: "/",
+              destination: "/batch",
+              intent: "evidence_comparison",
+              placement: "homepage_after_tool",
+            }}
+            className="text-irislight underline decoration-iris/35 underline-offset-4 transition-colors hover:text-body"
+          >
+            Compare up to 3 free
           </TrackedLink>
           <TrackedLink
             href="/tools/mp3-to-text"

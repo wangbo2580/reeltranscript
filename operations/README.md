@@ -17,6 +17,7 @@
 - `trackers/growth-experiments.csv`：推广实验、UTM、结果和决策。
 - `plans/2026-q3-90-day-promotion-plan.md`：首个 90 天推广计划。
 - `execution/2026-08-01-p0-p1-execution.md`：本轮 P0/P1 可验证清单与真实终态。
+- `execution/2026-09-03-product-wedge-p0-p1-execution.md`：TikTok Subtitle Downloader 与 TikTok Translator 产品楔子的逐项实现、验证和发布边界。
 - `analytics/`：指标字典、D1 核对 SQL、每周运营表和 GA4/Creem 精确配置清单。
 - `seo/`：生产路由原始审计 CSV 与技术 SEO 审计结论。
 - `benchmark/`：20 条固定公开视频样本、ReelTranscript 原始结果、竞品公开入口观察、方法和报告草稿。

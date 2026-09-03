@@ -34,6 +34,26 @@
 - 生产验证后以 `2026-08-04` 为显式起止日期两次重跑 Growth Console GA4 collector；事件、落地页和来源标准报表仍全部 0 行，结果均为 `COMPLETED / DATA_INSUFFICIENT / rowsWritten=0`。这与已出现的 Realtime 事件不矛盾，属于 GA4 标准报表尚未入账的外部时间门。
 - 行动 `#1` 因未满足 `VERIFIED + rowsWritten>0` 继续保持 `in_progress`，不更新为 `completed_pending_review`。下一次复查应重采包含 `2026-08-04` 的窗口；达到门槛后再更新状态并保留 D1/D3 复查。
 
+## 2026-09-03｜产品楔子 P0/P1 本地完成
+
+### 事实
+
+- P0 新增 `/tiktok-subtitle-downloader`：TikTok-only、无需登录的单条 AI 字幕工作流，可从真实 timed transcript 下载 SRT、VTT 和 TXT。
+- P1 新增 `/tiktok-translator` 与 `/api/translate`：12 种目标语言、时间戳对齐、译文编辑、translated/bilingual SRT/VTT；Alibaba Model Studio 适配器使用 `qwen-mt-flash`。
+- 两页均有独立 metadata、canonical、schema，已进入本地 sitemap 与全站导航；Free 每日 1 条翻译，Pro 取消日限但保留防滥用与单次大小边界。
+- Cloudflare 只读检查确认生产项目有 `ALIYUN_ASR_API_KEY` 名称；没有读取或修改值，密钥对模型的实际权限仍未验证。
+
+### 验证
+
+- TypeScript、ESLint、Node 35/35、Vitest 46/46、Next.js production build 全部通过。
+- 桌面与 390px 移动浏览器完成两页首屏、metadata、无横向溢出和错误输入检查；本地 sitemap 与 API 400 校验通过。
+
+### 边界与下一验收
+
+- 状态为 `LOCAL_VERIFIED / NOT_DEPLOYED`；本轮未 commit、push、deploy，也未触发真实外部翻译请求。
+- 真实 Qwen 调用、生产双语导出和服务端事件必须部署后用一个获授权短视频验收；真实获客与转化继续为 `DATA_INSUFFICIENT`。
+- `npm audit --omit=dev` 发现 6 个既有传递依赖告警；package/lock 本轮未变化。`audit fix --dry-run` 显示会升级 Wrangler/Miniflare 并移除大量开发依赖，因此没有把该扩域升级混入本次产品功能修改。
+
 ## 2026-08-01｜生产提交与部署更正
 
 ### 事实

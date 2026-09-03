@@ -7,7 +7,14 @@ export const SITE = {
   url: "https://reeltranscript.com",
   supportEmail: "contact@reeltranscript.com",
   description:
-    "Paste a public TikTok link to get the transcript, timestamps, and an evidence-first Hook, Problem, Solution, Proof, and CTA draft.",
+    "Turn public TikTok videos into transcripts, editable subtitles, and source-linked research evidence.",
+} as const;
+
+// Public acquisition promises are intentionally separate from code availability.
+// Provider-backed features stay hidden until their production canary passes.
+export const PUBLIC_FEATURES = {
+  subtitleDownloader: true,
+  translator: false,
 } as const;
 
 // Single source of truth for price strings shown in prose/CTAs (the PRICING
@@ -26,13 +33,15 @@ export const SUBSCRIPTIONS_AVAILABLE = true;
 export type NavItem = { label: string; href: string };
 
 export const NAV: NavItem[] = [
-  { label: "Script Extractor", href: "/tiktok-script-extractor" },
-  { label: "Instagram Beta", href: "/instagram-transcript-generator" },
+  { label: "Subtitles", href: "/tiktok-subtitle-downloader" },
+  ...(PUBLIC_FEATURES.translator
+    ? [{ label: "Translator", href: "/tiktok-translator" }]
+    : []),
+  { label: "Message Audit", href: "/tiktok-script-extractor" },
+  { label: "Evidence Matrix", href: "/batch" },
   { label: "Library", href: "/library" },
-  { label: "Batch", href: "/batch" },
   { label: "Blog", href: "/blog" },
   { label: "Pricing", href: "/#pricing" },
-  { label: "FAQ", href: "/#faq" },
 ];
 
 // Hero platform pills
@@ -68,6 +77,9 @@ export const PRICING: Plan[] = [
     features: [
       "3 transcripts per day",
       "Videos up to 5 minutes",
+      "Compare up to 3 videos in an evidence matrix",
+      "Export an evidence CSV or client brief",
+      ...(PUBLIC_FEATURES.translator ? ["1 translated TikTok per day"] : []),
       ".txt download (copy-paste ready)",
       "No account required",
     ],
@@ -87,10 +99,13 @@ export const PRICING: Plan[] = [
     features: [
       "300 transcripts and 900 transcription minutes per month",
       "Videos up to 60 minutes",
-      "Batch research — up to 10 URLs",
+      "Campaign audits — up to 10 URLs",
       "Unlimited searchable Script Library",
-      "Hook, Problem, Solution, Proof & CTA extraction",
-      ".txt + .srt + CSV export",
+      "Editable message fields with timestamp evidence",
+      "Detailed CSV, client brief, TXT, SRT & VTT export",
+      ...(PUBLIC_FEATURES.translator
+        ? ["TikTok translation without the free daily limit"]
+        : []),
     ],
     smallPrint:
       "Renews automatically at the selected monthly or annual price. Cancel anytime from your account.",
@@ -103,7 +118,7 @@ export type Faq = { q: string; a: string };
 export const FAQS: Faq[] = [
   {
     q: "Is ReelTranscript free to use?",
-    a: "Yes. You can try a public TikTok transcript without an account. Free accounts get 3 per day and can save up to 20 items. Pro adds batch research, unlimited Library storage, and export tools.",
+    a: "Yes. You can use the three daily transcripts as single results or as one three-video evidence audit without an account. Signed-in free accounts can save up to 20 items. Pro expands campaign audits to 10 links and adds higher limits and unlimited Library storage.",
   },
   {
     q: "Which platforms are supported?",
@@ -127,7 +142,7 @@ export const FAQS: Faq[] = [
   },
   {
     q: "What's the difference between Free and Pro?",
-    a: "Free: 3 transcripts per day, 5-minute limit, 20 saved Library items, and TXT output. Pro: 300 transcripts and 900 transcription minutes per month, batch research, unlimited Library storage, videos up to 60 minutes, and SRT/VTT/CSV export — $8/month or $59/year.",
+    a: "Free: 3 transcripts per day, a three-video evidence matrix, 5-minute limit, 20 saved Library items after sign-in, and evidence exports. Pro: 300 transcripts and 900 transcription minutes per month, 10-link campaign audits, unlimited Library storage, videos up to 60 minutes, and subtitle exports — $8/month or $59/year.",
   },
 ];
 

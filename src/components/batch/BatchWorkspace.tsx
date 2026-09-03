@@ -18,6 +18,7 @@ import {
   serializeBatchDraft,
   type BatchDraftRow,
 } from "@/lib/batch-draft";
+import { buildEvidenceCsv, buildEvidenceMarkdown } from "@/lib/batch-report";
 
 type Row = {
   url: string;
@@ -46,10 +47,6 @@ const STOP_WORDS = new Set([
   "about", "after", "again", "also", "because", "before", "from", "have", "into", "just",
   "more", "that", "their", "there", "these", "this", "those", "with", "your", "youre",
 ]);
-
-function csvCell(value: string): string {
-  return `"${value.replaceAll('"', '""')}"`;
-}
 
 function commonHookTerms(rows: Row[]): string[] {
   const counts = new Map<string, number>();
@@ -89,6 +86,7 @@ export function BatchWorkspace() {
   const [projectTags, setProjectTags] = useState("");
   const [evidenceRow, setEvidenceRow] = useState<number | null>(null);
   const [evidenceSegment, setEvidenceSegment] = useState<number | null>(null);
+  const batchLimit = auth.plan === "pro" ? 10 : 3;
 
   useEffect(() => {
     try {
@@ -143,12 +141,8 @@ export function BatchWorkspace() {
 
   async function runBatch() {
     const urls = [...new Set(input.split(/\r?\n/).map((line) => line.trim()).filter(Boolean))];
-    if (urls.length === 0 || urls.length > 10) {
-      setError("Paste between 1 and 10 public video URLs, one per line.");
-      return;
-    }
-    if (auth.plan !== "pro") {
-      setError("Batch research is a Pro feature. Upgrade to process up to 10 URLs at once.");
+    if (urls.length === 0 || urls.length > batchLimit) {
+      setError(`Paste between 1 and ${batchLimit} public video URLs, one per line.`);
       return;
     }
 
@@ -336,73 +330,35 @@ export function BatchWorkspace() {
   }
 
   function downloadCsv() {
-    const completed = rows.filter((row) => row.status === "done" && row.analysis && row.transcript);
-    const header = ["url", "language", "hook", "problem", "solution", "proof", "cta", "transcript"];
-    const lines = completed.map((row) =>
-      [
-        row.url,
-        row.language ?? "",
-        row.analysis!.hook.text,
-        row.analysis!.problem.text,
-        row.analysis!.solution.text,
-        row.analysis!.proof.text,
-        row.analysis!.cta.text,
-        row.transcript!,
-      ]
-        .map(csvCell)
-        .join(","),
-    );
     downloadBlob(
-      [header.join(","), ...lines].join("\n"),
+      buildEvidenceCsv(rows),
       "text/csv;charset=utf-8",
-      "reeltranscript-batch.csv",
+      "reeltranscript-evidence-audit.csv",
     );
     trackEvent("result_download", {
       platform: "mixed",
       surface: "batch_workspace",
       workflow_mode: "batch",
       format: "csv",
-      item_count: completed.length,
+      item_count: rows.length,
       outcome: "succeeded",
     });
   }
 
   function downloadMarkdown() {
-    const completed = rows.filter((row) => row.status === "done" && row.analysis && row.transcript);
     const title = projectName.trim() || "Short-video research brief";
-    const lines = [
-      `# ${title}`,
-      "",
-      `Generated from ${completed.length} completed public-video transcript(s). Review every quotation against its source.`,
-      "",
-      "| Source | Hook | Problem | Solution | Proof | CTA |",
-      "|---|---|---|---|---|---|",
-      ...completed.map((row) =>
-        [
-          `[${row.url}](${row.url})`,
-          row.analysis!.hook.text,
-          row.analysis!.problem.text,
-          row.analysis!.solution.text,
-          row.analysis!.proof.text,
-          row.analysis!.cta.text,
-        ]
-          .map((value) => value.replaceAll("|", "\\|"))
-          .join(" | ")
-          .replace(/^/, "| ")
-          .concat(" |"),
-      ),
-      "",
-      "## Evidence boundary",
-      "",
-      "Structure labels are rule-based drafts. Missing evidence stays explicit; no virality or causal claim is implied.",
-    ];
-    downloadBlob(lines.join("\n"), "text/markdown;charset=utf-8", "reeltranscript-brief.md");
+    const tags = projectTags.split(",").map((tag) => tag.trim()).filter(Boolean).slice(0, 10);
+    downloadBlob(
+      buildEvidenceMarkdown({ rows, title, tags, repeatedHookTerms: hookTerms }),
+      "text/markdown;charset=utf-8",
+      "reeltranscript-evidence-audit.md",
+    );
     trackEvent("result_download", {
       platform: "mixed",
       surface: "batch_workspace",
       workflow_mode: "batch",
       format: "markdown",
-      item_count: completed.length,
+      item_count: rows.length,
       outcome: "succeeded",
     });
   }
@@ -466,9 +422,11 @@ export function BatchWorkspace() {
     <div className="grid gap-6 lg:grid-cols-[360px_1fr]">
       <section className="min-w-0 rounded-xl border border-line bg-surface p-5">
         <label htmlFor="batch-urls" className="text-sm font-bold text-ink">
-          Video URLs
+          Videos to audit
         </label>
-        <p className="mt-1 text-xs leading-5 text-muted">One public TikTok or Reel URL per line. Maximum 10.</p>
+        <p className="mt-1 text-xs leading-5 text-muted">
+          One public TikTok or Reel URL per line. {auth.plan === "pro" ? "Up to 10 per campaign." : "Try up to 3 free using today’s allowance."}
+        </p>
         <div className="mt-4 grid gap-3">
           <label className="text-xs font-medium text-muted">
             Research project
@@ -505,11 +463,15 @@ export function BatchWorkspace() {
           onClick={() => void runBatch()}
           className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-iris px-5 text-sm font-semibold text-white disabled:opacity-60"
         >
-          {running ? "Processing batch…" : "Analyze up to 10 videos"}
+          {auth.loading
+            ? "Checking your plan…"
+            : running
+              ? "Building evidence matrix…"
+              : `Audit up to ${batchLimit} videos`}
         </button>
         {auth.plan !== "pro" && !auth.loading ? (
           <p className="mt-3 text-center text-xs text-muted">
-            Batch research requires Pro.{" "}
+            Free preview uses up to 3 daily transcripts. Pro expands each campaign audit to 10.{" "}
             <Link
               href="/#pricing"
               onClick={() => trackEvent("upgrade_cta_click", { location: "batch_gate" })}
@@ -524,33 +486,35 @@ export function BatchWorkspace() {
       <section className="min-w-0 rounded-xl border border-line bg-surface p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-ink">Research table</h2>
-            <p className="mt-1 text-xs text-muted">Compare script structure without inventing a virality score.</p>
+            <h2 className="text-lg font-bold text-ink">Message evidence matrix</h2>
+            <p className="mt-1 text-xs text-muted">Trace every draft field to source text; missing and failed evidence stays visible.</p>
           </div>
           <div className="flex flex-wrap gap-2">
+            {auth.authenticated ? (
+              <button
+                type="button"
+                disabled={!rows.some((row) => row.status === "done") || savingToLibrary}
+                onClick={() => void saveCompletedToLibrary()}
+                className="rounded-lg border border-iris/40 px-3 py-2 text-xs font-semibold text-irislight disabled:opacity-40"
+              >
+                {savingToLibrary ? "Saving…" : "Save completed to Library"}
+              </button>
+            ) : null}
             <button
               type="button"
-              disabled={!rows.some((row) => row.status === "done") || savingToLibrary}
-              onClick={() => void saveCompletedToLibrary()}
-              className="rounded-lg border border-iris/40 px-3 py-2 text-xs font-semibold text-irislight disabled:opacity-40"
-            >
-              {savingToLibrary ? "Saving…" : "Save completed to Library"}
-            </button>
-            <button
-              type="button"
-              disabled={!rows.some((row) => row.status === "done")}
+              disabled={rows.length === 0 || running}
               onClick={downloadCsv}
               className="rounded-lg border border-iris/40 px-3 py-2 text-xs font-semibold text-irislight disabled:opacity-40"
             >
-              Export CSV
+              Export evidence CSV
             </button>
             <button
               type="button"
-              disabled={!rows.some((row) => row.status === "done")}
+              disabled={rows.length === 0 || running}
               onClick={downloadMarkdown}
               className="rounded-lg border border-iris/40 px-3 py-2 text-xs font-semibold text-irislight disabled:opacity-40"
             >
-              Export Markdown
+              Export client brief
             </button>
             <button
               type="button"
@@ -592,7 +556,7 @@ export function BatchWorkspace() {
             <thead>
               <tr className="border-b border-line text-muted">
                 <th className="p-2">Source</th><th className="p-2">Status</th>
-                {SECTION_KEYS.map((key) => <th key={key} className="p-2 capitalize">{key}</th>)}
+                {SECTION_KEYS.map((key) => <th key={key} className="p-2 capitalize">{key === "problem" ? "audience pain" : key === "solution" ? "offer / solution" : key}</th>)}
               </tr>
             </thead>
             <tbody>

@@ -99,3 +99,31 @@ export async function reserveUploadAttempt(env: AppEnv, ip: string): Promise<boo
   const count = await bump(env, ip, `upload:${hourKey(new Date())}`);
   return count <= limit;
 }
+
+export async function reserveTranslationSlot(
+  env: AppEnv,
+  ip: string,
+  pro: boolean,
+): Promise<RateDecision> {
+  const now = new Date();
+  const dailyLimit = intVar(env.FREE_TRANSLATION_DAILY_LIMIT, 1);
+  const hourlyLimit = pro ? 30 : intVar(env.TRANSLATION_HOURLY_LIMIT, 6);
+  const hourlyWindow = `translation:${hourKey(now)}`;
+  const hourCount = await bump(env, ip, hourlyWindow);
+  if (hourCount > hourlyLimit) {
+    return { ok: false, status: 429, reason: "abuse", dailyLimit };
+  }
+  if (pro) return { ok: true, dailyUsed: 0, dailyLimit };
+
+  const dailyWindow = `translation:${dayKey(now)}`;
+  const dailyCount = await bump(env, ip, dailyWindow);
+  if (dailyCount > dailyLimit) {
+    await unbump(env, ip, dailyWindow);
+    return { ok: false, status: 429, reason: "daily", dailyLimit };
+  }
+  return { ok: true, dailyUsed: dailyCount, dailyLimit };
+}
+
+export async function refundTranslationDaily(env: AppEnv, ip: string): Promise<void> {
+  await unbump(env, ip, `translation:${dayKey(new Date())}`);
+}

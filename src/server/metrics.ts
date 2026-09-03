@@ -2,14 +2,17 @@ import type { AppEnv } from "./env";
 
 export type MetricPlatform = "tiktok" | "instagram" | "facebook" | "upload";
 export type MetricProvider = "tikwm" | "rapidapi" | "upload";
-export type FunnelProvider = MetricProvider | "unknown";
+export type FunnelProvider = MetricProvider | "qwen_mt" | "unknown";
 export type FunnelEvent =
   | "transcript_submit"
   | "resolver_succeeded"
   | "resolver_failed"
   | "transcription_started"
   | "transcription_completed"
-  | "transcription_failed";
+  | "transcription_failed"
+  | "translation_started"
+  | "translation_completed"
+  | "translation_failed";
 
 export type FunnelMetric = {
   platform: MetricPlatform;

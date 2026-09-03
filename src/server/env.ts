@@ -20,6 +20,9 @@ export interface AppEnv {
   PRELAUNCH_OPEN_ACCESS: string;
   FUNASR_BASE_URL: string;
   FUNASR_MODEL: string;
+  TRANSLATION_MODEL: string;
+  FREE_TRANSLATION_DAILY_LIMIT: string;
+  TRANSLATION_HOURLY_LIMIT: string;
   CREEM_MODE: string; // 'test' | 'prod'
   CREEM_PRODUCT_MONTHLY: string;
   CREEM_PRODUCT_ANNUAL: string;

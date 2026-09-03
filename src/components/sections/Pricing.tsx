@@ -119,10 +119,10 @@ export function Pricing() {
       <div className="mx-auto max-w-[1100px]">
         <SectionLabel>Pricing</SectionLabel>
         <h2 className="mb-2 mt-3 text-3xl font-bold tracking-[-0.03em] text-ink">
-          Simple. No gotchas.
+          Pro is for repeated video workflows
         </h2>
         <p className="mb-12 text-[15px] text-muted">
-          Free to start, upgrade when you&apos;re ready.
+          Prove transcripts, subtitles, translation, or a three-video evidence audit free. Upgrade when higher limits, longer sources, and repeated projects save recurring work.
         </p>
 
         <div className="mx-auto grid max-w-[760px] grid-cols-1 gap-4 md:grid-cols-2">

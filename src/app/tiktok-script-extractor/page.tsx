@@ -4,14 +4,14 @@ import { TrackedLink } from "@/components/TrackedLink";
 import { safeJsonLd } from "@/lib/json-ld";
 
 export const metadata: Metadata = {
-  title: "Free TikTok Script Extractor — Hook, Proof & CTA",
+  title: "Free TikTok Script Extractor — Evidence-Linked Audit",
   description:
-    "Paste a public TikTok URL to extract the transcript and map its Hook, Problem, Solution, Proof, and CTA. Free, no account needed.",
+    "Paste a public TikTok URL to map its Hook, audience pain, offer, Proof, and CTA back to transcript evidence. Free, no account needed.",
   alternates: { canonical: "/tiktok-script-extractor" },
   openGraph: {
-    title: "Free TikTok Script Extractor — Hook, Proof & CTA",
+    title: "Free TikTok Script Extractor — Evidence-Linked Audit",
     description:
-      "Turn a public TikTok into a transcript and evidence-first script structure draft.",
+      "Turn a public TikTok into a transcript and a source-linked message audit.",
     url: "/tiktok-script-extractor",
   },
 };
@@ -60,17 +60,17 @@ export default function TikTokScriptExtractorPage() {
       <SeoLanding
       h1="TikTok Script"
       h1Accent="Extractor"
-      subhead="Paste a public TikTok link. Get the exact transcript plus an evidence-first draft of its Hook, Problem, Solution, Proof, and CTA."
+      subhead="Paste a public TikTok link. Review its Hook, audience pain, offer or solution, proof, and CTA against the exact transcript evidence."
       placeholder="https://www.tiktok.com/@creator/video/..."
       platform="TikTok"
       currentSlug="/tiktok-script-extractor"
       toolMode="script"
     >
-      <h2>Study the script, not a made-up virality score</h2>
+      <h2>Audit the message, not a made-up virality score</h2>
       <p>
         ReelTranscript maps every section back to a line in the transcript. You can see the
-        opening hook, the pain being named, the proposed solution, the evidence, and the final
-        call to action without trusting a black-box score.
+        opening hook, the pain being named, the offer or solution, the proof, and the final
+        call to action without pretending that the tool knows how the video performed.
       </p>
 
       <h2>Transcript generator or script extractor?</h2>
@@ -97,9 +97,9 @@ export default function TikTokScriptExtractorPage() {
           </span>
         </TrackedLink>
         <div className="rounded-xl border border-iris/40 bg-iris/[0.08] p-4">
-          <span className="block text-sm font-semibold text-ink">I want to study the script</span>
+          <span className="block text-sm font-semibold text-ink">I want an evidence-linked audit</span>
           <span className="mt-1 block text-xs leading-5 text-muted">
-            Keep the transcript visible while reviewing Hook, Problem, Solution, Proof, and CTA.
+            Keep the transcript visible while reviewing every message field and its source timestamp.
           </span>
         </div>
       </div>
@@ -128,12 +128,12 @@ export default function TikTokScriptExtractorPage() {
         ))}
       </div>
 
-      <h2>Built for repeatable short-video research</h2>
+      <h2>Built for the review step after discovery</h2>
       <ul>
-        <li>Save useful scripts to a searchable Library only when you choose to</li>
-        <li>Compare up to 10 public videos in one Pro batch</li>
-        <li>Export Hook, Problem, Solution, Proof, CTA, and transcript as CSV</li>
-        <li>Keep the source URL attached so every insight is reviewable</li>
+        <li>Bring the shortlist you already found in feeds, libraries, or client research</li>
+        <li>Compare up to 3 public videos free, or 10 per Pro campaign audit</li>
+        <li>Export reviewed fields, evidence timestamps, gaps, and failed sources</li>
+        <li>Keep the source URL attached so every handoff remains reviewable</li>
       </ul>
 
       <h2>Use the draft responsibly</h2>

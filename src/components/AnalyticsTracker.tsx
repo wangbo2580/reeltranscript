@@ -34,6 +34,10 @@ export function AnalyticsTracker() {
     () =>
       pathname === "/"
         ? { platform: "tiktok", workflow_mode: "single", landing_type: "transcript" }
+        : pathname === "/tiktok-subtitle-downloader"
+          ? { platform: "tiktok", workflow_mode: "single", landing_type: "subtitle_downloader" }
+        : pathname === "/tiktok-translator"
+          ? { platform: "tiktok", workflow_mode: "single", landing_type: "translator" }
         : pathname === "/tiktok-script-extractor"
           ? { platform: "tiktok", workflow_mode: "single", landing_type: "script_extractor" }
           : pathname === "/instagram-transcript-generator"

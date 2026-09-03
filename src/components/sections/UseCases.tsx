@@ -2,28 +2,28 @@ import { SectionLabel } from "@/components/ui/SectionLabel";
 
 const CASES = [
   {
-    role: "UGC Creator",
+    role: "Performance Marketer",
     before:
-      "Manually re-watching your 3-minute video and typing out the script for your caption. 30 minutes of work.",
+      "A shortlist of competitor videos, but no consistent view of their pains, offers, proof, and calls to action.",
     after:
-      "Paste the URL, review the transcript and Hook/Proof/CTA draft, then save the useful structure.",
-    bridge: "Transcript → Structure → Your next brief",
+      "Audit the same fields across every source, correct the draft, and keep the timestamp evidence attached.",
+    bridge: "Shortlist → Evidence matrix → Test brief",
   },
   {
-    role: "Content Strategist",
+    role: "UGC Agency",
     before:
-      "Saving promising videos in scattered bookmarks with no searchable record of what each script actually said.",
+      "Sending clients or creators a folder of reference links and explaining the patterns again in every meeting.",
     after:
-      "Save selected transcripts to a searchable Library and return to the exact source URL when writing a brief.",
-    bridge: "Save → Tag → Search",
+      "Export one reviewable brief with sources, evidence states, repeated hook terms, and failed links preserved.",
+    bridge: "References → Reviewed audit → Client handoff",
   },
   {
-    role: "Agency / Media Buyer",
+    role: "Creator Strategist",
     before:
-      "Watching 10 competitor videos to understand their messaging. No searchable record left behind.",
+      "Copying a transcript into a general AI tool and losing the connection between its advice and the actual video.",
     after:
-      "Process 10 links in a batch, compare Hook and CTA patterns, and export the evidence as CSV.",
-    bridge: "Batch → Compare → Export",
+      "Keep the transcript beside every structure note and mark unsupported sections as unresolved instead of invented.",
+    bridge: "Transcript → Traceable insight → Original direction",
   },
 ];
 
@@ -31,9 +31,9 @@ export function UseCases() {
   return (
     <section className="px-6 py-[88px]">
       <div className="mx-auto max-w-[1100px]">
-        <SectionLabel>Who Uses This</SectionLabel>
+        <SectionLabel>Built for the handoff</SectionLabel>
         <h2 className="mb-10 mt-3 text-3xl font-bold tracking-[-0.03em] text-ink">
-          Built for how you actually work
+          After you find the references, make them usable
         </h2>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

@@ -10,6 +10,13 @@ import { analyzeTranscript, detectPlatform, type ScriptAnalysis } from "@/lib/sc
 import { ScriptAnalysisPanel } from "@/components/results/ScriptAnalysisPanel";
 import { TranscriptBody, type TranscriptViewMode } from "@/components/results/TranscriptBody";
 import { parseSocialUrl } from "@/lib/media-url";
+import { transcriptSegmentsToSubtitle } from "@/lib/transcript-subtitles";
+import {
+  TRANSLATION_LANGUAGES,
+  type TranslatedSegment,
+  type TranslationLanguage,
+} from "@/lib/translation";
+import { TranslationPanel } from "@/components/results/TranslationPanel";
 
 type TranscriptResult = {
   transcript: string;
@@ -25,8 +32,14 @@ type TranscriptResult = {
 
 type TranscriptError = {
   error?: string;
-  stage?: "resolver" | "transcription" | "duration_gate" | "quota";
+  stage?: "resolver" | "transcription" | "duration_gate" | "quota" | "translation";
   reason?: string;
+};
+
+type TranslationResult = {
+  translatedSegments: TranslatedSegment[];
+  targetLanguage: TranslationLanguage;
+  provider: "qwen_mt";
 };
 
 type Status = "idle" | "loading" | "error" | "done";
@@ -44,7 +57,7 @@ type Props = {
   placeholder?: string;
   compact?: boolean;
   /** "script" puts the structure draft first and adds CSV/JSON export. */
-  mode?: "transcript" | "script";
+  mode?: "transcript" | "script" | "subtitle" | "translator";
   /** Analytics location label; defaults from `compact`. */
   trackLocation?: string;
 };
@@ -69,10 +82,34 @@ export function TranscribeTool({
   const [saveMessage, setSaveMessage] = useState("");
   const [viewMode, setViewMode] = useState<TranscriptViewMode>("plain");
   const [highlight, setHighlight] = useState<number | null>(null);
+  const [targetLanguage, setTargetLanguage] = useState<TranslationLanguage>("English");
+  const [translationStatus, setTranslationStatus] = useState<Status>("idle");
+  const [translationError, setTranslationError] = useState("");
+  const [translationResult, setTranslationResult] = useState<TranslationResult | null>(null);
 
   const isExtractor = mode === "script";
-  const track = trackLocation ?? (isExtractor ? "script_extractor" : compact ? "seo_page" : "hero");
-  const idPrefix = isExtractor ? "ext" : compact ? "seo" : "hero";
+  const isSubtitle = mode === "subtitle";
+  const isTranslator = mode === "translator";
+  const track =
+    trackLocation ??
+    (isExtractor
+      ? "script_extractor"
+      : isSubtitle
+        ? "subtitle_downloader"
+        : isTranslator
+          ? "tiktok_translator"
+          : compact
+            ? "seo_page"
+            : "hero");
+  const idPrefix = isExtractor
+    ? "ext"
+    : isSubtitle
+      ? "sub"
+      : isTranslator
+        ? "tr"
+        : compact
+          ? "seo"
+          : "hero";
   const showHistory = !compact;
 
   useEffect(() => {
@@ -103,6 +140,9 @@ export function TranscribeTool({
     setResult(null);
     setAnalysis(null);
     setSaveMessage("");
+    setTranslationStatus("idle");
+    setTranslationError("");
+    setTranslationResult(null);
     resetView();
 
     const parsedUrl = parseSocialUrl(url);
@@ -118,6 +158,16 @@ export function TranscribeTool({
         ...baseEvent,
         outcome: "failed",
         failure_reason: "invalid_source",
+      });
+      return;
+    }
+    if ((isSubtitle || isTranslator) && parsedUrl.platform !== "tiktok") {
+      setStatus("error");
+      setError("This page accepts public TikTok video URLs only.");
+      trackEvent("resolver_failed", {
+        ...baseEvent,
+        outcome: "failed",
+        failure_reason: "wrong_platform",
       });
       return;
     }
@@ -188,6 +238,73 @@ export function TranscribeTool({
             timestamps: data.timestamps,
           }),
         );
+      }
+
+      if (isTranslator) {
+        if (!data.timestamps?.length) {
+          setTranslationStatus("error");
+          setTranslationError("This transcript did not include reliable timestamps for aligned translation.");
+          trackEvent("translation_failed", {
+            ...eventContext,
+            surface: track,
+            target_language: targetLanguage,
+            outcome: "failed",
+            failure_reason: "timestamps_unavailable",
+          });
+          return;
+        }
+        setTranslationStatus("loading");
+        trackEvent("translation_started", {
+          ...eventContext,
+          surface: track,
+          target_language: targetLanguage,
+          outcome: "started",
+        });
+        const translationStartedAt = performance.now();
+        try {
+          const translationResponse = await fetch("/api/translate", {
+            method: "POST",
+            credentials: "include",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              segments: data.timestamps,
+              targetLanguage,
+            }),
+          });
+          const translationBody = (await translationResponse.json().catch(() => null)) as
+            | (TranslationResult & TranscriptError)
+            | null;
+          if (!translationResponse.ok || !translationBody?.translatedSegments?.length) {
+            throw new Error(
+              translationBody?.error || "Translation did not return aligned subtitle segments.",
+            );
+          }
+          setTranslationResult(translationBody);
+          setTranslationStatus("done");
+          trackEvent("translation_completed", {
+            ...eventContext,
+            surface: track,
+            provider: translationBody.provider,
+            target_language: targetLanguage,
+            segment_count: translationBody.translatedSegments.length,
+            elapsed_ms: Math.round(performance.now() - translationStartedAt),
+            outcome: "succeeded",
+          });
+        } catch (translationCause) {
+          const message =
+            translationCause instanceof Error
+              ? translationCause.message
+              : "Translation failed. Please try again.";
+          setTranslationStatus("error");
+          setTranslationError(message);
+          trackEvent("translation_failed", {
+            ...eventContext,
+            surface: track,
+            target_language: targetLanguage,
+            outcome: "failed",
+            failure_reason: failureCategory(message),
+          });
+        }
       }
     } catch {
       setStatus("error");
@@ -338,6 +455,27 @@ export function TranscribeTool({
     if (!result?.timestamps?.length) return;
     setDownloadingFormat(format);
     try {
+      if (isSubtitle) {
+        const subtitle = transcriptSegmentsToSubtitle(result.timestamps, format);
+        downloadBlob(
+          new Blob([subtitle], {
+            type:
+              format === "srt"
+                ? "application/x-subrip;charset=utf-8"
+                : "text/vtt;charset=utf-8",
+          }),
+          `tiktok-subtitles.${format}`,
+        );
+        trackEvent("result_download", {
+          platform: detectPlatform(sourceUrl),
+          surface: track,
+          workflow_mode: "single",
+          format,
+          result_type: "ai_transcribed_subtitle",
+          outcome: "succeeded",
+        });
+        return;
+      }
       const response = await fetch(`/api/export/${format}`, {
         method: "POST",
         credentials: "include",
@@ -380,7 +518,7 @@ export function TranscribeTool({
     />
   ) : null;
 
-  const analysisBlock = analysis ? (
+  const analysisBlock = analysis && !isSubtitle && !isTranslator ? (
     <ScriptAnalysisPanel analysis={analysis} onSeek={handleSeek} />
   ) : null;
 
@@ -396,7 +534,13 @@ export function TranscribeTool({
         >
           Video URL
         </label>
-        <div className="grid gap-2.5 sm:grid-cols-[minmax(0,1fr)_220px] sm:items-center">
+        <div
+          className={`grid gap-2.5 sm:items-center ${
+            isTranslator
+              ? "sm:grid-cols-[minmax(0,1fr)_180px_220px]"
+              : "sm:grid-cols-[minmax(0,1fr)_220px]"
+          }`}
+        >
           <input
             id={`${idPrefix}-video-url`}
             type="url"
@@ -407,16 +551,41 @@ export function TranscribeTool({
             aria-label="Video URL"
             className="min-h-12 min-w-0 w-full rounded-lg border-[1.5px] border-line bg-canvas/90 px-4 text-base text-body outline-none transition focus:border-iris focus:shadow-[0_0_0_3px_rgba(99,102,241,0.15)]"
           />
+          {isTranslator ? (
+            <div>
+              <label htmlFor={`${idPrefix}-target-language`} className="sr-only">
+                Translate to
+              </label>
+              <select
+                id={`${idPrefix}-target-language`}
+                value={targetLanguage}
+                onChange={(event) => setTargetLanguage(event.target.value as TranslationLanguage)}
+                className="min-h-12 w-full rounded-lg border-[1.5px] border-line bg-canvas/90 px-3 text-sm text-body outline-none transition focus:border-iris"
+              >
+                {TRANSLATION_LANGUAGES.map((language) => (
+                  <option key={language} value={language}>
+                    {language}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
           <button
             type="submit"
-            disabled={status === "loading"}
+            disabled={status === "loading" || translationStatus === "loading"}
             className="inline-flex min-h-12 w-full items-center justify-center whitespace-nowrap rounded-lg border border-irislight/35 bg-iris px-5 text-[15px] font-semibold text-white transition-colors hover:bg-irisdeep disabled:opacity-60"
           >
-            {status === "loading"
+            {translationStatus === "loading"
+              ? "Translating…"
+              : status === "loading"
               ? "Transcribing…"
               : isExtractor
                 ? "Extract Script — Free"
-                : "Transcribe Now — Free"}
+                : isSubtitle
+                  ? "Create Subtitles — Free"
+                  : isTranslator
+                    ? "Translate TikTok — Free"
+                    : "Transcribe Now — Free"}
           </button>
         </div>
       </form>
@@ -431,7 +600,13 @@ export function TranscribeTool({
         <div className="mt-4 rounded-2xl border border-line bg-surface/95 p-4 text-left shadow-[0_24px_80px_rgba(0,0,0,0.2)] backdrop-blur-xl sm:p-6">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs font-semibold uppercase tracking-[0.07em] text-irislight">
-              {isExtractor ? "Script structure" : "Transcript"}
+              {isExtractor
+                ? "Script structure"
+                : isSubtitle
+                  ? "AI-transcribed subtitles"
+                  : isTranslator
+                    ? `Bilingual transcript · ${targetLanguage}`
+                    : "Transcript"}
               {result.language ? ` · ${result.language}` : ""}
             </span>
             <div className="flex flex-wrap gap-2">
@@ -467,7 +642,7 @@ export function TranscribeTool({
                   </button>
                 </>
               ) : null}
-              {auth.plan === "pro" && result.timestamps?.length ? (
+              {(auth.plan === "pro" || isSubtitle) && result.timestamps?.length ? (
                 <>
                   {(["srt", "vtt"] as const).map((format) => (
                     <button
@@ -496,11 +671,58 @@ export function TranscribeTool({
             </a>
           ) : null}
 
+          {isSubtitle ? (
+            <p className="mb-3 rounded-lg border border-amber-300/20 bg-amber-300/[0.06] px-3 py-2 text-xs leading-5 text-muted">
+              Source type: AI transcription of the public video audio. Review names, music-heavy
+              sections, and overlapping speech before publishing.
+            </p>
+          ) : null}
+
+          {isTranslator ? (
+            <p className="mb-3 rounded-lg border border-amber-300/20 bg-amber-300/[0.06] px-3 py-2 text-xs leading-5 text-muted">
+              Source type: AI transcription plus machine translation. Text shown inside the video
+              frames is not translated. Review slang, names, claims, and calls to action.
+            </p>
+          ) : null}
+
+          {isTranslator && translationStatus === "loading" ? (
+            <div className="mb-4 rounded-xl border border-iris/25 bg-iris/[0.06] p-4 text-sm text-muted" role="status">
+              Translating each timed segment to {targetLanguage}…
+            </div>
+          ) : null}
+
+          {isTranslator && translationStatus === "error" ? (
+            <p className="mb-4 text-sm text-red-400" role="alert">
+              {translationError}
+            </p>
+          ) : null}
+
+          {isTranslator && translationResult ? (
+            <TranslationPanel
+              key={`${sourceUrl}:${translationResult.targetLanguage}`}
+              initialSegments={translationResult.translatedSegments}
+              targetLanguage={translationResult.targetLanguage}
+              analyticsProps={{
+                platform: "tiktok",
+                provider: translationResult.provider,
+                surface: track,
+                workflow_mode: "single",
+              }}
+            />
+          ) : null}
+
           {isExtractor ? (
             <>
               {analysisBlock}
               <div className="mt-5 border-t border-linesub pt-4">{transcriptBlock}</div>
             </>
+          ) : isTranslator ? (
+            <details className="mt-4 rounded-lg border border-linesub px-3 py-2">
+              <summary className="cursor-pointer text-xs font-semibold text-muted">
+                View source transcript
+              </summary>
+              <div className="mt-3">{transcriptBlock}</div>
+            </details>
           ) : (
             <>
               {transcriptBlock}

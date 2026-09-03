@@ -13,7 +13,7 @@ type Props = {
   placeholder: string;
   platform: string; // platform name used in the How-It-Works sidebar wording
   currentSlug: string;
-  toolMode?: "transcript" | "script";
+  toolMode?: "transcript" | "script" | "subtitle" | "translator";
   children: React.ReactNode; // prose intro block
 };
 
@@ -47,7 +47,12 @@ export function SeoLanding({
               {subhead}
             </p>
             <div className="mx-auto max-w-[960px]">
-              <TranscribeTool placeholder={placeholder} compact mode={toolMode} />
+              <TranscribeTool
+                placeholder={placeholder}
+                compact
+                mode={toolMode}
+                trackLocation={currentSlug.replaceAll("/", "") || "home"}
+              />
             </div>
             <p className="mt-4 text-[13px] text-muted">
               3 free per day · No signup · No credit card
@@ -87,12 +92,17 @@ export function SeoLanding({
                   {
                     n: "2",
                     t: "AI Transcribes",
-                    d: "Auto-detects language, converts every word to text",
+                    d: "Auto-detects language and creates timed text from the public video audio",
                   },
                   {
                     n: "3",
                     t: "Copy or Download",
-                    d: "Get .txt output. Pro users also get .srt with timestamps",
+                    d:
+                      toolMode === "subtitle"
+                        ? "Review the timed captions, then download SRT, VTT, or TXT"
+                        : toolMode === "translator"
+                          ? "Review aligned source and translated text, then export bilingual subtitles"
+                        : "Get .txt output. Pro users also get .srt with timestamps",
                   },
                 ].map((s) => (
                   <div key={s.n} className="flex items-start gap-3">

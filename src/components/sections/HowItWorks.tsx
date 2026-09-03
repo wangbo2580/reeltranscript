@@ -3,18 +3,18 @@ import { SectionLabel } from "@/components/ui/SectionLabel";
 const STEPS = [
   {
     n: "1",
-    title: "Paste the Link",
-    body: "Start with a public TikTok URL. Instagram Reels are available in beta. No extension or account is required for the first result.",
+    title: "Bring the Shortlist",
+    body: "Start with one to three public TikTok links for free. ReelTranscript does not pretend to discover winning ads or verify their performance.",
   },
   {
     n: "2",
-    title: "Review the Transcript",
-    body: "Speech recognition returns readable text and available timestamps. The result stays unsaved unless you explicitly choose otherwise.",
+    title: "Review Every Claim",
+    body: "Check Hook, audience pain, offer or solution, proof, and CTA against the transcript. Edit the draft where context says it is wrong.",
   },
   {
     n: "3",
-    title: "Map and Reuse the Structure",
-    body: "Review the Hook, Problem, Solution, Proof, and CTA draft. Save selected research or compare up to 10 videos with Pro.",
+    title: "Export the Handoff",
+    body: "Download a report that keeps evidence timestamps, manual review states, coverage gaps, and failed links visible for the next brief.",
   },
 ];
 
@@ -25,7 +25,7 @@ export function HowItWorks() {
         <div className="mb-12">
           <SectionLabel>How It Works</SectionLabel>
           <h2 className="mt-3 text-3xl font-bold tracking-[-0.03em] text-ink">
-            From URL to reviewable script research
+            From selected links to an auditable message brief
           </h2>
         </div>
 

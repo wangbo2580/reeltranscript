@@ -2,7 +2,7 @@
 
 ## Outcome
 
-- Status: `PRODUCTION_VERIFIED / RETENTION_FIRST`
+- Status: `PRODUCTION_VERIFIED / PROTECT_AND_EXPAND`
 - Commit: `ada679e`
 - Cloudflare Worker version: `b51ffdf0-c60d-4556-a7d0-60b9800b24d7`
 - Release scope: checkout amount/currency capture, failure-quota message, refund-state hardening only.
@@ -31,4 +31,5 @@
 
 - Withdraw `PAID_INTENT_NOT_ESTABLISHED`; use `FIRST_PROD_PAYMENT_VERIFIED / RETENTION_NOT_ESTABLISHED`.
 - Freeze current pricing and paid entitlements for the first billing period.
-- Prioritize core transcription reliability and D1/D3/D7 repeat-use checks before shipping broad repositioning or new provider-backed features.
+- Continue evidence-backed inner pages, keyword coverage, and additive functions in parallel with retention work; one payment is not a reason to stop product growth.
+- Require existing paid-flow regression for every release. Provider-backed additions must be isolated and canaried before public indexing or pricing promises.

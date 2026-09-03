@@ -104,3 +104,9 @@ SELECT day,
  GROUP BY day
  ORDER BY day DESC;
 ```
+
+## Operations
+
+Launch baselines, append-only operating logs, channel status, growth
+experiments, and the current promotion plan live in
+[`operations/`](operations/README.md).

@@ -3,29 +3,29 @@ import { Button } from "@/components/ui/Button";
 
 const FEATURES = [
   {
+    title: "Source-linked Message Fields",
+    pro: false,
+    body: "Hook, audience pain, offer or solution, proof, and CTA stay tied to the transcript line and timestamp that supports them.",
+  },
+  {
+    title: "Three-video Evidence Preview",
+    pro: false,
+    body: "Use the daily free allowance to compare up to three selected public videos before deciding whether the workflow fits.",
+  },
+  {
+    title: "Client-ready Audit Export",
+    pro: true,
+    body: "Export a Markdown brief or detailed CSV with evidence timestamps, review states, coverage, and unavailable sources kept visible.",
+  },
+  {
+    title: "Correct Before You Share",
+    pro: false,
+    body: "Edit every draft field in the batch matrix. Manual corrections are marked so generated and reviewed evidence do not get mixed together.",
+  },
+  {
     title: "TikTok First, Instagram Beta",
     pro: false,
-    body: "TikTok is the stable launch focus. Public Instagram Reels stay in beta until provider reliability clears the launch gate.",
-  },
-  {
-    title: ".SRT Export with Timestamps",
-    pro: true,
-    body: "Import into Premiere, CapCut, or DaVinci Resolve. Each line, precisely timed. Skip the manual work.",
-  },
-  {
-    title: "30+ Languages, Auto-Detected",
-    pro: false,
-    body: "No dropdowns to configure. English, Spanish, Korean, Japanese, Chinese — detected from the audio.",
-  },
-  {
-    title: "Save Only When You Choose",
-    pro: false,
-    body: "Source media is processed temporarily and discarded. Transcript text is stored only after you explicitly choose Save to Library.",
-  },
-  {
-    title: "No Account Required",
-    pro: false,
-    body: "Try the core tool without signing in. An account is required only for Library storage, batch research, and Pro access.",
+    body: "TikTok is the stable focus. Public Instagram Reels remain beta, and failed, private, or unsupported sources stay explicit in the report.",
   },
 ];
 
@@ -37,15 +37,15 @@ export function Features() {
           <div>
             <SectionLabel>What You Get</SectionLabel>
             <h2 className="mb-4 mt-3 text-3xl font-bold leading-[1.2] tracking-[-0.03em] text-ink">
-              The exact tool you need.
+              Audit the message.
               <br />
-              Nothing more.
+              Keep the evidence.
             </h2>
             <p className="mb-7 text-[15px] leading-[1.7] text-muted">
-              No 50-page feature list. No enterprise pricing. No onboarding. Paste a link,
-              get the transcript.
+              This is the review layer after discovery: bring the videos you selected, verify
+              what each one says, and hand off a source-backed brief.
             </p>
-            <Button href="/#pricing">Start Transcribing — Free</Button>
+            <Button href="/batch">Build a 3-video audit — Free</Button>
           </div>
 
           <div className="flex flex-col gap-[22px]">

@@ -23,7 +23,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority:
         route === "/"
           ? 1
-          : route === "/tiktok-script-extractor"
+          : route === "/tiktok-script-extractor" ||
+              route === "/tiktok-subtitle-downloader" ||
+              route === "/tiktok-translator"
             ? 0.9
             : route === "/blog"
               ? 0.7

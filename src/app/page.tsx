@@ -39,9 +39,10 @@ const jsonLd = {
   ],
   featureList: [
     "Transcribe TikTok videos to text",
-    "Extract Hook, Problem, Solution, Proof, and CTA",
+    "Map Hook, audience pain, offer or solution, Proof, and CTA to transcript evidence",
     "Save transcripts to an opt-in searchable Library",
-    "Compare up to 10 short videos in a batch",
+    "Compare up to 3 short videos free or 10 with Pro",
+    "Export an evidence CSV or client-ready Markdown brief",
     "Transcribe public Instagram Reels in beta",
     "30+ languages auto-detected",
     ".srt subtitle export",

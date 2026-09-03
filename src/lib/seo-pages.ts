@@ -1,9 +1,15 @@
 // SEO landing pages — used for cross-links (internal linking) and sitemap.
 
+import { PUBLIC_FEATURES } from "@/lib/site";
+
 export type SeoCard = { href: string; title: string; desc: string };
 
 export const SEO_CARDS: SeoCard[] = [
   { href: "/", title: "TikTok Transcript Generator", desc: "Turn a public TikTok into text and script structure" },
+  { href: "/tiktok-subtitle-downloader", title: "TikTok Subtitle Downloader", desc: "Create and download editable SRT, VTT, or TXT captions" },
+  ...(PUBLIC_FEATURES.translator
+    ? [{ href: "/tiktok-translator", title: "TikTok Translator", desc: "Translate timed speech and export bilingual subtitles" }]
+    : []),
   { href: "/tiktok-script-extractor", title: "TikTok Script Extractor", desc: "Review the Hook, Problem, Solution, Proof, and CTA" },
   { href: "/instagram-transcript-generator", title: "Instagram Reel Transcript", desc: "Public Reel transcription in beta" },
   { href: "/tools/mp3-to-text", title: "MP3 to Text", desc: "Upload an audio file for transcription" },
@@ -52,6 +58,8 @@ export const BLOG_POSTS: BlogMeta[] = [
 // Routes that exist as static pages (drives sitemap.ts).
 export const STATIC_ROUTES = [
   "/",
+  "/tiktok-subtitle-downloader",
+  ...(PUBLIC_FEATURES.translator ? ["/tiktok-translator"] : []),
   "/tiktok-script-extractor",
   "/blog",
   ...BLOG_POSTS.filter((post) => post.index).map((post) => `/blog/${post.slug}`),

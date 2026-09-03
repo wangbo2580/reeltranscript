@@ -3,8 +3,8 @@ import { formatTimestamp } from "@/lib/time";
 
 const SECTIONS: Array<{ key: ScriptSectionKey; label: string; hint: string }> = [
   { key: "hook", label: "Hook", hint: "The opening line that earns attention" },
-  { key: "problem", label: "Problem", hint: "The tension or pain being named" },
-  { key: "solution", label: "Solution", hint: "The method, idea, or next step" },
+  { key: "problem", label: "Audience pain", hint: "The tension or pain being named" },
+  { key: "solution", label: "Offer / solution", hint: "The method, offer, or next step" },
   { key: "proof", label: "Proof", hint: "Evidence, result, or reason to believe" },
   { key: "cta", label: "CTA", hint: "The action the viewer is asked to take" },
 ];
@@ -20,11 +20,11 @@ export function ScriptAnalysisPanel({ analysis, onSeek }: Props) {
     <section className="mt-5 border-t border-linesub pt-5" aria-labelledby="script-structure">
       <div className="mb-3">
         <h3 id="script-structure" className="text-sm font-bold text-ink">
-          Script structure draft
+          Message evidence draft
         </h3>
         <p className="mt-1 text-xs leading-5 text-muted">
-          Evidence-first extraction from the transcript. Each line maps back to the source — click a
-          timestamp to jump to it. Review against the video before reusing.
+          Each field maps back to source text — click a timestamp to inspect it. Missing evidence
+          stays unresolved, and the draft should be reviewed before it becomes a brief.
         </p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
