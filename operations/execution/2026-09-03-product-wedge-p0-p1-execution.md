@@ -1,9 +1,9 @@
 # ReelTranscript 产品楔子 P0/P1 执行记录
 
 > 日期：2026-09-03
-> 终态：`LOCAL_COMMITTED / PUSH_BLOCKED / NOT_DEPLOYED`
+> 终态：`PRODUCTION_VERIFIED / OBSERVING`
 > 范围：P0 TikTok Subtitle Downloader；P1 TikTok Translator。
-> 发布边界：功能提交为 `01aae82`；GitHub 443 网络阻断导致尚未 push，未部署本批功能。此前付费保护热修复不受影响，已在生产运行。
+> 发布边界：功能提交 `01aae82`；分阶段入口提交 `9c26c42`；翻译生产 canary 通过后公开提交 `ed973bb`。三个提交均已推送 agent 分支并 fast-forward 到 `origin/main`。
 
 ## P0 — TikTok Subtitle Downloader
 
@@ -20,7 +20,7 @@
 
 | 项目 | 状态 | 验收事实 |
 | --- | --- | --- |
-| 独立获客页 `/tiktok-translator` | completed | 唯一 title、description、canonical、H1、FAQ/WebApplication schema；robots 为 index/follow；进入 sitemap 与全站导航 |
+| 独立获客页 `/tiktok-translator` | completed | 唯一 title、description、canonical、H1、FAQ/WebApplication schema；先以 noindex/无入口方式完成生产 canary，通过后切换为 index/follow 并进入 sitemap 与全站导航 |
 | 转录后翻译工作流 | completed | TikTok 转录成功后自动提交带时间戳 segments；目标语言在提交前选择 |
 | 翻译服务适配器 | completed | 复用现有 Alibaba Model Studio key/base URL；使用官方当前推荐的 `qwen-mt-flash` 与 OpenAI-compatible endpoint |
 | 语言范围 | completed | English、Spanish、Chinese、French、German、Japanese、Portuguese、Korean、Arabic、Hindi、Italian、Vietnamese 共 12 种，服务端 allowlist 校验 |
@@ -43,10 +43,18 @@
 - 本地 sitemap：Subtitle Downloader 进入 sitemap；Translator 在生产 canary 通过前保持 `noindex`，不进入 sitemap、导航或套餐承诺。
 - Cloudflare 只读 secret 清单：生产项目存在 `ALIYUN_ASR_API_KEY` 名称；未读取或修改 secret 值。
 
-## 未完成且不得冒充完成
+## 分阶段生产发布与验收
 
-- `PUSH_BLOCKED / NOT_DEPLOYED`：本地提交 `01aae82` 已完成；到 `github.com:443` 的连接连续失败，未 push。为避免生产领先远程源码，本批未部署；生产仍运行上一版付费保护热修复。
-- `PROVIDER_RUNTIME_NEEDS_DEPLOY_VERIFICATION`：本地没有 Alibaba key，不能完成真实 Qwen 请求；生产仅核实 secret 名称存在，尚未证明该 key 对 `qwen-mt-flash` 有权限，也未证明 endpoint/区域组合运行成功。
+- 第一阶段提交 `9c26c42` 部署为 Cloudflare Worker Version `fa4997cf-4f67-497a-abf4-ffed870f7413`：Subtitle Downloader 公开；Translator 页面/API 已部署，但页面 `noindex`，不在导航、首页承诺或 sitemap。
+- Translator 生产 canary 使用两条合成西班牙语时间戳片段，不使用客户内容、不冒充客户、不消耗客户 transcript/minute 配额。`/api/translate` 返回 HTTP 200，provider=`qwen_mt`、target=`English`、segments=2、aligned=true，证明生产 key、model、endpoint 和对齐链路可用。
+- canary 通过后提交 `ed973bb` 将 Translator 纳入导航、首页产品表达和 sitemap，并改为 index/follow；部署为 Cloudflare Worker Version `89c0906c-b200-4ce1-b08c-58d3f8976882`。
+- 生产页面 `/`、`/tiktok-subtitle-downloader`、`/tiktok-translator`、`/batch`、`/account`、`/library` 与 `/api/usage` 均为 HTTP 200；首页包含两个新入口，两个 URL 均在 sitemap，Translator self-canonical 正确且不含 noindex。
+- 鉴权/支付边界 smoke：未登录 `/api/checkout/creem` 与 `/api/billing/portal` 均为 401；伪造签名 `/api/webhooks/creem` 为 401。未创建 checkout、未修改支付、未调用客户数据。
+- 发布后 D1 只读核验：唯一 production Creem subscription 仍为 active/monthly，`scheduled_cancel=0`；对应用户仍为 Pro/monthly，订阅和权益到期时间均为 `2026-10-02T16:33:18.778Z`，查询 `rows_written=0`。
+
+## 观察项与不得冒充完成
+
 - `DATA_INSUFFICIENT`：尚无真实用户的 landing → submit → translation complete → edit/export → upgrade 数据，不能声称获客或付费转化已验证。
 - `DEPENDENCY_AUDIT_OPEN`：`npm audit --omit=dev` 检出 6 个既有传递依赖告警（3 high、3 moderate），来自 OpenNext/Wrangler、Tailwind/PostCSS 和 Express 链；本轮未改 package/lock，也未直接执行可能大幅重写工具链的 audit fix。
-- 部署后应执行一个有权使用的短公开视频小样，确认真实转录、翻译对齐、双语 SRT/VTT、服务端事件；D1 看失败率/成本，D3 看激活，D7 看自然查询与升级行为。
+- Provider 基础运行时已由合成片段 canary 验证；真实用户完整 TikTok URL → 转录 → 翻译 → 编辑/双语导出的采用与质量仍待生产行为数据验证。
+- D1 看现有订阅权益、核心完成率、新功能失败率与成本；D3 看复访、翻译/字幕激活和回归；D7 看自然查询、导出/后续采用与升级行为。上线成功不等于获客、转化或留存成立。
