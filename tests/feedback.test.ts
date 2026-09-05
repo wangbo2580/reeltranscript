@@ -1,0 +1,117 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { parseFeedbackInput } from "../src/server/feedback";
+
+test("feedback accepts a structured positive result without free-form text", () => {
+  const parsed = parseFeedbackInput({
+    category: "transcript_quality",
+    sentiment: 1,
+    reason: "saved_time",
+    context: {
+      source: "transcript_result",
+      pagePath: "/tiktok-script-extractor?checkout_id=secret",
+      workflowMode: "single",
+      platform: "tiktok",
+    },
+  });
+  assert.equal(parsed.ok, true);
+  if (!parsed.ok) return;
+  assert.equal(parsed.value.context.pagePath, "/tiktok-script-extractor");
+  assert.equal(parsed.value.message, null);
+});
+
+test("feedback rejects arbitrary categories and invalid email", () => {
+  assert.equal(
+    parseFeedbackInput({ category: "admin", message: "hello", context: {} }).ok,
+    false,
+  );
+  assert.equal(
+    parseFeedbackInput({
+      category: "bug",
+      message: "The result panel stayed empty.",
+      email: "not-an-email",
+      context: { source: "global_button" },
+    }).ok,
+    false,
+  );
+});
+
+test("feedback keeps only allowlisted bounded context", () => {
+  const parsed = parseFeedbackInput({
+    category: "bug",
+    message: "The page stopped responding.",
+    context: {
+      source: "unknown-client-value",
+      pagePath: "https://attacker.invalid/private?token=secret",
+      workflowMode: "made-up",
+      platform: "other",
+      transcript: "must not be stored",
+    },
+  });
+  assert.equal(parsed.ok, true);
+  if (!parsed.ok) return;
+  assert.deepEqual(parsed.value.context, {
+    source: "global_button",
+    pagePath: "/",
+    workflowMode: "site",
+    platform: "unknown",
+    locale: null,
+    viewport: null,
+  });
+});
+
+test("feature requests retain product-discovery signals and explicit follow-up consent", () => {
+  const parsed = parseFeedbackInput({
+    category: "service_request",
+    message: "Send a searchable weekly brief to my content team.",
+    usageFrequency: "weekly",
+    valueSignal: "would_pay",
+    followUpConsent: true,
+    email: "creator@example.com",
+    context: { source: "global_button", workflowMode: "site" },
+  });
+  assert.equal(parsed.ok, true);
+  if (!parsed.ok) return;
+  assert.equal(parsed.value.usageFrequency, "weekly");
+  assert.equal(parsed.value.valueSignal, "would_pay");
+  assert.equal(parsed.value.followUpConsent, true);
+  assert.equal(parsed.value.email, "creator@example.com");
+});
+
+test("reply email is discarded without follow-up consent", () => {
+  const parsed = parseFeedbackInput({
+    category: "product_idea",
+    message: "I need speaker labels.",
+    email: "private@example.com",
+    context: { source: "global_button" },
+  });
+  assert.equal(parsed.ok, true);
+  if (!parsed.ok) return;
+  assert.equal(parsed.value.email, null);
+});
+
+test("signed-in account email can be selected without sending an address from the browser", () => {
+  const parsed = parseFeedbackInput({
+    category: "product_idea",
+    message: "I need reusable transcript templates.",
+    followUpConsent: true,
+    useAccountEmail: true,
+    context: { source: "global_button" },
+  });
+  assert.equal(parsed.ok, true);
+  if (!parsed.ok) return;
+  assert.equal(parsed.value.email, null);
+  assert.equal(parsed.value.useAccountEmail, true);
+});
+
+test("account email cannot be selected without follow-up consent", () => {
+  assert.equal(
+    parseFeedbackInput({
+      category: "product_idea",
+      message: "I need reusable transcript templates.",
+      useAccountEmail: true,
+      context: { source: "global_button" },
+    }).ok,
+    false,
+  );
+});

@@ -100,6 +100,16 @@ export async function currentUser(req: Request, env: AppEnv): Promise<UserRow | 
   return loadOrCreatePrelaunchUser(req, env);
 }
 
+/** Resolve only a real signed-in session. Never provisions the anonymous prelaunch user. */
+export async function signedInUser(req: Request, env: AppEnv): Promise<UserRow | null> {
+  const token = getCookie(req, SESSION_COOKIE);
+  if (!token) return null;
+  const payload = await verifySession(token, env.SESSION_SECRET);
+  if (!payload) return null;
+  const user = await loadUser(env, payload.uid);
+  return user && !isPrelaunchUser(user) ? user : null;
+}
+
 export async function upsertUser(
   env: AppEnv,
   g: { google_sub: string; email: string | null; name: string | null },

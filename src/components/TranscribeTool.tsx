@@ -17,6 +17,7 @@ import {
   type TranslationLanguage,
 } from "@/lib/translation";
 import { TranslationPanel } from "@/components/results/TranslationPanel";
+import { TranscriptFeedback } from "@/components/feedback/TranscriptFeedback";
 
 type TranscriptResult = {
   transcript: string;
@@ -729,6 +730,11 @@ export function TranscribeTool({
               {analysisBlock}
             </>
           )}
+
+          <TranscriptFeedback
+            kind={isTranslator ? "translation" : "transcript"}
+            platform={result.telemetry?.platform ?? "unknown"}
+          />
 
           <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-linesub pt-4">
             {auth.authenticated ? (

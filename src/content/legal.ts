@@ -6,7 +6,7 @@
 export const PRIVACY_MD = `# Privacy Policy
 
 **Effective Date:** June 20, 2026
-**Last Updated:** July 14, 2026
+**Last Updated:** September 4, 2026
 
 This Privacy Policy describes how the individual operator of **ReelTranscript**, based in China ("we," "us," or "our"), collects, uses, and protects your information when you use **reeltranscript.com**.
 
@@ -40,6 +40,8 @@ Contact for privacy matters: **privacy@reeltranscript.com**
 
 **Creem Purchase Details (Paid Users)** — Creem, our Merchant of Record, sends us customer, checkout, order, and subscription identifiers needed to activate and manage your plan. Payment card and billing details remain with Creem and its payment partners.
 
+**Product Feedback (Optional)** — If you send feedback, we store the category, structured answer, optional note, requested feature or service, expected usage frequency, value signal, current page, product workflow, account identifier when signed in, and basic device context such as locale and viewport size. We store a reply email and follow-up status only when you explicitly agree to be contacted about that feedback. We do not attach source video URLs, transcript text, or payment details to feedback. A rotating pseudonymous request counter is used only to limit spam.
+
 ### 2.3 What We Do NOT Collect
 
 - We do not retain source video or audio after processing; uploaded audio may be held temporarily as described above.
@@ -56,6 +58,7 @@ Contact for privacy matters: **privacy@reeltranscript.com**
 | Audio data (temporary) | Generate transcript via AI ASR | Contract |
 | Google account details + Creem subscription data | Manage login, paid access, receipts, tax records, and support | Contract / Legal Obligation |
 | Saved Library content | Provide user-requested storage, search, and deletion | Contract |
+| Product feedback | Investigate problems, prioritize new features or services, improve product quality, and reply when requested | Legitimate Interests / Consent |
 | Analytics data | Improve service, understand usage patterns | Consent / Legitimate Interests |
 
 ## 4. Third-Party Services
@@ -68,6 +71,7 @@ We share data with the following service providers:
 | TikWM / configured RapidAPI resolver | Resolve a public social-media URL to temporary media | Submitted public video URL | Global |
 | Creem | Merchant of Record, payment processing, tax, invoices, refunds, and subscription management | Email and billing/order information | Global |
 | Cloudflare | Hosting, CDN, DDoS protection, DNS, D1 data storage, and temporary R2 audio storage | IP addresses (standard transit), account/Library records, and temporary uploaded audio | Global |
+| Slack (only when feedback notification is configured) | Notify the operator about submitted product feedback | Feedback category, optional note, product-discovery signals, reply email when follow-up is enabled, and page path | Global |
 | Plausible Analytics | Privacy-friendly website analytics | No personal data; no cookies | EU |
 | Google Analytics 4 | Website traffic analysis | Anonymized session data; IP anonymization enabled | Global |
 | Microsoft Clarity | Session replay and heatmap analysis | Anonymized click/scroll behavior | Global |
@@ -85,6 +89,7 @@ We do not sell your personal data to any third party.
 | Batch workspace draft | Browser local storage | Up to 24 hours, or until you choose Clear draft |
 | Video URLs | Cloudflare D1 only when saved with a Library item | Until you delete the item or account |
 | Transcription results and structure drafts | Cloudflare D1 only after explicit Save to Library | Until you delete the item or account |
+| Product feedback | Cloudflare D1 | Up to 18 months, or earlier when no longer needed or deletion is requested |
 
 ## 6. Your Rights
 

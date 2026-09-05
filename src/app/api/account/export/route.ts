@@ -18,6 +18,23 @@ type ExportedTranscript = {
   updated_at: string;
 };
 
+type ExportedFeedback = {
+  category: string;
+  sentiment: number | null;
+  reason: string | null;
+  message: string | null;
+  reply_email: string | null;
+  follow_up_consent: number;
+  follow_up_status: string;
+  usage_frequency: string | null;
+  value_signal: string | null;
+  source: string;
+  page_path: string;
+  status: string;
+  created_at: string;
+  resolved_at: string | null;
+};
+
 function parseJson(value: string | null): unknown {
   if (!value) return null;
   try {
@@ -32,7 +49,7 @@ export async function GET(req: Request): Promise<Response> {
   const user = await currentUser(req, env);
   if (!user) return errorJson("Please sign in to export your data.", 401);
 
-  const [billing, usage, library] = await Promise.all([
+  const [billing, usage, library, feedback] = await Promise.all([
     getBillingSummary(env, user.id),
     env.DB.prepare(
       `SELECT month, count, duration_seconds
@@ -47,6 +64,14 @@ export async function GET(req: Request): Promise<Response> {
     )
       .bind(user.id)
       .all<ExportedTranscript>(),
+    env.DB.prepare(
+      `SELECT category, sentiment, reason, message, reply_email, follow_up_consent,
+              follow_up_status, usage_frequency, value_signal, source, page_path,
+              status, created_at, resolved_at
+         FROM feedback_submissions WHERE user_id = ?1 ORDER BY created_at DESC`,
+    )
+      .bind(user.id)
+      .all<ExportedFeedback>(),
   ]);
 
   const payload = {
@@ -76,6 +101,22 @@ export async function GET(req: Request): Promise<Response> {
       tags: parseJson(item.tags_json),
       createdAt: item.created_at,
       updatedAt: item.updated_at,
+    })),
+    feedback: feedback.results.map((item) => ({
+      category: item.category,
+      sentiment: item.sentiment,
+      reason: item.reason,
+      message: item.message,
+      replyEmail: item.reply_email,
+      followUpConsent: item.follow_up_consent === 1,
+      followUpStatus: item.follow_up_status,
+      usageFrequency: item.usage_frequency,
+      valueSignal: item.value_signal,
+      source: item.source,
+      pagePath: item.page_path,
+      status: item.status,
+      createdAt: item.created_at,
+      resolvedAt: item.resolved_at,
     })),
   };
 

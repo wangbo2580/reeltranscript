@@ -5,6 +5,7 @@ import { AnalyticsScripts } from "@/components/Analytics";
 import { AnalyticsTracker } from "@/components/AnalyticsTracker";
 import { CookieConsent } from "@/components/CookieConsent";
 import { SiteBackground } from "@/components/layout/SiteBackground";
+import { FeedbackWidget } from "@/components/feedback/FeedbackWidget";
 import { SITE } from "@/lib/site";
 
 // Self-hosted DM Sans (variable font, latin). Local file avoids the build-time
@@ -65,6 +66,7 @@ export default function RootLayout({
         <AnalyticsTracker />
         <AnalyticsScripts />
         <CookieConsent />
+        <FeedbackWidget />
       </body>
     </html>
   );
