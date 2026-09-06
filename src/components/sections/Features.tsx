@@ -14,8 +14,8 @@ const FEATURES = [
   },
   {
     title: "Client-ready Audit Export",
-    pro: true,
-    body: "Export a Markdown brief or detailed CSV with evidence timestamps, review states, coverage, and unavailable sources kept visible.",
+    pro: false,
+    body: "Free and Pro both export a Markdown brief or detailed CSV with evidence timestamps and review states. Compare up to 3 videos on Free or 10 on Pro; coverage and unavailable sources stay visible.",
   },
   {
     title: "Correct Before You Share",

@@ -18,6 +18,7 @@ import {
 } from "@/lib/translation";
 import { TranslationPanel } from "@/components/results/TranslationPanel";
 import { TranscriptFeedback } from "@/components/feedback/TranscriptFeedback";
+import { ResearchPack } from "@/components/results/ResearchPack";
 
 type TranscriptResult = {
   transcript: string;
@@ -730,6 +731,8 @@ export function TranscribeTool({
               {analysisBlock}
             </>
           )}
+
+          {!isTranslator ? <ResearchPack key={sourceUrl + result.transcript} sources={[{ url: sourceUrl, status: "done", transcript: result.transcript, timestamps: result.timestamps, analysis }]} surface="single" /> : null}
 
           <TranscriptFeedback
             kind={isTranslator ? "translation" : "transcript"}

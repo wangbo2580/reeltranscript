@@ -317,13 +317,16 @@ export async function POST(req: Request): Promise<Response> {
       });
     }
     if (err instanceof TranscribeError) {
-      await observeFunnel("transcription_failed", "failed", err.status >= 500 ? "provider_unavailable" : "transcription_rejected");
-      return errorJson(quotaProtected(err.message), err.status, {
+      const reference = crypto.randomUUID();
+      console.error("transcription_failure", { reference, reason: err.reason, phase: err.phase, upstreamStatus: err.upstreamStatus });
+      await observeFunnel("transcription_failed", "failed", err.reason);
+      return errorJson(quotaProtected(`${err.message} Support reference: ${reference}.`), err.status, {
         stage: "transcription",
-        reason: err.status >= 500 ? "provider_unavailable" : "transcription_rejected",
+        reason: err.reason,
+        reference,
       });
     }
-    console.error("transcribe error", err);
+    console.error("transcribe error", { reason: "server_error" });
     await observeFunnel("transcription_failed", "failed", "server_error");
     return errorJson(
       quotaProtected("Transcription failed. Please try another file or link."),

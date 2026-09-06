@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { BatchWorkspace } from "@/components/batch/BatchWorkspace";
+import { ResearchExample } from "@/components/batch/ResearchExample";
 
 export const metadata: Metadata = {
   title: "Short-Video Message Audit — Evidence Matrix",
@@ -25,6 +26,7 @@ export default function BatchPage() {
             correct the draft against timestamp evidence, and export a report that keeps gaps and failures visible.
           </p>
         </div>
+        <ResearchExample />
         <BatchWorkspace />
       </main>
       <Footer />

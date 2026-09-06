@@ -1,0 +1,72 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { transcribe } from "./funasr";
+import type { AppEnv } from "./env";
+
+const env = { ALIYUN_ASR_API_KEY: "secret", FUNASR_BASE_URL: "https://provider.example", FUNASR_MODEL: "test" } as AppEnv;
+const response = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+function mockFlow(result: unknown) {
+  return vi.stubGlobal("fetch", vi.fn()
+    .mockResolvedValueOnce(response({ output: { task_id: "task" } }))
+    .mockResolvedValueOnce(response({ output: { task_status: "SUCCEEDED", results: [{ transcription_url: "https://provider.example/result" }] } }))
+    .mockResolvedValueOnce(response(result)));
+}
+afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
+
+describe("ASR failure diagnostics (mocked, no paid calls)", () => {
+  it.each([[401, "provider_auth_error"], [403, "provider_auth_error"], [429, "provider_rate_limited"], [500, "provider_unavailable"], [400, "provider_http_rejected"]])("classifies HTTP %s without exposing raw data", async (status, reason) => {
+    const fetcher = vi.fn().mockResolvedValue(response({ message: "secret https://customer.example/private" }, Number(status)));
+    vi.stubGlobal("fetch", fetcher);
+    const error = await transcribe(env, "https://customer.example/private").catch(e => e);
+    expect(error).toMatchObject({ reason, phase: "submit", upstreamStatus: status, status: 503 });
+    expect(error.message).not.toMatch(/secret|customer/);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+  it("classifies network failures safely", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("secret URL")));
+    await expect(transcribe(env, "private")).rejects.toMatchObject({ reason: "network_error", phase: "submit" });
+  });
+  it("classifies request timeouts", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new DOMException("private", "TimeoutError")));
+    await expect(transcribe(env, "private")).rejects.toMatchObject({ reason: "request_timeout", status: 504 });
+  });
+  it("fails immediately on polling HTTP errors", async () => {
+    const fetcher = vi.fn().mockResolvedValueOnce(response({ output: { task_id: "task" } })).mockResolvedValueOnce(response({}, 429));
+    vi.stubGlobal("fetch", fetcher);
+    await expect(transcribe(env, "private")).rejects.toMatchObject({ reason: "provider_rate_limited", phase: "poll" });
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+  it.each([
+    [{ task_status: "FAILED" }, "provider_task_failed"],
+    [{ task_status: "SUCCEEDED", results: [{ subtask_status: "FAILED" }] }, "provider_task_failed"],
+    [{ task_status: "SUCCEEDED" }, "missing_result_url"],
+    [{}, "invalid_response"],
+  ])("classifies task responses", async (output, reason) => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(response({ output: { task_id: "task" } })).mockResolvedValueOnce(response({ output })));
+    await expect(transcribe(env, "private")).rejects.toMatchObject({ reason, phase: "poll" });
+  });
+  it("rejects malformed submission JSON", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("not json")));
+    await expect(transcribe(env, "private")).rejects.toMatchObject({ reason: "invalid_response", phase: "submit" });
+  });
+  it("does not count whitespace as a successful transcript", async () => {
+    mockFlow({ transcripts: [{ text: "  \n " }] });
+    await expect(transcribe(env, "private")).rejects.toMatchObject({ reason: "empty_transcript", status: 422 });
+  });
+  it("distinguishes malformed results from empty speech", async () => {
+    mockFlow({});
+    await expect(transcribe(env, "private")).rejects.toMatchObject({ reason: "invalid_response", phase: "result" });
+  });
+  it("preserves success and duration contracts", async () => {
+    mockFlow({ transcripts: [{ text: " Hello ", content_duration_in_milliseconds: 1000, sentences: [{ begin_time: 0, end_time: 2000, text: "Hello" }] }], properties: { language: "en" } });
+    await expect(transcribe(env, "private")).resolves.toEqual({ transcript: "Hello", language: "en", durationSec: 2, segments: [{ start: 0, end: 2, text: "Hello" }] });
+  });
+  it("bounds pending polling without resubmitting", async () => {
+    vi.useFakeTimers();
+    const fetcher = vi.fn().mockResolvedValueOnce(response({ output: { task_id: "task" } })).mockImplementation(() => Promise.resolve(response({ output: { task_status: "RUNNING" } })));
+    vi.stubGlobal("fetch", fetcher);
+    const assertion = expect(transcribe(env, "private")).rejects.toMatchObject({ reason: "poll_timeout", status: 504 });
+    await vi.runAllTimersAsync();
+    await assertion;
+    expect(fetcher.mock.calls.filter(call => call[1]?.method === "POST")).toHaveLength(1);
+  });
+});

@@ -19,6 +19,7 @@ import {
   type BatchDraftRow,
 } from "@/lib/batch-draft";
 import { buildEvidenceCsv, buildEvidenceMarkdown } from "@/lib/batch-report";
+import { ResearchPack } from "@/components/results/ResearchPack";
 
 type Row = {
   url: string;
@@ -526,6 +527,7 @@ export function BatchWorkspace() {
             </button>
           </div>
         </div>
+        {!running && completedRows.length > 0 ? <ResearchPack sources={rows} surface="batch" /> : null}
         {saveMessage ? <p className="mt-3 text-xs text-muted" role="status">{saveMessage}</p> : null}
         <p className="mt-2 text-[11px] text-faint">
           Completed rows are kept in this browser for up to 24 hours so a refresh does not erase your research.

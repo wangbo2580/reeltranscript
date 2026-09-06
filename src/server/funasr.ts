@@ -21,6 +21,9 @@ export class TranscribeError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    readonly reason: string = "transcription_rejected",
+    readonly phase: "configuration" | "submit" | "poll" | "result" = "result",
+    readonly upstreamStatus?: number,
   ) {
     super(message);
   }
@@ -31,9 +34,32 @@ const POLL_TIMEOUT_MS = 90_000;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+// Only our own classifications escape this adapter; upstream messages may contain
+// signed media URLs or other customer data. Never retry a billable submission.
+async function providerFetch(url: string, phase: "submit" | "poll" | "result", init?: RequestInit): Promise<Response> {
+  let res: Response;
+  try {
+    res = await fetch(url, { ...init, signal: AbortSignal.timeout(15_000) });
+  } catch (error) {
+    const timeout = error instanceof Error && ["TimeoutError", "AbortError"].includes(error.name);
+    throw new TranscribeError(
+      timeout ? "The transcription service took too long. Please try again later." : "Could not reach the transcription service. Please try again later.",
+      timeout ? 504 : 503, timeout ? "request_timeout" : "network_error", phase,
+    );
+  }
+  if (!res.ok) {
+    const reason = res.status === 401 || res.status === 403 ? "provider_auth_error"
+      : res.status === 429 ? "provider_rate_limited"
+      : res.status >= 500 ? "provider_unavailable" : "provider_http_rejected";
+    throw new TranscribeError("The transcription service is temporarily unavailable. Please try again later; if this continues, contact support.", 503, reason, phase, res.status);
+  }
+  return res;
+}
+
 async function submitTask(env: AppEnv, mediaUrl: string): Promise<string> {
-  const res = await fetch(
+  const res = await providerFetch(
     `${env.FUNASR_BASE_URL}/api/v1/services/audio/asr/transcription`,
+    "submit",
     {
       method: "POST",
       headers: {
@@ -54,10 +80,10 @@ async function submitTask(env: AppEnv, mediaUrl: string): Promise<string> {
     output?: { task_id?: string; task_status?: string };
     message?: string;
   } | null;
-  if (!res.ok || !body?.output?.task_id) {
+  if (typeof body?.output?.task_id !== "string" || !body.output.task_id.trim()) {
     throw new TranscribeError(
-      `Transcription service rejected the request${body?.message ? `: ${body.message}` : ""}.`,
-      503,
+      "The transcription service returned an invalid response. Please try again later.",
+      503, "invalid_response", "submit",
     );
   }
   return body.output.task_id;
@@ -66,7 +92,7 @@ async function submitTask(env: AppEnv, mediaUrl: string): Promise<string> {
 async function pollTask(env: AppEnv, taskId: string): Promise<string> {
   const deadline = Date.now() + POLL_TIMEOUT_MS;
   while (Date.now() < deadline) {
-    const res = await fetch(`${env.FUNASR_BASE_URL}/api/v1/tasks/${taskId}`, {
+    const res = await providerFetch(`${env.FUNASR_BASE_URL}/api/v1/tasks/${encodeURIComponent(taskId)}`, "poll", {
       headers: { Authorization: `Bearer ${env.ALIYUN_ASR_API_KEY}` },
     });
     const body = (await res.json().catch(() => null)) as {
@@ -78,21 +104,26 @@ async function pollTask(env: AppEnv, taskId: string): Promise<string> {
     const status = body?.output?.task_status;
 
     if (status === "SUCCEEDED") {
+      if (body?.output?.results?.[0]?.subtask_status === "FAILED") {
+        throw new TranscribeError("The service could not process this audio. Try a different video or an audio upload; contact support if it repeats.", 422, "provider_task_failed", "poll");
+      }
       const url = body?.output?.results?.[0]?.transcription_url;
-      if (!url) throw new TranscribeError("Transcription finished but returned no result.", 503);
+      if (typeof url !== "string" || !url.trim()) throw new TranscribeError("Transcription finished but returned no result. Please try again later.", 503, "missing_result_url", "poll");
       return url;
     }
     if (status === "FAILED") {
-      throw new TranscribeError("We couldn't transcribe this audio. Try another video.", 422);
+      throw new TranscribeError("The service could not process this audio. Try a different video or an audio upload; contact support if it repeats.", 422, "provider_task_failed", "poll");
+    }
+    if (status !== "PENDING" && status !== "RUNNING") {
+      throw new TranscribeError("The transcription service returned an invalid response. Please try again later.", 503, "invalid_response", "poll");
     }
     await sleep(POLL_INTERVAL_MS);
   }
-  throw new TranscribeError("Transcription timed out. Please try a shorter video.", 504);
+  throw new TranscribeError("Transcription timed out. Please try a shorter video.", 504, "poll_timeout", "poll");
 }
 
 async function fetchTranscript(url: string): Promise<TranscribeResult> {
-  const res = await fetch(url);
-  if (!res.ok) throw new TranscribeError("Could not read transcription result.", 503);
+  const res = await providerFetch(url, "result");
 
   const data = (await res.json().catch(() => null)) as {
     transcripts?: Array<{
@@ -105,8 +136,9 @@ async function fetchTranscript(url: string): Promise<TranscribeResult> {
 
   const t = data?.transcripts?.[0];
   if (!t || typeof t.text !== "string") {
-    throw new TranscribeError("Transcription returned an empty result.", 422);
+    throw new TranscribeError("The transcription result could not be read. Please try again later.", 503, "invalid_response", "result");
   }
+  if (!t.text.trim()) throw new TranscribeError("No transcript was returned. Try audio with clear, audible speech.", 422, "empty_transcript", "result");
 
   const segments: Segment[] = (t.sentences ?? [])
     .filter((s) => typeof s.text === "string")
@@ -133,7 +165,7 @@ async function fetchTranscript(url: string): Promise<TranscribeResult> {
 export async function transcribe(env: AppEnv, mediaUrl: string): Promise<TranscribeResult> {
   if (!env.ALIYUN_ASR_API_KEY) {
     // Fail loud — never silently mock (see feedback_mock_fallback_silent_failure).
-    throw new TranscribeError("Transcription is not configured on the server.", 503);
+    throw new TranscribeError("Transcription is temporarily unavailable. Please contact support.", 503, "not_configured", "configuration");
   }
   const taskId = await submitTask(env, mediaUrl);
   const transcriptUrl = await pollTask(env, taskId);
