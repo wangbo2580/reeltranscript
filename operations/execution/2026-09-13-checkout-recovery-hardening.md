@@ -14,7 +14,7 @@
 | Test product IDs | Existing verified Test configuration; no Test IDs changed in this batch |
 | Production product IDs | Monthly `prod_7400EzkPi2zSlWGMRN8G0g`; Annual `prod_4cEhCfn3mKkTLtpzM93gOk` |
 | Test status | Existing Creem Test checkout/webhook/entitlement flow previously verified; this batch adds automated recovery security tests and an isolated full-migration test |
-| Production deployment/version | `NOT_DEPLOYED` |
+| Production deployment/version | Commit `eb0c811`; Cloudflare Worker version `cd4d0aad-2edc-4d4f-89fb-8a32194230d2` |
 | First real payment status | `FIRST_REAL_PAYMENT_VERIFIED` on 2026-09-03; this proves one successful payment only |
 
 No API key, webhook secret, customer identity, checkout ID, or payment details are recorded here.
@@ -50,6 +50,19 @@ No API key, webhook secret, customer identity, checkout ID, or payment details a
 6. Use an authenticated no-charge account to confirm a checkout can be created and immediately resumed without creating a second local order; do not enter payment details.
 7. Confirm unsigned webhook rejection and check logs for 5xx/PII.
 
+## Production verification
+
+- Remote D1 migration `0008_checkout_recovery.sql`: PASS; no migrations remain and all seven recovery columns are present.
+- Billing-state integrity: PASS; the existing real monthly subscription remains `active`. Migration changed no provider payment status.
+- Cloudflare deployment: PASS from clean detached worktree at commit `eb0c811`; Worker version `cd4d0aad-2edc-4d4f-89fb-8a32194230d2` serves both custom domains.
+- Production secrets: required secret names remain bound in Cloudflare; no secret value was read or recorded.
+- Public page: 200; tax and Refund Policy disclosure visible; no browser console error or Next.js error overlay.
+- Private recovery endpoint: unauthenticated GET returns 401 with `private, no-store` and `noindex` headers.
+- Checkout endpoint: unauthenticated POST returns JSON 401 without creating an order or provider checkout.
+- Webhook endpoint: unsigned POST returns 401 `invalid signature` and changes no billing state.
+- Authenticated no-charge provider recovery smoke: `NOT_RUN` because no dedicated production test account was available and creating a synthetic Creem checkout would pollute live customer/funnel data. The same flow passed local server, migration, binding, and browser tests.
+- `wrangler deployments list` returned a transient connectivity error twice after deployment; the deploy command itself returned success and a version ID, the custom domain serves the new release, remote D1 and secret-list reads succeed.
+
 ## Rollback
 
 - Roll back the Worker to the prior verified version if checkout creation, account entitlement, or webhook handling regresses.
@@ -58,4 +71,4 @@ No API key, webhook secret, customer identity, checkout ID, or payment details a
 
 ## Current terminal state
 
-`LOCAL_VERIFIED / PRODUCTION_MIGRATION_PENDING / NOT_DEPLOYED`
+`PRODUCTION_DEPLOYED / PUBLIC_NO_CHARGE_SMOKE_VERIFIED / AUTHENTICATED_PROVIDER_RECOVERY_NOT_RUN`
