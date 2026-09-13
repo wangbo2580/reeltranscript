@@ -186,6 +186,7 @@ export function failureCategory(message: string, status?: number): string {
   if (status === 429 || /limit|too many/i.test(message)) return "rate_limit";
   if (status === 401 || /sign in|authenticated/i.test(message)) return "auth";
   if (status === 403 || /pro required|upgrade/i.test(message)) return "entitlement";
+  if (status === 409 && /checkout|plan|payment/i.test(message)) return "checkout_in_progress";
   if (status === 400 || /invalid|unsupported|private|deleted|fetch/i.test(message)) {
     return "invalid_source";
   }

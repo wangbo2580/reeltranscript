@@ -6,7 +6,7 @@
 export const PRIVACY_MD = `# Privacy Policy
 
 **Effective Date:** June 20, 2026
-**Last Updated:** September 4, 2026
+**Last Updated:** September 13, 2026
 
 This Privacy Policy describes how the individual operator of **ReelTranscript**, based in China ("we," "us," or "our"), collects, uses, and protects your information when you use **reeltranscript.com**.
 
@@ -38,9 +38,9 @@ Contact for privacy matters: **privacy@reeltranscript.com**
 
 **Google Account Details (Signed-in Users)** — If you sign in, Google shares your stable account identifier, email address, and display name with us. We use them to create your account and link paid access to it.
 
-**Creem Purchase Details (Paid Users)** — Creem, our Merchant of Record, sends us customer, checkout, order, and subscription identifiers needed to activate and manage your plan. Payment card and billing details remain with Creem and its payment partners.
+**Creem Checkout and Purchase Details** — Creem, our Merchant of Record, sends us checkout status and, after payment, customer, order, and subscription identifiers needed to resume checkout, activate access, and manage your plan. We retain the secure checkout link on your account while the checkout remains pending. Payment card and billing details remain with Creem and its payment partners.
 
-**Product Feedback (Optional)** — If you send feedback, we store the category, structured answer, optional note, requested feature or service, expected usage frequency, value signal, current page, product workflow, account identifier when signed in, and basic device context such as locale and viewport size. We store a reply email and follow-up status only when you explicitly agree to be contacted about that feedback. We do not attach source video URLs, transcript text, or payment details to feedback. A rotating pseudonymous request counter is used only to limit spam.
+**Product and Checkout Feedback (Optional)** — If you send feedback, we store the category, structured answer, optional note, requested feature or service, expected usage frequency, value signal, current page, product workflow, account identifier when signed in, and basic device context such as locale and viewport size. After an unfinished checkout, you may optionally choose one predefined reason that stopped you; we link that reason to the checkout record without collecting card details or a free-form payment explanation. We store a reply email and follow-up status only when you explicitly agree to be contacted about feedback. We do not attach source video URLs, transcript text, or payment details to feedback. A rotating pseudonymous request counter is used only to limit spam.
 
 ### 2.3 What We Do NOT Collect
 
@@ -56,9 +56,9 @@ Contact for privacy matters: **privacy@reeltranscript.com**
 | IP address + usage count | Enforce free-tier daily limits; prevent abuse | Legitimate Interests |
 | Video URL | Process your transcription request | Contract |
 | Audio data (temporary) | Generate transcript via AI ASR | Contract |
-| Google account details + Creem subscription data | Manage login, paid access, receipts, tax records, and support | Contract / Legal Obligation |
+| Google account details + Creem checkout/subscription data | Manage login, resume a requested checkout, paid access, receipts, tax records, and support | Contract / Legal Obligation |
 | Saved Library content | Provide user-requested storage, search, and deletion | Contract |
-| Product feedback | Investigate problems, prioritize new features or services, improve product quality, and reply when requested | Legitimate Interests / Consent |
+| Product and optional checkout feedback | Investigate problems, improve checkout and product quality, prioritize requests, and reply when requested | Legitimate Interests / Consent |
 | Analytics data | Improve service, understand usage patterns | Consent / Legitimate Interests |
 
 ## 4. Third-Party Services
@@ -84,12 +84,13 @@ We do not sell your personal data to any third party.
 |:--|:--|:--|
 | IP-based usage counter | Cloudflare D1 | 90 days, then automatically deleted |
 | User account + Pro subscription records | Cloudflare D1 | Account lifetime; billing records retained for subscription duration + 3 years |
+| Pending checkout link and status | Cloudflare D1 | Until checkout completes, expires, or is no longer needed for recovery; related billing audit records may be retained as stated above |
 | Uploaded audio | Private Cloudflare R2 temporary object | Deleted after processing; abandoned uploads expire after approximately 30 minutes, with a 1-day lifecycle backstop |
 | Recent device history | Browser local storage | Up to 20 items, until cleared by you or browser storage is removed |
 | Batch workspace draft | Browser local storage | Up to 24 hours, or until you choose Clear draft |
 | Video URLs | Cloudflare D1 only when saved with a Library item | Until you delete the item or account |
 | Transcription results and structure drafts | Cloudflare D1 only after explicit Save to Library | Until you delete the item or account |
-| Product feedback | Cloudflare D1 | Up to 18 months, or earlier when no longer needed or deletion is requested |
+| Product and checkout feedback | Cloudflare D1 | Up to 18 months, or earlier when no longer needed or deletion is requested |
 
 ## 6. Your Rights
 

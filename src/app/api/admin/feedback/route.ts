@@ -11,6 +11,10 @@ const previewItems = [
   { id: "22222222-2222-4222-8222-222222222222", category: "service_request", message: "A weekly content-research service that groups repeated claims across competitor reels would save me hours.", email: null, status: "reviewed", createdAt: "2026-09-03T12:16:00.000Z", sentiment: null, reason: null, followUpConsent: false, followUpStatus: "not_requested", usageFrequency: "weekly", valueSignal: "regular_need", source: "global_button", pagePath: "/batch", plan: "pro", context: { workflowMode: "batch", platform: "instagram", viewport: "390x844" } },
   { id: "33333333-3333-4333-8333-333333333333", category: "transcript_quality", message: "Two speakers were merged after 00:42 and the punctuation made the quote hard to reuse.", email: null, status: "planned", createdAt: "2026-09-02T09:04:00.000Z", sentiment: -1, reason: "speaker_separation", followUpConsent: false, followUpStatus: "not_requested", usageFrequency: null, valueSignal: null, source: "result_feedback", pagePath: "/", plan: "anonymous", context: { workflowMode: "url", platform: "tiktok", viewport: "1920x1080" } },
 ];
+const previewCheckoutReasons = [
+  { reason: "payment_verification", count: 2, latestAt: "2026-09-12T16:10:00.000Z" },
+  { reason: "tax_or_total", count: 1, latestAt: "2026-09-11T09:30:00.000Z" },
+];
 
 function json(body: unknown, status = 200): Response {
   return Response.json(body, { status, headers: { "cache-control": "private, no-store, max-age=0", "x-robots-tag": "noindex, nofollow, noarchive" } });
@@ -30,15 +34,26 @@ async function authorize(request: Request) {
 
 export async function GET(request: Request): Promise<Response> {
   const url = new URL(request.url);
-  if (process.env.NODE_ENV === "development" && url.searchParams.get("preview") === "1") return json({ items: previewItems, preview: true });
+  if (process.env.NODE_ENV === "development" && url.searchParams.get("preview") === "1") {
+    return json({ items: previewItems, checkoutReasons: previewCheckoutReasons, preview: true });
+  }
   const auth = await authorize(request);
   if (!auth.ok) return json({ error: auth.error }, auth.status);
-  const result = await auth.env.DB.prepare(
-    `SELECT id, category, sentiment, reason, message, reply_email, follow_up_consent, follow_up_status,
-            usage_frequency, value_signal, source, page_path, workflow_mode, platform, plan, locale,
-            viewport, status, created_at, resolved_at
-       FROM feedback_submissions ORDER BY created_at DESC LIMIT 200`,
-  ).all<Record<string, unknown>>();
+  const [result, checkoutReasonResult] = await Promise.all([
+    auth.env.DB.prepare(
+      `SELECT id, category, sentiment, reason, message, reply_email, follow_up_consent, follow_up_status,
+              usage_frequency, value_signal, source, page_path, workflow_mode, platform, plan, locale,
+              viewport, status, created_at, resolved_at
+         FROM feedback_submissions ORDER BY created_at DESC LIMIT 200`,
+    ).all<Record<string, unknown>>(),
+    auth.env.DB.prepare(
+      `SELECT abandonment_reason AS reason, COUNT(*) AS count,
+              MAX(abandonment_feedback_at) AS latest_at
+         FROM orders
+        WHERE provider = 'creem' AND abandonment_reason IS NOT NULL
+        GROUP BY abandonment_reason ORDER BY count DESC, latest_at DESC`,
+    ).all<{ reason: string; count: number; latest_at: string }>(),
+  ]);
   const items = (result.results ?? []).map((row) => ({
     id: row.id, category: row.category, sentiment: row.sentiment, reason: row.reason, message: row.message,
     email: row.reply_email, followUpConsent: row.follow_up_consent === 1, followUpStatus: row.follow_up_status,
@@ -46,7 +61,12 @@ export async function GET(request: Request): Promise<Response> {
     plan: row.plan, status: row.status, createdAt: row.created_at, resolvedAt: row.resolved_at,
     context: { workflowMode: row.workflow_mode, platform: row.platform, locale: row.locale, viewport: row.viewport },
   }));
-  return json({ items });
+  const checkoutReasons = (checkoutReasonResult.results ?? []).map((row) => ({
+    reason: row.reason,
+    count: row.count,
+    latestAt: row.latest_at,
+  }));
+  return json({ items, checkoutReasons });
 }
 
 export async function PATCH(request: Request): Promise<Response> {

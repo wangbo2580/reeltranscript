@@ -14,6 +14,35 @@ export type BillingStatus =
   | "refunded"
   | "disputed";
 
+export const CHECKOUT_ABANDONMENT_REASONS = [
+  "tax_or_total",
+  "payment_method",
+  "payment_verification",
+  "checkout_trust",
+  "price_or_value",
+  "not_ready",
+  "technical_error",
+  "other",
+] as const;
+
+export type CheckoutAbandonmentReason = (typeof CHECKOUT_ABANDONMENT_REASONS)[number];
+
+export type PendingCheckout = {
+  requestId: string;
+  checkoutId: string | null;
+  checkoutUrl: string | null;
+  plan: PaidPlan;
+  productId: string;
+  createdAt: string;
+  engagementStatus: "open" | "abandoned";
+};
+
+export type CheckoutRecoveryPrompt = {
+  requestId: string;
+  plan: PaidPlan;
+  abandonedAt: string;
+};
+
 export type BillingSummary = {
   plan: PaidPlan | null;
   status: BillingStatus | null;
@@ -40,22 +69,13 @@ type SubscriptionInput = {
   eventAt?: string | null;
 };
 
-export async function hasActiveOrPendingPurchase(
-  env: AppEnv,
-  userId: string,
-): Promise<boolean> {
+export async function hasActivePurchase(env: AppEnv, userId: string): Promise<boolean> {
   const row = await env.DB.prepare(
     `SELECT 1 FROM orders
       WHERE user_id = ?1
         AND provider = 'creem'
-        AND ((status = 'pending' AND created_at > datetime('now', '-15 minutes'))
-          OR (status = 'completed'
-            AND created_at > datetime('now', '-2 hours')
-            AND NOT EXISTS (
-              SELECT 1 FROM subscriptions
-               WHERE subscriptions.id = orders.provider_subscription_id
-                 AND subscriptions.status IN ('expired','paused','refunded','disputed')
-            )))
+        AND status = 'completed'
+        AND created_at > datetime('now', '-2 hours')
      UNION ALL
      SELECT 1 FROM subscriptions
       WHERE user_id = ?1
@@ -68,15 +88,85 @@ export async function hasActiveOrPendingPurchase(
   return Boolean(row);
 }
 
+export function parseCheckoutAbandonmentReason(
+  value: unknown,
+): CheckoutAbandonmentReason | null {
+  return typeof value === "string" &&
+    (CHECKOUT_ABANDONMENT_REASONS as readonly string[]).includes(value)
+    ? (value as CheckoutAbandonmentReason)
+    : null;
+}
+
+export async function markStaleCheckoutEngagement(
+  env: AppEnv,
+  userId: string,
+): Promise<number> {
+  const result = await env.DB.prepare(
+    `UPDATE orders
+        SET checkout_engagement_status = 'abandoned',
+            abandoned_at = COALESCE(abandoned_at, CURRENT_TIMESTAMP),
+            updated_at = CURRENT_TIMESTAMP
+      WHERE user_id = ?1
+        AND provider = 'creem'
+        AND mode = ?2
+        AND status = 'pending'
+        AND checkout_engagement_status = 'open'
+        AND COALESCE(checkout_last_activity_at, created_at) <= datetime('now', '-24 hours')`,
+  )
+    .bind(userId, env.CREEM_MODE)
+    .run();
+  return result.meta.changes;
+}
+
+export async function findLatestPendingCheckout(
+  env: AppEnv,
+  userId: string,
+): Promise<PendingCheckout | null> {
+  const row = await env.DB.prepare(
+    `SELECT request_id, provider_checkout_id, provider_checkout_url, plan, product_id,
+            created_at, checkout_engagement_status
+       FROM orders
+      WHERE user_id = ?1 AND provider = 'creem' AND mode = ?2 AND status = 'pending'
+      ORDER BY created_at DESC LIMIT 1`,
+  )
+    .bind(userId, env.CREEM_MODE)
+    .first<{
+      request_id: string;
+      provider_checkout_id: string | null;
+      provider_checkout_url: string | null;
+      plan: PaidPlan;
+      product_id: string;
+      created_at: string;
+      checkout_engagement_status: "open" | "abandoned";
+    }>();
+  return row
+    ? {
+        requestId: row.request_id,
+        checkoutId: row.provider_checkout_id,
+        checkoutUrl: row.provider_checkout_url,
+        plan: row.plan,
+        productId: row.product_id,
+        createdAt: row.created_at,
+        engagementStatus: row.checkout_engagement_status,
+      }
+    : null;
+}
+
 export async function createPendingCheckout(
   env: AppEnv,
   input: { userId: string; plan: PaidPlan; productId: string },
-): Promise<string> {
+): Promise<string | null> {
   const requestId = `rt_${crypto.randomUUID()}`;
-  await env.DB.prepare(
+  const result = await env.DB.prepare(
     `INSERT INTO orders
-       (id, request_id, user_id, provider, mode, plan, product_id, status, created_at, updated_at)
-     VALUES (?1, ?2, ?3, 'creem', ?4, ?5, ?6, 'pending', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
+       (id, request_id, user_id, provider, mode, plan, product_id, status,
+        checkout_engagement_status, checkout_last_activity_at, created_at, updated_at)
+     SELECT ?1, ?2, ?3, 'creem', ?4, ?5, ?6, 'pending',
+            'open', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+      WHERE NOT EXISTS (
+        SELECT 1 FROM orders
+         WHERE user_id = ?3 AND provider = 'creem' AND mode = ?4 AND status = 'pending'
+      )`,
   )
     .bind(
       crypto.randomUUID(),
@@ -87,21 +177,138 @@ export async function createPendingCheckout(
       input.productId,
     )
     .run();
-  return requestId;
+  return result.meta.changes > 0 ? requestId : null;
 }
 
 export async function attachProviderCheckout(
   env: AppEnv,
   requestId: string,
   checkoutId: string,
+  checkoutUrl: string,
 ): Promise<void> {
   await env.DB.prepare(
     `UPDATE orders
-        SET provider_checkout_id = ?2, updated_at = CURRENT_TIMESTAMP
+        SET provider_checkout_id = ?2,
+            provider_checkout_url = ?3,
+            checkout_last_activity_at = CURRENT_TIMESTAMP,
+            updated_at = CURRENT_TIMESTAMP
       WHERE request_id = ?1`,
   )
-    .bind(requestId, checkoutId)
+    .bind(requestId, checkoutId, checkoutUrl)
     .run();
+}
+
+export async function updateCheckoutUrl(
+  env: AppEnv,
+  requestId: string,
+  checkoutUrl: string,
+): Promise<void> {
+  await env.DB.prepare(
+    `UPDATE orders SET provider_checkout_url = ?2, updated_at = CURRENT_TIMESTAMP
+      WHERE request_id = ?1 AND provider = 'creem'`,
+  )
+    .bind(requestId, checkoutUrl)
+    .run();
+}
+
+export async function markCheckoutResumed(env: AppEnv, requestId: string): Promise<void> {
+  await env.DB.prepare(
+    `UPDATE orders
+        SET checkout_engagement_status = 'open',
+            checkout_last_activity_at = CURRENT_TIMESTAMP,
+            checkout_resume_count = checkout_resume_count + 1,
+            updated_at = CURRENT_TIMESTAMP
+      WHERE request_id = ?1 AND provider = 'creem' AND status = 'pending'`,
+  )
+    .bind(requestId)
+    .run();
+}
+
+export async function markProviderCheckoutExpired(
+  env: AppEnv,
+  requestId: string,
+): Promise<void> {
+  await env.DB.prepare(
+    `UPDATE orders
+        SET status = 'expired', checkout_engagement_status = 'expired',
+            provider_checkout_url = NULL,
+            updated_at = CURRENT_TIMESTAMP
+      WHERE request_id = ?1 AND provider = 'creem' AND status = 'pending'`,
+  )
+    .bind(requestId)
+    .run();
+}
+
+export async function failUnattachedCheckoutIfStale(
+  env: AppEnv,
+  requestId: string,
+): Promise<boolean> {
+  const result = await env.DB.prepare(
+    `UPDATE orders
+        SET status = 'failed', checkout_engagement_status = 'failed',
+            provider_checkout_url = NULL,
+            updated_at = CURRENT_TIMESTAMP
+      WHERE request_id = ?1
+        AND provider = 'creem'
+        AND status = 'pending'
+        AND provider_checkout_id IS NULL
+        AND created_at <= datetime('now', '-2 minutes')`,
+  )
+    .bind(requestId)
+    .run();
+  return result.meta.changes > 0;
+}
+
+export async function getCheckoutRecoveryPrompt(
+  env: AppEnv,
+  userId: string,
+): Promise<CheckoutRecoveryPrompt | null> {
+  const row = await env.DB.prepare(
+    `SELECT request_id, plan, abandoned_at
+       FROM orders
+      WHERE user_id = ?1
+        AND provider = 'creem'
+        AND mode = ?2
+        AND status = 'pending'
+        AND checkout_engagement_status = 'abandoned'
+        AND abandonment_feedback_at IS NULL
+      ORDER BY COALESCE(abandoned_at, created_at) DESC LIMIT 1`,
+  )
+    .bind(userId, env.CREEM_MODE)
+    .first<{
+      request_id: string;
+      plan: PaidPlan;
+      abandoned_at: string | null;
+    }>();
+  return row
+    ? {
+        requestId: row.request_id,
+        plan: row.plan,
+        abandonedAt: row.abandoned_at ?? new Date().toISOString(),
+      }
+    : null;
+}
+
+export async function recordCheckoutAbandonmentReason(
+  env: AppEnv,
+  input: { userId: string; requestId: string; reason: CheckoutAbandonmentReason },
+): Promise<boolean> {
+  const result = await env.DB.prepare(
+    `UPDATE orders
+        SET abandonment_reason = ?3,
+            abandonment_feedback_at = CURRENT_TIMESTAMP,
+            updated_at = CURRENT_TIMESTAMP
+      WHERE request_id = ?1
+        AND user_id = ?2
+        AND provider = 'creem'
+        AND mode = ?4
+        AND status = 'pending'
+        AND checkout_engagement_status = 'abandoned'
+        AND abandonment_feedback_at IS NULL`,
+  )
+    .bind(input.requestId, input.userId, input.reason, env.CREEM_MODE)
+    .run();
+  return result.meta.changes > 0;
 }
 
 export async function markCheckoutFailed(
@@ -110,7 +317,9 @@ export async function markCheckoutFailed(
 ): Promise<void> {
   await env.DB.prepare(
     `UPDATE orders
-        SET status = 'failed', updated_at = CURRENT_TIMESTAMP
+        SET status = 'failed', checkout_engagement_status = 'failed',
+            provider_checkout_url = NULL,
+            updated_at = CURRENT_TIMESTAMP
       WHERE request_id = ?1`,
   )
     .bind(requestId)
@@ -147,7 +356,9 @@ export async function recordCheckoutCompleted(
             provider_customer_id = COALESCE(?5, provider_customer_id),
             amount = COALESCE(?6, amount),
             currency = COALESCE(?7, currency),
-            status = 'completed', updated_at = CURRENT_TIMESTAMP
+            status = 'completed', checkout_engagement_status = 'converted',
+            provider_checkout_url = NULL,
+            checkout_last_activity_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
       WHERE request_id = ?1`,
   )
     .bind(
@@ -456,6 +667,29 @@ export type LocalCheckoutForReconcile = {
   plan: PaidPlan;
   product_id: string;
 };
+
+export function checkoutMatchesLocalPending(
+  checkout: CreemCheckout,
+  currentUserId: string,
+  local: PendingCheckout,
+  mode: string,
+): boolean {
+  if (
+    !local.checkoutId ||
+    checkout.id !== local.checkoutId ||
+    (checkout.status !== "pending" && checkout.status !== "processing") ||
+    checkout.mode !== mode
+  ) {
+    return false;
+  }
+  const metadata = record(checkout.metadata);
+  return (
+    checkout.request_id === local.requestId &&
+    stringValue(metadata.userId) === currentUserId &&
+    stringValue(metadata.plan) === local.plan &&
+    checkoutProductId(checkout) === local.productId
+  );
+}
 
 export function checkoutMatchesLocalPurchase(
   checkout: CreemCheckout,

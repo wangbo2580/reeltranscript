@@ -1,8 +1,9 @@
 import type { AppEnv } from "./env";
 
 export type MetricPlatform = "tiktok" | "instagram" | "facebook" | "upload";
+export type FunnelPlatform = MetricPlatform | "not_applicable";
 export type MetricProvider = "tikwm" | "rapidapi" | "upload";
-export type FunnelProvider = MetricProvider | "qwen_mt" | "unknown";
+export type FunnelProvider = MetricProvider | "qwen_mt" | "creem" | "unknown";
 export type FunnelEvent =
   | "transcript_submit"
   | "resolver_succeeded"
@@ -12,17 +13,23 @@ export type FunnelEvent =
   | "transcription_failed"
   | "translation_started"
   | "translation_completed"
-  | "translation_failed";
+  | "translation_failed"
+  | "checkout_created"
+  | "checkout_resumed"
+  | "checkout_abandoned_24h"
+  | "checkout_failed"
+  | "checkout_abandonment_reason";
 
 export type FunnelMetric = {
-  platform: MetricPlatform;
+  platform: FunnelPlatform;
   provider: FunnelProvider;
   loginState: "anonymous" | "signed_in";
-  workflowMode: "single" | "batch";
+  workflowMode: "single" | "batch" | "billing";
   event: FunnelEvent;
   outcome: "started" | "succeeded" | "failed";
   reason?: string;
   durationMs?: number;
+  eventCount?: number;
 };
 
 type MetricDimension = {
@@ -90,14 +97,15 @@ export function recordTranscriptionSuccess(
 export async function recordFunnelEvent(env: AppEnv, metric: FunnelMetric): Promise<void> {
   const reason = (metric.reason ?? "none").replace(/[^a-z0-9_~-]/gi, "_").slice(0, 64);
   const durationMs = Math.max(0, Math.ceil(metric.durationMs ?? 0));
+  const eventCount = Math.max(1, Math.min(1_000, Math.floor(metric.eventCount ?? 1)));
   await env.DB.prepare(
     `INSERT INTO operational_funnel
        (day, platform, provider, login_state, workflow_mode, event, outcome, reason,
         event_count, duration_ms, updated_at)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 1, ?9, CURRENT_TIMESTAMP)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, CURRENT_TIMESTAMP)
      ON CONFLICT(day, platform, provider, login_state, workflow_mode, event, outcome, reason)
      DO UPDATE SET
-       event_count = event_count + 1,
+       event_count = event_count + excluded.event_count,
        duration_ms = duration_ms + excluded.duration_ms,
        updated_at = CURRENT_TIMESTAMP`,
   )
@@ -110,6 +118,7 @@ export async function recordFunnelEvent(env: AppEnv, metric: FunnelMetric): Prom
       metric.event,
       metric.outcome,
       reason,
+      eventCount,
       durationMs,
     )
     .run();

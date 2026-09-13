@@ -11,6 +11,10 @@ test("analytics failure categories never expose raw source data", () => {
   assert.equal(failureCategory("Private video", 400), "invalid_source");
   assert.equal(failureCategory("Upload too large", 413), "size_or_duration");
   assert.equal(failureCategory("Internal error", 503), "provider_or_server");
+  assert.equal(
+    failureCategory("A checkout is already ready for payment.", 409),
+    "checkout_in_progress",
+  );
 });
 
 test("analytics page dimension excludes query parameters and checkout identifiers", () => {

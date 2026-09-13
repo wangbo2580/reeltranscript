@@ -8,10 +8,12 @@ type Item = {
   sentiment: number | null; reason: string | null; followUpConsent: boolean; followUpStatus: string;
   usageFrequency: string | null; valueSignal: string | null; source: string; pagePath: string; plan: string | null;
 };
+type CheckoutReason = { reason: string; count: number; latestAt: string };
 
 const STATUSES = ["new", "reviewed", "planned", "shipped", "declined", "resolved", "closed"] as const;
 const STATUS_LABEL: Record<string, string> = { new: "新反馈", reviewed: "已查看", planned: "已规划", shipped: "已上线", declined: "暂不做", resolved: "已解决", closed: "已关闭" };
 const CATEGORY_LABEL: Record<string, string> = { transcript_quality: "转录质量", translation_quality: "翻译质量", product_idea: "功能建议", service_request: "服务建议", account_or_billing: "账号与付费", bug: "故障", other: "其他" };
+const CHECKOUT_REASON_LABEL: Record<string, string> = { tax_or_total: "税费或总价", payment_method: "缺少付款方式", payment_verification: "支付验证失败", checkout_trust: "不信任结账页", price_or_value: "价格或价值感", not_ready: "暂未准备购买", technical_error: "技术错误", other: "其他原因" };
 const FILTERS = [["all", "全部"], ["new", "新反馈"], ["ideas", "功能建议"], ["services", "服务建议"], ["problems", "问题反馈"]] as const;
 
 function dateLabel(value: string) {
@@ -27,6 +29,7 @@ function inFilter(item: Item, filter: string) {
 
 export function FeedbackInbox() {
   const [items, setItems] = useState<Item[]>([]);
+  const [checkoutReasons, setCheckoutReasons] = useState<CheckoutReason[]>([]);
   const [filter, setFilter] = useState("all");
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
@@ -39,9 +42,9 @@ export function FeedbackInbox() {
     const isPreview = new URLSearchParams(window.location.search).get("preview") === "1";
     fetch(`/api/admin/feedback${isPreview ? "?preview=1" : ""}`, { cache: "no-store" })
       .then(async (response) => {
-        const body = await response.json() as { items?: Item[]; error?: string; preview?: boolean };
+        const body = await response.json() as { items?: Item[]; checkoutReasons?: CheckoutReason[]; error?: string; preview?: boolean };
         if (!response.ok) { setAuthStatus(response.status); throw new Error(body.error || "加载失败"); }
-        setItems(body.items ?? []); setPreview(body.preview === true);
+        setItems(body.items ?? []); setCheckoutReasons(body.checkoutReasons ?? []); setPreview(body.preview === true);
       })
       .catch((reason: Error) => setError(reason.message)).finally(() => setLoading(false));
   }, []);
@@ -80,6 +83,7 @@ export function FeedbackInbox() {
   return <main className="min-h-screen bg-canvas px-4 py-8 text-body sm:px-6 lg:px-8"><div className="mx-auto max-w-6xl">
     <header className="flex flex-col justify-between gap-4 border-b border-line pb-6 sm:flex-row sm:items-end"><div><p className="text-xs font-bold uppercase tracking-[0.18em] text-irislight">ReelTranscript · Private</p><h1 className="mt-2 text-3xl font-extrabold tracking-tight text-ink">用户反馈收件箱</h1><p className="mt-2 text-sm text-muted">最近 200 条反馈。页面没有站内入口，不进入 sitemap，也明确禁止索引。</p></div>{preview ? <span className="w-fit rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-xs text-amber-200">本地示例数据</span> : null}</header>
     <section className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">{metrics.map(([count, label]) => <div key={label} className="rounded-xl border border-line bg-surface p-4"><div className="text-2xl font-extrabold text-ink">{count}</div><div className="mt-1 text-xs text-muted">{label}</div></div>)}</section>
+    <section className="mt-6 rounded-2xl border border-line bg-surface p-5"><div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end"><div><p className="text-xs font-bold uppercase tracking-[0.12em] text-irislight">Checkout blockers</p><h2 className="mt-1 text-xl font-extrabold text-ink">放弃支付原因</h2></div><p className="text-xs text-muted">仅展示用户主动选择的枚举原因，不含支付资料。</p></div><div className="mt-4 flex flex-wrap gap-2">{checkoutReasons.length > 0 ? checkoutReasons.map((item) => <span key={item.reason} className="rounded-full border border-line bg-canvas px-3 py-1.5 text-sm text-body">{CHECKOUT_REASON_LABEL[item.reason] ?? item.reason} · {item.count}</span>) : <span className="text-sm text-muted">尚未收到原因反馈。</span>}</div></section>
     <div className="mt-6 flex flex-col gap-3 rounded-xl border border-line bg-surface p-3 lg:flex-row lg:items-center lg:justify-between"><div className="flex flex-wrap gap-2">{FILTERS.map(([value, label]) => <button key={value} type="button" onClick={() => setFilter(value)} className={`rounded-lg px-3 py-2 text-sm font-medium ${filter === value ? "bg-iris text-white" : "text-muted hover:bg-linesub hover:text-ink"}`}>{label}</button>)}</div><label className="sr-only" htmlFor="feedback-search">搜索反馈</label><input id="feedback-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索内容、邮箱或页面…" className="w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-body outline-none placeholder:text-faint focus:border-iris lg:max-w-xs" /></div>
     {error && !authStatus ? <p className="mt-4 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200" role="alert">{error}</p> : null}
     <section className="mt-5 space-y-3">{visible.map((item) => <article key={item.id} className="rounded-2xl border border-line bg-surface p-5 shadow-featured">

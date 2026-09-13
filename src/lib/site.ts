@@ -109,7 +109,7 @@ export const PRICING: Plan[] = [
     featured: true,
     cta: {
       label: "Get Pro — $8/month",
-      note: "Cancel anytime · Auto-renews monthly",
+      note: "Secure checkout by Creem · Tax may be added based on location",
     },
     features: [
       "300 transcripts and 900 transcription minutes per month",
@@ -123,7 +123,7 @@ export const PRICING: Plan[] = [
         : []),
     ],
     smallPrint:
-      "Renews automatically at the selected monthly or annual price. Cancel anytime from your account.",
+      "Renews automatically at the selected monthly or annual price. Cancel anytime from your account; refunds follow the published Refund Policy.",
   },
 ];
 

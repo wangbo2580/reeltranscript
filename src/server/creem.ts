@@ -39,7 +39,9 @@ async function creemRequest<T>(
 
 export type CreemCheckout = {
   id?: string;
+  mode?: string;
   status?: string;
+  checkout_url?: string;
   request_id?: string;
   metadata?: Record<string, unknown> | null;
   order?: unknown;
@@ -69,6 +71,9 @@ export async function getCreemCheckout(
     throw new Error(`Creem checkout lookup failed: ${detail}`);
   }
   if (payload.id !== checkoutId) throw new Error("Creem returned a different checkout");
+  if (payload.checkout_url) {
+    payload.checkout_url = externalHttpsUrl(payload.checkout_url, "checkout");
+  }
   return payload;
 }
 

@@ -49,7 +49,7 @@ export async function GET(req: Request): Promise<Response> {
   const user = await currentUser(req, env);
   if (!user) return errorJson("Please sign in to export your data.", 401);
 
-  const [billing, usage, library, feedback] = await Promise.all([
+  const [billing, usage, library, feedback, checkoutFeedback] = await Promise.all([
     getBillingSummary(env, user.id),
     env.DB.prepare(
       `SELECT month, count, duration_seconds
@@ -72,6 +72,18 @@ export async function GET(req: Request): Promise<Response> {
     )
       .bind(user.id)
       .all<ExportedFeedback>(),
+    env.DB.prepare(
+      `SELECT plan, abandonment_reason, abandonment_feedback_at
+         FROM orders
+        WHERE user_id = ?1 AND provider = 'creem' AND abandonment_reason IS NOT NULL
+        ORDER BY abandonment_feedback_at DESC`,
+    )
+      .bind(user.id)
+      .all<{
+        plan: string;
+        abandonment_reason: string;
+        abandonment_feedback_at: string;
+      }>(),
   ]);
 
   const payload = {
@@ -117,6 +129,11 @@ export async function GET(req: Request): Promise<Response> {
       status: item.status,
       createdAt: item.created_at,
       resolvedAt: item.resolved_at,
+    })),
+    checkoutFeedback: checkoutFeedback.results.map((item) => ({
+      plan: item.plan,
+      reason: item.abandonment_reason,
+      submittedAt: item.abandonment_feedback_at,
     })),
   };
 

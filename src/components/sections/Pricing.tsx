@@ -27,6 +27,7 @@ export function Pricing() {
   const auth = useAuth();
   const [checkoutPlan, setCheckoutPlan] = useState<string | null>(null);
   const [checkoutError, setCheckoutError] = useState("");
+  const [existingCheckoutPlan, setExistingCheckoutPlan] = useState<"monthly" | "annual" | null>(null);
   const autoCheckoutStarted = useRef(false);
   const sectionRef = useRef<HTMLElement>(null);
 
@@ -40,6 +41,7 @@ export function Pricing() {
     trackEvent("upgrade_cta_click", { plan, location: "pricing" });
     trackEvent("select_item", { plan, provider: "creem", ...commerceDetails(plan) });
     setCheckoutError("");
+    setExistingCheckoutPlan(null);
     if (!auth.authenticated) {
       trackEvent("checkout_login_required", { plan, provider: "creem" });
       const returnTo = `/?checkout=${plan}#pricing`;
@@ -47,6 +49,7 @@ export function Pricing() {
       return;
     }
     setCheckoutPlan(plan);
+    let responseStatus: number | undefined;
     try {
       trackEvent("checkout_start", {
         plan,
@@ -63,14 +66,35 @@ export function Pricing() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ plan }),
       });
+      responseStatus = response.status;
       const body = (await response.json().catch(() => null)) as {
         checkoutUrl?: string;
+        redirectUrl?: string;
+        completed?: boolean;
+        resumed?: boolean;
+        plan?: "monthly" | "annual";
+        code?: string;
+        existingPlan?: "monthly" | "annual";
         error?: string;
       } | null;
+      if (
+        response.status === 409 &&
+        body?.code === "checkout_plan_conflict" &&
+        (body.existingPlan === "monthly" || body.existingPlan === "annual")
+      ) {
+        setExistingCheckoutPlan(body.existingPlan);
+      }
+      if (response.ok && body?.completed && body.redirectUrl) {
+        window.location.href = body.redirectUrl;
+        return;
+      }
       if (!response.ok || !body?.checkoutUrl) {
         throw new Error(body?.error || "Couldn't start checkout.");
       }
-      trackEvent("checkout_created", { plan, provider: "creem" });
+      trackEvent(body.resumed ? "checkout_resumed" : "checkout_created", {
+        plan: body.plan ?? plan,
+        provider: "creem",
+      });
       trackEvent("checkout_redirect", { plan, provider: "creem" });
       window.location.href = body.checkoutUrl;
     } catch (error) {
@@ -79,7 +103,7 @@ export function Pricing() {
       trackEvent("checkout_error", {
         plan,
         provider: "creem",
-        reason: failureCategory(message),
+        reason: failureCategory(message, responseStatus),
       });
       setCheckoutPlan(null);
     }
@@ -231,9 +255,18 @@ export function Pricing() {
           ))}
         </div>
         {SUBSCRIPTIONS_AVAILABLE && checkoutError && (
-          <p className="mt-4 text-center text-sm text-red-400" role="alert">
-            {checkoutError}
-          </p>
+          <div className="mt-4 text-center text-sm" role="alert">
+            <p className="text-red-400">{checkoutError}</p>
+            {existingCheckoutPlan ? (
+              <button
+                type="button"
+                onClick={() => void handleCheckout(existingCheckoutPlan)}
+                className="mt-3 rounded-lg border border-irislight/40 bg-iris/10 px-4 py-2 font-semibold text-irislight transition hover:bg-iris/20"
+              >
+                Continue {existingCheckoutPlan === "monthly" ? "monthly" : "annual"} checkout
+              </button>
+            ) : null}
+          </div>
         )}
       </div>
     </section>
