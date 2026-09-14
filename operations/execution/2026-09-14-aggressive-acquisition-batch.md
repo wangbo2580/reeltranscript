@@ -37,4 +37,11 @@ Added `/tiktok-transcript-api` as an explicit early-access demand-capture page. 
 - Vitest: 71/71 PASS
 - Next.js production build: 40/40 pages PASS
 
-Terminal state: `LOCAL_VERIFIED / NOT_COMMITTED / NOT_DEPLOYED`.
+Production release:
+
+- Commit: `077f63a`
+- Cloudflare Worker version: `83900efa-30b6-496b-8e48-ac9c4a303ece`
+- Ten public routes (hub, eight workflows, API demand page): HTTP 200 with self-canonical URLs and present in sitemap.
+- API early-access CTA: production browser verified; it opens the privacy-conscious feedback flow with the expected prefilled request and does not submit automatically.
+
+Terminal state: `PRODUCTION_VERIFIED`.

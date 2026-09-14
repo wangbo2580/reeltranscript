@@ -34,6 +34,7 @@ The primary production defect was therefore routing quality and latency, not a 5
 - Focused resolver tests: 8/8 PASS
 - ESLint: PASS
 - Full check: TypeScript PASS, ESLint PASS, Node 58/58 PASS, Vitest 71/71 PASS, Next.js 40/40-page production build PASS
-- Production canary: PENDING
+- Production deploy: Cloudflare Worker version `83900efa-30b6-496b-8e48-ac9c4a303ece`
+- Production canary: PASS — public TikTok sample returned HTTP 200 via `provider=rapidapi`, 55.8 seconds, 1,007 transcript characters, and 18 timestamp segments; Cloudflare tail confirmed the RapidAPI primary route.
 
-Terminal state: `LOCAL_REPAIR_VERIFIED / NOT_COMMITTED / NOT_DEPLOYED`.
+Terminal state: `PRODUCTION_VERIFIED` at commit `077f63a`.
