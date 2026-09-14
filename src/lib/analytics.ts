@@ -177,9 +177,12 @@ export function trackEventOncePerSessionWithKey(
   trackEvent(name, props);
 }
 
-export function trackReturningUse(hasPriorLocalResult: boolean): void {
-  if (!hasPriorLocalResult) return;
-  trackEventOncePerSession("second_session", { signal: "local_history" });
+export function trackReturningUse(hasPriorDayLocalResult: boolean): void {
+  if (!hasPriorDayLocalResult) return;
+  trackEventOncePerSession("second_success_cross_day", {
+    signal: "prior_day_local_history",
+    outcome: "succeeded",
+  });
 }
 
 export function failureCategory(message: string, status?: number): string {

@@ -1,10 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { failureCategory, trackEvent, trackReturningUse } from "@/lib/analytics";
 import { RESULT_DISCLAIMER } from "@/lib/site";
-import { loadHistory, addHistory, clearHistory, type HistoryItem } from "@/lib/history";
+import {
+  loadHistory,
+  addHistory,
+  clearHistory,
+  hasPriorDayHistory,
+  type HistoryItem,
+} from "@/lib/history";
 import { useAuth } from "@/lib/useAuth";
 import { analyzeTranscript, detectPlatform, type ScriptAnalysis } from "@/lib/script-analysis";
 import { ScriptAnalysisPanel } from "@/components/results/ScriptAnalysisPanel";
@@ -19,6 +26,12 @@ import {
 import { TranslationPanel } from "@/components/results/TranslationPanel";
 import { TranscriptFeedback } from "@/components/feedback/TranscriptFeedback";
 import { ResearchPack } from "@/components/results/ResearchPack";
+import {
+  clearPendingLibrarySave,
+  loadPendingLibrarySave,
+  rememberPendingLibrarySave,
+  type PendingLibrarySave,
+} from "@/lib/pending-library-save";
 
 type TranscriptResult = {
   transcript: string;
@@ -45,6 +58,23 @@ type TranslationResult = {
 };
 
 type Status = "idle" | "loading" | "error" | "done";
+
+type LibrarySaveResponse = { id?: string; duplicate?: boolean; error?: string };
+
+async function postLibrarySave(payload: Pick<
+  PendingLibrarySave,
+  "sourceUrl" | "platform" | "transcript" | "language" | "timestamps" | "analysis"
+>): Promise<LibrarySaveResponse> {
+  const response = await fetch("/api/library", {
+    method: "POST",
+    credentials: "include",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const body = (await response.json().catch(() => null)) as LibrarySaveResponse | null;
+  if (!response.ok) throw new Error(body?.error || "Could not save this transcript.");
+  return body ?? {};
+}
 
 function downloadBlob(blob: Blob, filename: string) {
   const href = URL.createObjectURL(blob);
@@ -77,17 +107,20 @@ export function TranscribeTool({
   const [copied, setCopied] = useState(false);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const auth = useAuth();
+  const pathname = usePathname();
   const [downloadingFormat, setDownloadingFormat] = useState<"srt" | "vtt" | null>(null);
   const [sourceUrl, setSourceUrl] = useState("");
   const [analysis, setAnalysis] = useState<ScriptAnalysis | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState("");
+  const [savedLibraryId, setSavedLibraryId] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<TranscriptViewMode>("plain");
   const [highlight, setHighlight] = useState<number | null>(null);
   const [targetLanguage, setTargetLanguage] = useState<TranslationLanguage>("English");
   const [translationStatus, setTranslationStatus] = useState<Status>("idle");
   const [translationError, setTranslationError] = useState("");
   const [translationResult, setTranslationResult] = useState<TranslationResult | null>(null);
+  const resumedSave = useRef(false);
 
   const isExtractor = mode === "script";
   const isSubtitle = mode === "subtitle";
@@ -121,6 +154,51 @@ export function TranscribeTool({
     return () => window.clearTimeout(timer);
   }, [showHistory]);
 
+  useEffect(() => {
+    if (auth.loading || !auth.authenticated || resumedSave.current) return;
+    const pending = loadPendingLibrarySave(window.location.pathname);
+    if (!pending) return;
+    resumedSave.current = true;
+    void Promise.resolve().then(async () => {
+      setResult({
+        transcript: pending.transcript,
+        language: pending.language,
+        timestamps: pending.timestamps,
+      });
+      setSourceUrl(pending.sourceUrl);
+      setAnalysis(pending.analysis);
+      setStatus("done");
+      setSaving(true);
+      setSaveMessage("Finishing the save you requested…");
+      try {
+        const body = await postLibrarySave(pending);
+        clearPendingLibrarySave();
+        setSavedLibraryId(body.id ?? "saved");
+        setSaveMessage(body.duplicate ? "Already saved in your Library." : "Saved to your Library.");
+        trackEvent("library_save", {
+          platform: pending.platform,
+          surface: track,
+          workflow_mode: "single",
+          resumed_after_login: true,
+          duplicate: Boolean(body.duplicate),
+          outcome: "succeeded",
+        });
+      } catch (cause) {
+        setSaveMessage(cause instanceof Error ? cause.message : "Could not save this transcript.");
+        trackEvent("library_save", {
+          platform: pending.platform,
+          surface: track,
+          workflow_mode: "single",
+          resumed_after_login: true,
+          outcome: "failed",
+          failure_reason: "save_failed",
+        });
+      } finally {
+        setSaving(false);
+      }
+    });
+  }, [auth.authenticated, auth.loading, track]);
+
   function resetView() {
     setViewMode("plain");
     setHighlight(null);
@@ -142,6 +220,7 @@ export function TranscribeTool({
     setResult(null);
     setAnalysis(null);
     setSaveMessage("");
+    setSavedLibraryId(null);
     setTranslationStatus("idle");
     setTranslationError("");
     setTranslationResult(null);
@@ -230,17 +309,14 @@ export function TranscribeTool({
       });
 
       const priorHistory = loadHistory();
-      trackReturningUse(priorHistory.length > 0);
-      if (showHistory) {
-        setHistory(
-          addHistory({
-            url: parsedUrl.url,
-            transcript: data.transcript,
-            language: data.language,
-            timestamps: data.timestamps,
-          }),
-        );
-      }
+      trackReturningUse(hasPriorDayHistory(priorHistory));
+      const nextHistory = addHistory({
+        url: parsedUrl.url,
+        transcript: data.transcript,
+        language: data.language,
+        timestamps: data.timestamps,
+      });
+      if (showHistory) setHistory(nextHistory);
 
       if (isTranslator) {
         if (!data.timestamps?.length) {
@@ -331,6 +407,7 @@ export function TranscribeTool({
     setStatus("done");
     setError("");
     setSaveMessage("");
+    setSavedLibraryId(null);
     resetView();
     trackEvent("analysis_viewed", {
       platform: detectPlatform(item.url),
@@ -345,26 +422,22 @@ export function TranscribeTool({
     setSaving(true);
     setSaveMessage("");
     try {
-      const response = await fetch("/api/library", {
-        method: "POST",
-        credentials: "include",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          sourceUrl,
-          platform: detectPlatform(sourceUrl),
-          transcript: result.transcript,
-          language: result.language,
-          timestamps: result.timestamps,
-          analysis,
-        }),
+      const platform = detectPlatform(sourceUrl);
+      const body = await postLibrarySave({
+        sourceUrl,
+        platform,
+        transcript: result.transcript,
+        language: result.language,
+        timestamps: result.timestamps,
+        analysis,
       });
-      const body = (await response.json().catch(() => null)) as { error?: string } | null;
-      if (!response.ok) throw new Error(body?.error || "Could not save this transcript.");
-      setSaveMessage("Saved to your Library.");
+      setSavedLibraryId(body.id ?? "saved");
+      setSaveMessage(body.duplicate ? "Already saved in your Library." : "Saved to your Library.");
       trackEvent("library_save", {
-        platform: detectPlatform(sourceUrl),
+        platform,
         surface: track,
         workflow_mode: "single",
+        duplicate: Boolean(body.duplicate),
         outcome: "succeeded",
       });
     } catch (cause) {
@@ -379,6 +452,46 @@ export function TranscribeTool({
     } finally {
       setSaving(false);
     }
+  }
+
+  function rememberSaveBeforeSignIn() {
+    if (!result || !sourceUrl || !analysis) return;
+    rememberPendingLibrarySave({
+      returnPath: pathname,
+      sourceUrl,
+      platform: detectPlatform(sourceUrl),
+      transcript: result.transcript,
+      language: result.language,
+      timestamps: result.timestamps,
+      analysis,
+    });
+    trackEvent("library_save_intent", {
+      platform: detectPlatform(sourceUrl),
+      surface: track,
+      workflow_mode: "single",
+      login_state: "anonymous",
+      outcome: "started",
+    });
+  }
+
+  function startNextTranscript() {
+    setUrl("");
+    setStatus("idle");
+    setError("");
+    setResult(null);
+    setAnalysis(null);
+    setSourceUrl("");
+    setSaveMessage("");
+    setSavedLibraryId(null);
+    setTranslationStatus("idle");
+    setTranslationError("");
+    setTranslationResult(null);
+    resetView();
+    window.requestAnimationFrame(() => {
+      const input = document.getElementById(`${idPrefix}-video-url`);
+      input?.scrollIntoView({ behavior: "smooth", block: "center" });
+      input?.focus();
+    });
   }
 
   function handleCopy() {
@@ -599,7 +712,7 @@ export function TranscribeTool({
       )}
 
       {status === "done" && result && (
-        <div className="mt-4 rounded-2xl border border-line bg-surface/95 p-4 text-left shadow-[0_24px_80px_rgba(0,0,0,0.2)] backdrop-blur-xl sm:p-6">
+        <div id="transcript-result" className="mt-4 rounded-2xl border border-line bg-surface/95 p-4 text-left shadow-[0_24px_80px_rgba(0,0,0,0.2)] backdrop-blur-xl sm:p-6">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs font-semibold uppercase tracking-[0.07em] text-irislight">
               {isExtractor
@@ -673,6 +786,54 @@ export function TranscribeTool({
             </a>
           ) : null}
 
+          <div className="mb-5 rounded-xl border border-iris/35 bg-iris/[0.08] p-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="max-w-xl">
+                <p className="text-sm font-semibold text-ink">
+                  {savedLibraryId ? "Ready for your next session" : "Keep this result for next time"}
+                </p>
+                <p className="mt-1 text-xs leading-5 text-muted">
+                  {auth.authenticated
+                    ? "Save it to your private Library, then reopen, correct, copy, or export it without transcribing again."
+                    : "Sign in only after the result is ready. Your explicit save request will continue after Google sign-in."}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {auth.authenticated ? (
+                  <button
+                    type="button"
+                    disabled={saving || Boolean(savedLibraryId)}
+                    onClick={() => void handleSave()}
+                    className="rounded-lg bg-iris px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-irisdeep disabled:opacity-60"
+                  >
+                    {saving ? "Saving…" : savedLibraryId ? "Saved ✓" : "Save to Library"}
+                  </button>
+                ) : (
+                  <a
+                    href={`/api/auth/login?returnTo=${encodeURIComponent(`${pathname}#transcript-result`)}`}
+                    onClick={rememberSaveBeforeSignIn}
+                    className="rounded-lg bg-iris px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-irisdeep"
+                  >
+                    Sign in & save
+                  </a>
+                )}
+                {savedLibraryId ? (
+                  <Link href="/library" className="rounded-lg border border-iris/50 px-3.5 py-2 text-xs font-semibold text-irislight">
+                    Open Library
+                  </Link>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={startNextTranscript}
+                  className="rounded-lg border border-line px-3.5 py-2 text-xs font-medium text-muted"
+                >
+                  Transcribe another
+                </button>
+              </div>
+            </div>
+            {saveMessage ? <p className="mt-2 text-xs text-muted" role="status">{saveMessage}</p> : null}
+          </div>
+
           {isSubtitle ? (
             <p className="mb-3 rounded-lg border border-amber-300/20 bg-amber-300/[0.06] px-3 py-2 text-xs leading-5 text-muted">
               Source type: AI transcription of the public video audio. Review names, music-heavy
@@ -743,20 +904,20 @@ export function TranscribeTool({
             {auth.authenticated ? (
               <button
                 type="button"
-                disabled={saving}
+                disabled={saving || Boolean(savedLibraryId)}
                 onClick={() => void handleSave()}
                 className="rounded-lg border border-iris/50 bg-iris/[0.08] px-3.5 py-2 text-xs font-semibold text-irislight disabled:opacity-60"
               >
-                {saving ? "Saving…" : "Save to Library"}
+                {saving ? "Saving…" : savedLibraryId ? "Saved ✓" : "Save to Library"}
               </button>
             ) : (
-              <Link
-                href="/api/auth/login"
-                prefetch={false}
+              <a
+                href={`/api/auth/login?returnTo=${encodeURIComponent(`${pathname}#transcript-result`)}`}
+                onClick={rememberSaveBeforeSignIn}
                 className="rounded-lg border border-iris/50 bg-iris/[0.08] px-3.5 py-2 text-xs font-semibold text-irislight"
               >
-                Sign in to save
-              </Link>
+                Sign in & save
+              </a>
             )}
             <Link href="/library" className="rounded-lg border border-line px-3.5 py-2 text-xs font-medium text-muted">
               Open Library
@@ -764,7 +925,9 @@ export function TranscribeTool({
             <Link href="/batch" className="rounded-lg border border-line px-3.5 py-2 text-xs font-medium text-muted">
               Compare up to 10 videos
             </Link>
-            {saveMessage ? <span className="text-xs text-muted" role="status">{saveMessage}</span> : null}
+            <button type="button" onClick={startNextTranscript} className="rounded-lg border border-line px-3.5 py-2 text-xs font-medium text-muted">
+              Transcribe another
+            </button>
           </div>
           <p className="mt-4 border-t border-linesub pt-3 text-[11px] text-muted">
             {RESULT_DISCLAIMER}

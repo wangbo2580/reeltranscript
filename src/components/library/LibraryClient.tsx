@@ -6,7 +6,7 @@ import { analyzeTranscript, type ScriptAnalysis } from "@/lib/script-analysis";
 import { ScriptAnalysisPanel } from "@/components/results/ScriptAnalysisPanel";
 import { TranscriptBody, type TranscriptViewMode } from "@/components/results/TranscriptBody";
 import { useAuth } from "@/lib/useAuth";
-import { trackEvent } from "@/lib/analytics";
+import { trackEvent, trackEventOncePerSession } from "@/lib/analytics";
 
 type LibraryItem = {
   id: string;
@@ -20,6 +20,17 @@ type LibraryItem = {
   tags: string[];
   createdAt: string;
 };
+
+function downloadTranscript(item: LibraryItem) {
+  const href = URL.createObjectURL(
+    new Blob([item.transcript], { type: "text/plain;charset=utf-8" }),
+  );
+  const anchor = document.createElement("a");
+  anchor.href = href;
+  anchor.download = `${item.title?.trim() || "transcript"}.txt`;
+  anchor.click();
+  URL.revokeObjectURL(href);
+}
 
 export function LibraryClient() {
   const auth = useAuth();
@@ -37,6 +48,7 @@ export function LibraryClient() {
   const [hasMore, setHasMore] = useState(false);
   const [viewMode, setViewMode] = useState<TranscriptViewMode>("plain");
   const [highlightedSegment, setHighlightedSegment] = useState<number | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const load = useCallback(async (search = "", requestedPage = 1, append = false) => {
     setLoading(true);
@@ -66,6 +78,15 @@ export function LibraryClient() {
       setTotal(body.total);
       setPage(body.page);
       setHasMore(body.hasMore);
+      const startOfToday = new Date();
+      startOfToday.setHours(0, 0, 0, 0);
+      if (body.items.some((item) => new Date(item.createdAt).getTime() < startOfToday.getTime())) {
+        trackEventOncePerSession("library_return_cross_day", {
+          surface: "library",
+          workflow_mode: "single",
+          outcome: "viewed",
+        });
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not load your library.");
     } finally {
@@ -117,6 +138,32 @@ export function LibraryClient() {
         behavior: "smooth",
         block: "center",
       });
+    });
+  }
+
+  function copySelected(item: LibraryItem) {
+    navigator.clipboard.writeText(item.transcript).then(() => {
+      setCopied(true);
+      trackEvent("result_copy", {
+        platform: item.platform,
+        surface: "library",
+        workflow_mode: "single",
+        result_type: "saved_transcript",
+        outcome: "succeeded",
+      });
+      window.setTimeout(() => setCopied(false), 1_500);
+    });
+  }
+
+  function downloadSelected(item: LibraryItem) {
+    downloadTranscript(item);
+    trackEvent("result_download", {
+      platform: item.platform,
+      surface: "library",
+      workflow_mode: "single",
+      format: "txt",
+      result_type: "saved_transcript",
+      outcome: "succeeded",
     });
   }
 
@@ -250,9 +297,17 @@ export function LibraryClient() {
           </button>
         ) : null}
         {!loading && items.length === 0 ? (
-          <p className="mt-6 text-center text-sm leading-6 text-muted">
-            No saved transcripts yet. Run a transcript and choose Save to Library.
-          </p>
+          <div className="mt-6 text-center">
+            <p className="text-sm leading-6 text-muted">
+              No saved transcripts yet. Finish one transcript, then choose Save to Library.
+            </p>
+            <Link
+              href="/#top"
+              className="mt-3 inline-flex min-h-10 items-center rounded-lg border border-iris/50 px-3.5 text-xs font-semibold text-irislight"
+            >
+              Create the first saved transcript
+            </Link>
+          </div>
         ) : null}
       </aside>
 
@@ -282,6 +337,34 @@ export function LibraryClient() {
               </button>
             </div>
             <div className="mt-5">
+              <div className="mb-4 flex flex-wrap gap-2 rounded-xl border border-iris/30 bg-iris/[0.06] p-3">
+                <button
+                  type="button"
+                  onClick={() => copySelected(selected)}
+                  className="rounded-lg bg-iris px-3.5 py-2 text-xs font-semibold text-white"
+                >
+                  {copied ? "Copied ✓" : "Copy transcript"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => downloadSelected(selected)}
+                  className="rounded-lg border border-iris/50 px-3.5 py-2 text-xs font-semibold text-irislight"
+                >
+                  Download .txt again
+                </button>
+                <Link
+                  href="/#top"
+                  className="rounded-lg border border-line px-3.5 py-2 text-xs font-medium text-muted"
+                >
+                  Start another transcript
+                </Link>
+                <Link
+                  href="/batch"
+                  className="rounded-lg border border-line px-3.5 py-2 text-xs font-medium text-muted"
+                >
+                  Compare 2+ videos
+                </Link>
+              </div>
               <TranscriptBody
                 transcript={selected.transcript}
                 segments={selected.timestamps}
@@ -353,7 +436,15 @@ export function LibraryClient() {
           <div className="flex min-h-[360px] items-center justify-center text-center">
             <div>
               <h2 className="text-xl font-bold text-ink">Your saved research lives here</h2>
-              <p className="mt-2 text-sm text-muted">Choose a transcript to review its text and structure.</p>
+              <p className="mt-2 text-sm text-muted">Choose a transcript to review, correct, copy, or export it again.</p>
+              <div className="mt-4 flex flex-wrap justify-center gap-2">
+                <Link href="/#top" className="rounded-lg bg-iris px-4 py-2 text-xs font-semibold text-white">
+                  Start another transcript
+                </Link>
+                <Link href="/batch" className="rounded-lg border border-line px-4 py-2 text-xs font-medium text-muted">
+                  Compare 2+ videos
+                </Link>
+              </div>
             </div>
           </div>
         )}

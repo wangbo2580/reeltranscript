@@ -27,6 +27,16 @@ Privacy rule: never send or store source URLs, transcript text, filenames, email
 
 Supporting product events: `research_correction`, `evidence_jump`, and `library_update`. They explain whether the new research workflow is adopted but are not substitutes for the canonical funnel.
 
+## Retention events
+
+| Event | Trigger | Required dimensions | Truth boundary |
+|---|---|---|---|
+| `library_save_intent` | An anonymous user explicitly chooses **Sign in & save** after a completed result | `page_path`, `platform`, `surface`, `login_state=anonymous`, `workflow_mode=single`, `outcome=started` | Intent only; never count as a saved item |
+| `second_success_cross_day` | A successful transcript completes and this browser has a successful result from before today's local midnight | `signal=prior_day_local_history`, `outcome=succeeded` plus shared context | Conservative device-level cross-day signal; not a unique-user or subscription-retention claim |
+| `library_return_cross_day` | A signed-in Library response contains at least one item created before today's local midnight | `surface=library`, `workflow_mode=single`, `outcome=viewed` plus shared context | Indicates a Library opened with older work; not proof that the same item was reused |
+
+The pre-login save draft is held only in the current tab's `sessionStorage`, expires after 15 minutes, and is uploaded only after the user has explicitly chosen **Sign in & save** and authentication succeeds. Never include its content in analytics.
+
 ## Safe dimensions
 
 | Dimension | Values/format |

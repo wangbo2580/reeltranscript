@@ -36,6 +36,16 @@ export function addHistory(item: Omit<HistoryItem, "id" | "createdAt">): History
   return next;
 }
 
+/** True only when a successful device-local result predates today's local midnight. */
+export function hasPriorDayHistory(items: HistoryItem[], now = Date.now()): boolean {
+  const startOfToday = new Date(now);
+  startOfToday.setHours(0, 0, 0, 0);
+  const boundary = startOfToday.getTime();
+  return items.some(
+    (item) => Number.isFinite(item.createdAt) && item.createdAt > 0 && item.createdAt < boundary,
+  );
+}
+
 export function clearHistory(): HistoryItem[] {
   if (typeof window !== "undefined") localStorage.removeItem(KEY);
   return [];

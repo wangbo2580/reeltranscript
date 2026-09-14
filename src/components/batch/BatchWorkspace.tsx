@@ -500,6 +500,14 @@ export function BatchWorkspace() {
               >
                 {savingToLibrary ? "Saving…" : "Save completed to Library"}
               </button>
+            ) : rows.some((row) => row.status === "done") ? (
+              <Link
+                href="/api/auth/login?returnTo=%2Fbatch"
+                prefetch={false}
+                className="rounded-lg border border-iris/40 px-3 py-2 text-xs font-semibold text-irislight"
+              >
+                Sign in to save this batch
+              </Link>
             ) : null}
             <button
               type="button"
@@ -528,7 +536,16 @@ export function BatchWorkspace() {
           </div>
         </div>
         {!running && completedRows.length > 0 ? <ResearchPack sources={rows} surface="batch" /> : null}
-        {saveMessage ? <p className="mt-3 text-xs text-muted" role="status">{saveMessage}</p> : null}
+        {saveMessage ? (
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted" role="status">
+            <span>{saveMessage}</span>
+            {saveMessage.startsWith("Saved ") && auth.authenticated ? (
+              <Link href="/library" className="font-semibold text-irislight">
+                Continue in Library →
+              </Link>
+            ) : null}
+          </div>
+        ) : null}
         <p className="mt-2 text-[11px] text-faint">
           Completed rows are kept in this browser for up to 24 hours so a refresh does not erase your research.
         </p>
