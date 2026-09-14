@@ -1,6 +1,7 @@
 // SEO landing pages — used for cross-links (internal linking) and sitemap.
 
 import { PUBLIC_FEATURES } from "@/lib/site";
+import { USE_CASES } from "@/content/use-cases";
 
 export type SeoCard = { href: string; title: string; desc: string };
 
@@ -11,6 +12,8 @@ export const SEO_CARDS: SeoCard[] = [
     ? [{ href: "/tiktok-translator", title: "TikTok Translator", desc: "Translate timed speech and export bilingual subtitles" }]
     : []),
   { href: "/tiktok-script-extractor", title: "TikTok Script Extractor", desc: "Review the Hook, Problem, Solution, Proof, and CTA" },
+  { href: "/tiktok-transcript-api", title: "TikTok Transcript API", desc: "Request early access for agent, RAG, and automation workflows" },
+  { href: "/use-cases", title: "TikTok Transcript Workflows", desc: "Use transcripts for AI, research, ad review, repurposing, and batch analysis" },
   { href: "/instagram-transcript-generator", title: "Instagram Reel Transcript", desc: "Public Reel transcription in beta" },
   { href: "/tools/mp3-to-text", title: "MP3 to Text", desc: "Upload an audio file for transcription" },
 ];
@@ -61,6 +64,9 @@ export const STATIC_ROUTES = [
   "/tiktok-subtitle-downloader",
   ...(PUBLIC_FEATURES.translator ? ["/tiktok-translator"] : []),
   "/tiktok-script-extractor",
+  "/tiktok-transcript-api",
+  "/use-cases",
+  ...USE_CASES.map((page) => `/use-cases/${page.slug}`),
   "/blog",
   ...BLOG_POSTS.filter((post) => post.index).map((post) => `/blog/${post.slug}`),
   "/privacy",

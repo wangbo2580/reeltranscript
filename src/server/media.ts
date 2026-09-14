@@ -149,6 +149,7 @@ async function resolveViaRapidApi(
   env: AppEnv,
   url: string,
   platform: "tiktok" | "instagram" | "facebook",
+  fetcher: typeof fetch = fetch,
 ): Promise<ResolvedMedia> {
   if (!env.RAPIDAPI_KEY) {
     const name =
@@ -163,7 +164,7 @@ async function resolveViaRapidApi(
   const host = "social-download-all-in-one.p.rapidapi.com";
   let res: Response;
   try {
-    res = await fetch(`https://${host}/v1/social/autolink`, {
+    res = await fetcher(`https://${host}/v1/social/autolink`, {
       method: "POST",
       headers: {
         "content-type": "application/json",
@@ -171,12 +172,19 @@ async function resolveViaRapidApi(
         "x-rapidapi-host": host,
       },
       body: JSON.stringify({ url }),
+      signal: AbortSignal.timeout(12_000),
     });
   } catch {
     throw new MediaResolveError("Could not reach the media resolver. Try again.", 503);
   }
   if (!res.ok) {
-    throw new MediaResolveError("Couldn't fetch this video. It may be private.", 400);
+    const retryable = retryableStatus(res.status);
+    throw new MediaResolveError(
+      retryable
+        ? "The media resolver is temporarily unavailable. Please retry in a few seconds."
+        : "Couldn't fetch this video. It may be private.",
+      retryable ? 503 : 422,
+    );
   }
 
   // Social Download All In One response shape (verified 2026-06-16):
@@ -190,7 +198,7 @@ async function resolveViaRapidApi(
   if (!data || data.error || !Array.isArray(data.medias) || data.medias.length === 0) {
     throw new MediaResolveError(
       "Couldn't fetch this video. It may be private, deleted, or unsupported.",
-      400,
+      422,
     );
   }
 
@@ -205,7 +213,7 @@ async function resolveViaRapidApi(
     data.medias.find((m) => m.url);
 
   if (!pick?.url) {
-    throw new MediaResolveError("No downloadable media found for this link.", 400);
+    throw new MediaResolveError("No downloadable media found for this link.", 422);
   }
 
   const durationSec =
@@ -216,7 +224,32 @@ async function resolveViaRapidApi(
   return { mediaUrl: pick.url, platform, provider: "rapidapi", durationSec };
 }
 
-export async function resolveMediaUrl(env: AppEnv, url: string): Promise<ResolvedMedia> {
+type ResolveMediaDependencies = {
+  resolveTikTok?: (url: string) => Promise<ResolvedMedia>;
+  resolveViaRapidApi?: (
+    env: AppEnv,
+    url: string,
+    platform: "tiktok" | "instagram" | "facebook",
+  ) => Promise<ResolvedMedia>;
+  rapidApiBudget?: typeof rapidApiBudget;
+};
+
+function preferredMediaError(primary: unknown, fallback: unknown): MediaResolveError {
+  const errors = [primary, fallback].filter(
+    (error): error is MediaResolveError => error instanceof MediaResolveError,
+  );
+  return (
+    errors.find((error) => error.status < 500) ??
+    errors[0] ??
+    new MediaResolveError("Could not resolve this media. Please retry in a few seconds.", 503)
+  );
+}
+
+export async function resolveMediaUrl(
+  env: AppEnv,
+  url: string,
+  dependencies: ResolveMediaDependencies = {},
+): Promise<ResolvedMedia> {
   const parsed = parseSocialUrl(url);
   if (!parsed) {
     throw new MediaResolveError(
@@ -235,46 +268,54 @@ export async function resolveMediaUrl(env: AppEnv, url: string): Promise<Resolve
       recordResolverSuccess(env, { platform, provider }),
       `resolver_success:${platform}:${provider}`,
     );
+  const resolveTikTokWith = dependencies.resolveTikTok ?? resolveTikTok;
+  const resolveRapidApiWith = dependencies.resolveViaRapidApi ?? resolveViaRapidApi;
+  const readRapidApiBudget = dependencies.rapidApiBudget ?? rapidApiBudget;
 
   if (platform === "tiktok") {
-    await observeAttempt("tikwm");
-    try {
-      const media = await resolveTikTok(parsed.url);
-      await observeSuccess("tikwm");
-      return media;
-    } catch (error) {
-      if (!env.RAPIDAPI_KEY) throw error;
-
-      // The fallback costs RapidAPI quota that Instagram/Facebook cannot do
-      // without. Past the shed ratio we let the tikwm failure stand instead of
-      // spending Instagram's budget on the one platform that has a free primary.
-      const budget = await rapidApiBudget(env);
-      if (!budget.allowTikTokFallback || budget.exhausted) {
-        console.warn("media resolver fallback shed", {
-          platform,
-          used: budget.used,
-          quota: budget.quota,
-          ratio: Number(budget.ratio.toFixed(3)),
-        });
-        throw error;
-      }
-
-      console.warn("media resolver fallback", {
-        platform,
-        primary: "tikwm",
-        fallback: "rapidapi",
-        reason: error instanceof Error ? error.message : "unknown",
-      });
+    const budget = env.RAPIDAPI_KEY ? await readRapidApiBudget(env) : null;
+    if (budget?.allowTikTokRapidApi && !budget.exhausted) {
       await observeAttempt("rapidapi");
-      const media = await resolveViaRapidApi(env, parsed.url, platform);
-      await observeSuccess("rapidapi");
-      return media;
+      try {
+        const media = await resolveRapidApiWith(env, parsed.url, platform);
+        await observeSuccess("rapidapi");
+        return media;
+      } catch (primaryError) {
+        console.warn("media resolver fallback", {
+          platform,
+          primary: "rapidapi",
+          fallback: "tikwm",
+          reason: primaryError instanceof Error ? primaryError.message : "unknown",
+        });
+        await observeAttempt("tikwm");
+        try {
+          const media = await resolveTikTokWith(parsed.url);
+          await observeSuccess("tikwm");
+          return media;
+        } catch (fallbackError) {
+          throw preferredMediaError(primaryError, fallbackError);
+        }
+      }
     }
+
+    if (budget && !budget.allowTikTokRapidApi) {
+      console.warn("media resolver rapidapi shed", {
+        platform,
+        used: budget.used,
+        quota: budget.quota,
+        ratio: Number(budget.ratio.toFixed(3)),
+      });
+    }
+
+    await observeAttempt("tikwm");
+    const media = await resolveTikTokWith(parsed.url);
+    await observeSuccess("tikwm");
+    return media;
   }
 
   // Instagram / Facebook: RapidAPI is the only provider, so this is the last
   // thing we shed. Refuse up front rather than burning a call we know will fail.
-  const budget = await rapidApiBudget(env);
+  const budget = await readRapidApiBudget(env);
   if (budget.exhausted) {
     console.error("rapidapi monthly quota exhausted", {
       platform,
@@ -288,7 +329,7 @@ export async function resolveMediaUrl(env: AppEnv, url: string): Promise<Resolve
   }
 
   await observeAttempt("rapidapi");
-  const media = await resolveViaRapidApi(env, parsed.url, platform);
+  const media = await resolveRapidApiWith(env, parsed.url, platform);
   await observeSuccess("rapidapi");
   return media;
 }

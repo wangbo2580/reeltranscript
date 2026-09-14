@@ -7,17 +7,17 @@ import { intVar } from "./env";
  *
  *   - Instagram and Facebook have NO alternative provider. If the budget is
  *     gone, those platforms are simply down.
- *   - TikTok has a free primary (tikwm) and only touches RapidAPI as a fallback.
- *     tikwm is known to be flaky (see TIKWM_MAX_ATTEMPTS in media.ts), so a bad
- *     tikwm day could silently drain a whole month of budget on the platform
- *     that needs it least.
+ *   - TikTok has a free fallback (tikwm), but production evidence shows the
+ *     metered RapidAPI resolver is materially more reliable. TikTok may use it
+ *     while the shared budget is healthy, then falls back to tikwm after the
+ *     protection threshold.
  *
  * So the shedding order is deliberate: drop the TikTok fallback first, keep
  * Instagram/Facebook alive to the last call.
  */
 
-/** Above this share of the monthly quota, TikTok stops falling back to RapidAPI. */
-export const TIKTOK_FALLBACK_SHED_RATIO = 0.8;
+/** Above this share of the monthly quota, TikTok stops using RapidAPI. */
+export const TIKTOK_RAPIDAPI_SHED_RATIO = 0.8;
 
 export const DEFAULT_RAPIDAPI_MONTHLY_QUOTA = 6000;
 
@@ -26,8 +26,8 @@ export type RapidApiBudget = {
   quota: number;
   /** used / quota, 0 when the quota is unset or non-positive. */
   ratio: number;
-  /** TikTok may still fall back to RapidAPI. */
-  allowTikTokFallback: boolean;
+  /** TikTok may use RapidAPI while the shared budget remains healthy. */
+  allowTikTokRapidApi: boolean;
   /** Budget is gone — even Instagram/Facebook must stop. */
   exhausted: boolean;
   /** The budget read failed and we defaulted to permissive values. */
@@ -64,7 +64,7 @@ export function evaluateBudget(used: number, quota: number, degraded = false): R
     used: safeUsed,
     quota,
     ratio,
-    allowTikTokFallback: quota <= 0 || ratio < TIKTOK_FALLBACK_SHED_RATIO,
+    allowTikTokRapidApi: quota <= 0 || ratio < TIKTOK_RAPIDAPI_SHED_RATIO,
     exhausted: quota > 0 && safeUsed >= quota,
     degraded,
   };

@@ -15,6 +15,22 @@ const LAUNCH_TOOLS = [
 // resolver success-rate gate is met.
 const SITEMAP_EXCLUDE = new Set<string>(["/instagram-transcript-generator"]);
 
+const HIGH_PRIORITY_ROUTES = new Set<string>([
+  "/tiktok-script-extractor",
+  "/tiktok-transcript-api",
+  "/tiktok-subtitle-downloader",
+  "/tiktok-translator",
+]);
+
+function getRoutePriority(route: string): number {
+  if (route === "/") return 1;
+  if (HIGH_PRIORITY_ROUTES.has(route)) return 0.9;
+  if (route === "/use-cases") return 0.8;
+  if (route.startsWith("/use-cases/")) return 0.75;
+  if (route === "/blog") return 0.7;
+  return 0.5;
+}
+
 // Only publish dates for changes we can tie to a real content or product release.
 // Do not use the current request time: that would make every crawl look like an update.
 const LAST_MODIFIED: Partial<Record<(typeof STATIC_ROUTES)[number], string>> = {
@@ -22,8 +38,13 @@ const LAST_MODIFIED: Partial<Record<(typeof STATIC_ROUTES)[number], string>> = {
   "/tiktok-subtitle-downloader": "2026-09-03",
   "/tiktok-translator": "2026-09-03",
   "/tiktok-script-extractor": "2026-09-02",
+  "/tiktok-transcript-api": "2026-09-14",
   "/blog": "2026-09-03",
   "/blog/how-to-get-tiktok-transcript": "2026-09-03",
+  "/use-cases": "2026-09-14",
+  ...Object.fromEntries(
+    STATIC_ROUTES.filter((route) => route.startsWith("/use-cases/")).map((route) => [route, "2026-09-14"]),
+  ),
 };
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -32,16 +53,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       url: `${SITE.url}${route === "/" ? "" : route}`,
       ...(LAST_MODIFIED[route] ? { lastModified: LAST_MODIFIED[route] } : {}),
       changeFrequency: (route === "/" ? "weekly" : "monthly") as "weekly" | "monthly",
-      priority:
-        route === "/"
-          ? 1
-          : route === "/tiktok-script-extractor" ||
-              route === "/tiktok-subtitle-downloader" ||
-              route === "/tiktok-translator"
-            ? 0.9
-            : route === "/blog"
-              ? 0.7
-              : 0.5,
+      priority: getRoutePriority(route),
     }),
   );
 

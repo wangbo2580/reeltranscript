@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_RAPIDAPI_MONTHLY_QUOTA,
-  TIKTOK_FALLBACK_SHED_RATIO,
+  TIKTOK_RAPIDAPI_SHED_RATIO,
   billingPeriodStart,
   evaluateBudget,
   rapidApiBudget,
@@ -43,19 +43,19 @@ describe("billingPeriodStart", () => {
 describe("evaluateBudget", () => {
   it("allows everything well under the quota", () => {
     const b = evaluateBudget(100, QUOTA);
-    expect(b.allowTikTokFallback).toBe(true);
+    expect(b.allowTikTokRapidApi).toBe(true);
     expect(b.exhausted).toBe(false);
     expect(b.ratio).toBeCloseTo(100 / QUOTA);
   });
 
   it("sheds the TikTok fallback exactly at the shed ratio", () => {
-    const atRatio = evaluateBudget(QUOTA * TIKTOK_FALLBACK_SHED_RATIO, QUOTA);
-    expect(atRatio.allowTikTokFallback).toBe(false);
+    const atRatio = evaluateBudget(QUOTA * TIKTOK_RAPIDAPI_SHED_RATIO, QUOTA);
+    expect(atRatio.allowTikTokRapidApi).toBe(false);
     // ...but Instagram/Facebook keep working — that is the whole point.
     expect(atRatio.exhausted).toBe(false);
 
-    const justUnder = evaluateBudget(QUOTA * TIKTOK_FALLBACK_SHED_RATIO - 1, QUOTA);
-    expect(justUnder.allowTikTokFallback).toBe(true);
+    const justUnder = evaluateBudget(QUOTA * TIKTOK_RAPIDAPI_SHED_RATIO - 1, QUOTA);
+    expect(justUnder.allowTikTokRapidApi).toBe(true);
   });
 
   it("marks exhausted only when the quota is fully consumed", () => {
@@ -66,7 +66,7 @@ describe("evaluateBudget", () => {
 
   it("treats a non-positive quota as 'shedding disabled'", () => {
     const b = evaluateBudget(999_999, 0);
-    expect(b.allowTikTokFallback).toBe(true);
+    expect(b.allowTikTokRapidApi).toBe(true);
     expect(b.exhausted).toBe(false);
     expect(b.ratio).toBe(0);
   });
@@ -103,7 +103,7 @@ describe("rapidApiBudget", () => {
     const b = await rapidApiBudget(envWith(async () => ({ used: 5200 })));
     expect(b.used).toBe(5200);
     expect(b.quota).toBe(QUOTA);
-    expect(b.allowTikTokFallback).toBe(false); // 5200/6000 = 0.867 > 0.8
+    expect(b.allowTikTokRapidApi).toBe(false); // 5200/6000 = 0.867 > 0.8
     expect(b.exhausted).toBe(false);
     expect(b.degraded).toBe(false);
   });
@@ -115,7 +115,7 @@ describe("rapidApiBudget", () => {
       }),
     );
     // A metrics outage must not take transcription down to protect a $2 plan.
-    expect(b.allowTikTokFallback).toBe(true);
+    expect(b.allowTikTokRapidApi).toBe(true);
     expect(b.exhausted).toBe(false);
     expect(b.degraded).toBe(true);
   });
@@ -123,7 +123,7 @@ describe("rapidApiBudget", () => {
   it("handles an empty table (no resolves yet this month)", async () => {
     const b = await rapidApiBudget(envWith(async () => null));
     expect(b.used).toBe(0);
-    expect(b.allowTikTokFallback).toBe(true);
+    expect(b.allowTikTokRapidApi).toBe(true);
   });
 
   it("queries from the billing-period start, not the calendar month", async () => {

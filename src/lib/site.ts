@@ -39,6 +39,7 @@ export const NAV: NavItem[] = [
     : []),
   { label: "Message Audit", href: "/tiktok-script-extractor" },
   { label: "Evidence Matrix", href: "/batch" },
+  { label: "Workflows", href: "/use-cases" },
   { label: "Library", href: "/library" },
   { label: "Blog", href: "/blog" },
   { label: "Pricing", href: "/#pricing" },
@@ -51,7 +52,9 @@ export const FOOTER_GROWTH_LINKS: NavItem[] = [
     ? [{ label: "TikTok Translator", href: "/tiktok-translator" }]
     : []),
   { label: "TikTok Script Extractor", href: "/tiktok-script-extractor" },
+  { label: "TikTok Transcript API", href: "/tiktok-transcript-api" },
   { label: "How to Get a TikTok Transcript", href: "/blog/how-to-get-tiktok-transcript" },
+  { label: "TikTok Transcript Workflows", href: "/use-cases" },
   { label: "SRT to TXT", href: "/tools/srt-to-txt" },
   { label: "VTT to SRT", href: "/tools/vtt-to-srt" },
   { label: "Audio Extractor", href: "/tools/audio-extractor" },
