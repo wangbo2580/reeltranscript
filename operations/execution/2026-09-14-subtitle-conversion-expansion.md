@@ -2,7 +2,9 @@
 
 - Date: 2026-09-14
 - Scope: ReelTranscript C, second evidence-backed page batch
-- Status: `LOCAL_VERIFIED / NOT_COMMITTED / NOT_DEPLOYED`
+- Status: `PRODUCTION_VERIFIED`
+- Release commit: `2bef0f2c20a595beadca74074efddd2b1b5b6289`
+- Cloudflare Worker version: `44392ead-6dec-4a61-90cb-aed8da580c90`
 
 ## Added routes
 
@@ -39,6 +41,18 @@
 - Next build: 47/47 pages
 - `npx opennextjs-cloudflare build`: PASS; `.open-next/worker.js` generated
 - Local browser: SRT → VTT output and timing verified; DOCX generation completed without UI error; PDF output mode and label verified.
+
+## Production verification
+
+- Both `main` and `agent/reeltranscript-p0-p1-funnel-workflow` resolve to release commit `2bef0f2c20a595beadca74074efddd2b1b5b6289`.
+- Cloudflare deployment: PASS on `reeltranscript.com` and `www.reeltranscript.com`.
+- All seven added routes return HTTP 200 with the correct self-canonical URL.
+- All seven added routes appear in the production sitemap.
+- Production browser: two-cue mixed English/Chinese SRT converted to valid WebVTT with preserved text and dot-separated milliseconds.
+- Production browser: DOCX mode produced an enabled `.docx` download; PDF mode produced the expected `Print / Save PDF` action.
+- Production browser console: 0 errors and 0 warnings during the conversion checks.
+- Production API health: `/api/usage` returned HTTP 200; unauthenticated `/api/billing/status` returned the expected HTTP 401 contract.
+- Production pricing contract remains `$8/month`, `$59/year`, 300 transcripts, and 900 minutes. No Creem, entitlement, resolver, ASR, database, or migration change shipped in C.
 
 ## Research record
 
