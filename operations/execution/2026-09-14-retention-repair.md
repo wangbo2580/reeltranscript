@@ -34,3 +34,23 @@ The Library API and explicit-save contract already existed, but the action was p
 - Existing non-blocking browser warnings about the shared page-shell image `sizes` hint remain outside this retention scope.
 
 No route, sitemap entry, pricing, Creem configuration, entitlement, provider routing, D1 migration, or external submission was added or changed.
+
+## Production release
+
+- Feature commit: `9e67fbe` (`feat: repair transcript retention workflow`).
+- Pushed to `origin/agent/reeltranscript-p0-p1-funnel-workflow` and `origin/main`.
+- Cloudflare Worker Version: `9f2be9db-9138-4db5-8734-a2d2bd22b90c`.
+- OpenNext Cloudflare build and deploy: PASS; 47/47 generated targets, 167 static assets scanned, 8 changed assets uploaded.
+- Production HTTP: `/`, `/library`, `/batch`, `/tiktok-script-extractor`, `/api/usage`, and `/sitemap.xml` returned 200.
+- Security regression: anonymous `/api/library`, checkout, and portal returned 401; unsigned Creem webhook returned 401.
+- OAuth start returned 302 to `accounts.google.com` and set only the expected `rt_oauth_state` and `rt_auth_return` cookies. No credential or cookie value was logged.
+- A known public TikTok QA sample completed in production. The rendered result exposed **Sign in & save** before the long result content and **Transcribe another**; its explicit save click created a versioned, path-bound pending draft in `sessionStorage`. Navigation was intentionally intercepted before choosing a Google account.
+- A two-URL Batch rendered two independent rows, but the anonymous QA allowance had already reached the three-per-day limit; both rows truthfully returned the quota message. No bypass was attempted. The authenticated save-after-completion branch remains covered by build/tests and prior one-item completed-state UI evidence, not a fresh signed-in production write.
+- Remote D1 read-only verification: one active monthly subscription with `scheduled_cancel=0`; no database changes or writes. Aggregate `saved_transcripts` remained 0 before natural-user adoption.
+- Browser: homepage, Library, and Batch had meaningful content, no Next.js error overlay, and no captured page/console error from this release flow.
+
+## Final state
+
+`PRODUCTION_DEPLOYED / ANONYMOUS_RETENTION_FLOW_VERIFIED / PAID_CONTRACT_VERIFIED / SIGNED_IN_SAVE_E2E_NEEDS_AUTHENTICATED_USER`
+
+The release is live. A full Google account round trip and authenticated Library write were not performed because no test account authorization was available; this boundary must be checked on the first authorized signed-in session or natural save event. Deployment success is not evidence of retention improvement.
