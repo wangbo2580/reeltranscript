@@ -5,7 +5,14 @@
 
 export type ToolType =
   | "srt-to-txt"
+  | "srt-to-vtt"
+  | "vtt-to-txt"
   | "vtt-to-srt"
+  | "srt-to-word"
+  | "vtt-to-word"
+  | "srt-to-pdf"
+  | "vtt-to-pdf"
+  | "subtitle-converter"
   | "srt-editor"
   | "mp3-to-text"
   | "audio-extractor"
@@ -37,6 +44,278 @@ const BRIDGE_TO_TRANSCRIBE = {
 
 export const FUNNEL_TOOLS: FunnelTool[] = [
   // ---- T1 subtitle tools (pure client-side, highest ICP fit: creators captioning) ----
+  {
+    slug: "srt-to-vtt",
+    type: "srt-to-vtt",
+    label: "SRT to VTT",
+    cardDesc: "Convert SRT captions to WebVTT without changing timing",
+    meta: {
+      title: "SRT to VTT Converter — Free Online, No Upload",
+      description:
+        "Convert SRT subtitles to WebVTT (.vtt) in your browser. Preserve cue timing and text, add the WEBVTT header, and download free with no upload or signup.",
+    },
+    hero: {
+      h1: "SRT to VTT",
+      h1Accent: "Converter",
+      subhead:
+        "Turn an .srt subtitle file into standards-based WebVTT while preserving cue order, text, and timing. Free, private, and processed in your browser.",
+    },
+    steps: [
+      { n: "1", t: "Add your SRT", d: "Choose a file or paste the subtitle text" },
+      { n: "2", t: "Convert locally", d: "Commas become VTT dots and the header is added" },
+      { n: "3", t: "Download .vtt", d: "Use the result in a web video player" },
+    ],
+    bridge: BRIDGE_TO_TRANSCRIBE,
+    sections: [
+      {
+        heading: "Convert SRT captions for the web",
+        body:
+          "SRT and WebVTT describe the same timed-caption job, but browsers expect WebVTT syntax. This converter adds the WEBVTT header, changes millisecond separators from commas to dots, removes SRT cue numbers, and leaves the actual cue timing and subtitle text intact.",
+      },
+      {
+        heading: "What stays unchanged",
+        items: [
+          "Every cue keeps its original start and end time",
+          "Multiline subtitle text stays attached to the same cue",
+          "Cue order is preserved",
+          "The generated file uses UTF-8 text and the .vtt extension",
+        ],
+      },
+      {
+        heading: "Private browser-side conversion",
+        body:
+          "The SRT file is parsed and converted on your device. ReelTranscript does not upload or store it, so the tool is suitable for client captions and unpublished material as long as your own device is trusted.",
+      },
+    ],
+    faqs: [
+      { q: "Does converting SRT to VTT change the timing?", a: "No. The tool changes subtitle syntax, not cue times. Review the result if the source file already contained malformed or overlapping cues." },
+      { q: "Can I paste SRT text instead of choosing a file?", a: "Yes. Paste the complete SRT content, convert it, then copy the WebVTT output or download the .vtt file." },
+    ],
+  },
+  {
+    slug: "vtt-to-txt",
+    type: "vtt-to-txt",
+    label: "VTT to TXT",
+    cardDesc: "Remove WebVTT timecodes and keep the spoken text",
+    meta: {
+      title: "VTT to TXT Converter — Free WebVTT to Text Tool",
+      description:
+        "Convert a WebVTT file to clean TXT online. Remove the WEBVTT header, timestamps, cue settings, and numbers locally in your browser — no upload or signup.",
+    },
+    hero: {
+      h1: "VTT to TXT",
+      h1Accent: "Converter",
+      subhead:
+        "Strip WebVTT formatting and keep the readable transcript as a plain .txt file. Nothing is uploaded, and you can edit the result before download.",
+    },
+    steps: [
+      { n: "1", t: "Add your VTT", d: "Choose a .vtt file or paste its contents" },
+      { n: "2", t: "Remove timecodes", d: "Headers and cue timing are stripped locally" },
+      { n: "3", t: "Copy or download", d: "Save the remaining words as UTF-8 text" },
+    ],
+    bridge: BRIDGE_TO_TRANSCRIBE,
+    sections: [
+      {
+        heading: "Turn WebVTT captions into readable text",
+        body:
+          "WebVTT contains headers, timestamps, optional cue settings, and caption text. Those controls are useful to a video player but distracting in notes or a document. This tool parses the cues and outputs only their text in the original order.",
+      },
+      {
+        heading: "Useful when the words matter more than timing",
+        items: [
+          "Create a clean transcript from exported web captions",
+          "Move subtitle text into a document or research note",
+          "Proofread spoken content without cue syntax",
+          "Prepare caption text for a translation or summarization workflow",
+        ],
+      },
+      {
+        heading: "No server upload",
+        body:
+          "Parsing happens in your browser. The original VTT and converted text stay on your device unless you copy or save them somewhere yourself.",
+      },
+    ],
+    faqs: [
+      { q: "Is VTT to TXT the same as VTT to text?", a: "Yes. TXT is the plain-text file extension. Both phrases mean keeping the caption words while removing WebVTT timing and control lines." },
+      { q: "Will it keep speaker labels?", a: "Speaker labels that are part of the cue text remain. Timing lines and WebVTT structure are removed." },
+    ],
+  },
+  {
+    slug: "srt-to-word",
+    type: "srt-to-word",
+    label: "SRT to Word",
+    cardDesc: "Turn SRT captions into an editable Word document",
+    meta: {
+      title: "SRT to Word Converter — Download a DOCX Free",
+      description:
+        "Convert SRT subtitles to an editable Word DOCX document in your browser. Remove cue numbers and timestamps, review the text, and download with no upload.",
+    },
+    hero: {
+      h1: "SRT to Word",
+      h1Accent: "Converter",
+      subhead:
+        "Remove SRT timecodes and cue numbers, review the transcript, and download a real editable .docx document — all in your browser.",
+    },
+    steps: [
+      { n: "1", t: "Add the SRT", d: "Choose a subtitle file or paste its contents" },
+      { n: "2", t: "Review the text", d: "Edit the clean transcript before export" },
+      { n: "3", t: "Download DOCX", d: "Open the document in Word or a compatible editor" },
+    ],
+    bridge: BRIDGE_TO_TRANSCRIBE,
+    sections: [
+      {
+        heading: "Create an editable document from subtitles",
+        body:
+          "An SRT file mixes readable dialogue with cue numbers and timing syntax. The converter extracts the caption text in order and packages it as a DOCX document for editing, comments, review, or handoff.",
+      },
+      {
+        heading: "What the Word document contains",
+        items: [
+          "A simple document title and clean transcript paragraphs",
+          "No SRT cue numbers or timestamp lines",
+          "Editable Unicode text rather than a screenshot",
+          "No invented speaker names or formatting not present in the source",
+        ],
+      },
+      {
+        heading: "Local processing with an explicit export",
+        body:
+          "Your subtitle text is parsed in the browser. The DOCX file is created only when you click download; ReelTranscript does not receive or store the source file.",
+      },
+    ],
+    faqs: [
+      { q: "Is the output a real DOCX file?", a: "Yes. The download is a standard .docx document that can be opened in Microsoft Word, Google Docs, LibreOffice, and other compatible editors." },
+      { q: "Are timestamps included in the Word file?", a: "No. This page produces a clean reading document. Use an SRT or VTT conversion page when you need to preserve subtitle timing." },
+    ],
+  },
+  {
+    slug: "vtt-to-word",
+    type: "vtt-to-word",
+    label: "VTT to Word",
+    cardDesc: "Convert WebVTT captions into an editable DOCX",
+    meta: {
+      title: "VTT to Word Converter — Free WebVTT to DOCX",
+      description:
+        "Convert WebVTT captions to an editable Word DOCX file. Remove VTT headers and timestamps locally in your browser, then review and download the text.",
+    },
+    hero: {
+      h1: "VTT to Word",
+      h1Accent: "Converter",
+      subhead:
+        "Turn a WebVTT caption file into a clean, editable Word document without uploading the source to a server.",
+    },
+    steps: [
+      { n: "1", t: "Add the VTT", d: "Choose the caption file or paste its contents" },
+      { n: "2", t: "Clean and review", d: "Headers and timecodes are removed" },
+      { n: "3", t: "Download DOCX", d: "Continue editing in Word or Google Docs" },
+    ],
+    bridge: BRIDGE_TO_TRANSCRIBE,
+    sections: [
+      { heading: "Move WebVTT text into a document", body: "WebVTT is designed for timed web captions, not collaborative editing. This converter extracts the cue text, preserves its reading order, and creates a lightweight DOCX for notes, revision, or client review." },
+      { heading: "A clean export, without invented structure", items: ["Removes the WEBVTT header and timecodes", "Keeps caption text in cue order", "Creates editable DOCX paragraphs", "Leaves uncertain wording exactly as supplied for human review"] },
+      { heading: "Your source stays in the browser", body: "Both parsing and document creation run on your device. The VTT file is not sent to ReelTranscript or retained by the service." },
+    ],
+    faqs: [
+      { q: "Can Word open the downloaded file directly?", a: "Yes. It is a standard DOCX file. Other DOCX-compatible editors can open it too." },
+      { q: "Does it convert WebVTT styles and positioning?", a: "No. This workflow is for readable transcript text. Styling, positioning, and cue timing are intentionally removed." },
+    ],
+  },
+  {
+    slug: "srt-to-pdf",
+    type: "srt-to-pdf",
+    label: "SRT to PDF",
+    cardDesc: "Format subtitle text for printing or saving as PDF",
+    meta: {
+      title: "SRT to PDF Converter — Free, Private, No Upload",
+      description:
+        "Convert SRT subtitles to a clean printable document and save it as PDF. Remove cue numbers and timestamps locally in your browser with no upload or signup.",
+    },
+    hero: {
+      h1: "SRT to PDF",
+      h1Accent: "Converter",
+      subhead:
+        "Turn SRT captions into a clean document, then print or save it as PDF with your browser's native PDF workflow. Unicode text stays on your device.",
+    },
+    steps: [
+      { n: "1", t: "Add the SRT", d: "Choose a file or paste subtitle text" },
+      { n: "2", t: "Review the document", d: "Timecodes and cue numbers are removed" },
+      { n: "3", t: "Save as PDF", d: "Use the browser print dialog to create the PDF" },
+    ],
+    bridge: BRIDGE_TO_TRANSCRIBE,
+    sections: [
+      { heading: "Create a readable PDF from SRT captions", body: "The converter extracts the subtitle text and lays it out in a print-ready document. Your browser then creates the PDF, which avoids uploading the source and preserves the fonts available on your device." },
+      { heading: "Why the browser print dialog is used", body: "Browser-native PDF output handles a wider range of scripts and local fonts than a small embedded PDF font. Choose Save as PDF in the print destination, review page size and margins, then save the file." },
+      { heading: "What is removed", items: ["SRT cue numbers", "Start and end timestamp lines", "Blank control blocks", "Malformed blocks that contain no valid timed cue"] },
+    ],
+    faqs: [
+      { q: "Does the file upload before PDF creation?", a: "No. Subtitle parsing happens locally, and your browser creates the PDF through its print dialog." },
+      { q: "Why does a print window open?", a: "Selecting Save as PDF in the native print dialog creates a real PDF while preserving the text and fonts supported by your device." },
+    ],
+  },
+  {
+    slug: "vtt-to-pdf",
+    type: "vtt-to-pdf",
+    label: "VTT to PDF",
+    cardDesc: "Turn WebVTT caption text into a printable PDF",
+    meta: {
+      title: "VTT to PDF Converter — Free WebVTT to PDF Tool",
+      description:
+        "Convert WebVTT captions to a clean printable document and save as PDF. Remove headers and timestamps in your browser — private, free, and no signup.",
+    },
+    hero: {
+      h1: "VTT to PDF",
+      h1Accent: "Converter",
+      subhead:
+        "Remove WebVTT control lines, review the readable transcript, and save a clean PDF through your browser without uploading the caption file.",
+    },
+    steps: [
+      { n: "1", t: "Add the VTT", d: "Choose a WebVTT file or paste it" },
+      { n: "2", t: "Prepare the text", d: "Headers, cue settings, and timestamps are removed" },
+      { n: "3", t: "Save as PDF", d: "Print the clean document to PDF" },
+    ],
+    bridge: BRIDGE_TO_TRANSCRIBE,
+    sections: [
+      { heading: "Make WebVTT captions easier to read and share", body: "A PDF is useful when a reviewer needs the spoken text without player-specific syntax. The converter keeps cue text in order and sends a clean document to the browser's print-to-PDF flow." },
+      { heading: "Designed for language coverage", body: "The printable document uses fonts from your device instead of forcing every language through one embedded font. Always inspect names, symbols, right-to-left text, and line breaks in the print preview before saving." },
+      { heading: "Local and editable before export", items: ["No VTT upload", "Editable transcript preview", "Native page-size and margin controls", "Copy and TXT fallback remain available"] },
+    ],
+    faqs: [
+      { q: "Can I edit the text before saving the PDF?", a: "Yes. Edit the cleaned transcript in the result box, then open the print-to-PDF view." },
+      { q: "Are VTT timestamps printed?", a: "No. This page creates a reading document. Use VTT to SRT when timing must remain in the output." },
+    ],
+  },
+  {
+    slug: "subtitle-converter",
+    type: "subtitle-converter",
+    label: "Subtitle Converter",
+    cardDesc: "Convert SRT or VTT into TXT, SRT, VTT, Word, or PDF",
+    meta: {
+      title: "Subtitle Converter — SRT, VTT, TXT, Word & PDF",
+      description:
+        "Convert SRT or VTT subtitle files to TXT, SRT, VTT, Word DOCX, or PDF in your browser. Free, private, no upload, and no signup.",
+    },
+    hero: {
+      h1: "Online Subtitle",
+      h1Accent: "Converter",
+      subhead:
+        "Add an SRT or WebVTT file once, choose the output you need, and convert it locally to TXT, SRT, VTT, Word, or a printable PDF.",
+    },
+    steps: [
+      { n: "1", t: "Add subtitles", d: "Choose SRT or VTT, or paste the source" },
+      { n: "2", t: "Choose a format", d: "TXT, SRT, VTT, DOCX, or printable PDF" },
+      { n: "3", t: "Review and save", d: "Edit the output before downloading" },
+    ],
+    bridge: BRIDGE_TO_TRANSCRIBE,
+    sections: [
+      { heading: "One converter for the common subtitle handoffs", body: "Use timed SRT or VTT when a video player needs cue timing. Use TXT, Word, or PDF when a person needs readable dialogue. The converter parses the source once and lets you choose the appropriate output without sending the file to a server." },
+      { heading: "Available outputs", items: ["SRT with numbered cues and comma-separated milliseconds", "WebVTT with its required header and dot-separated milliseconds", "Plain UTF-8 TXT without timing", "Editable Word DOCX", "Browser-native print or Save as PDF"] },
+      { heading: "Conversion does not repair the source audio", body: "The tool preserves parsed cue timing and text. It cannot recover missing words, identify speakers, or correct an inaccurate transcript automatically; review the result against the media when accuracy matters." },
+    ],
+    faqs: [
+      { q: "Which subtitle formats can I upload?", a: "The converter accepts SRT and WebVTT text. It does not currently parse ASS, SSA, TTML, SCC, or proprietary editor formats." },
+      { q: "Which format should I choose?", a: "Choose SRT for broad editor compatibility, VTT for web players, TXT for plain text, DOCX for editing, or PDF for a fixed reading copy." },
+    ],
+  },
   {
     slug: "srt-to-txt",
     type: "srt-to-txt",

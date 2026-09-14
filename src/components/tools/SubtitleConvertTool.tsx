@@ -6,38 +6,88 @@ import {
   parseSubtitles,
   cuesToPlainText,
   cuesToSrt,
+  cuesToVtt,
   shiftCues,
   type Cue,
 } from "@/lib/subtitles";
 import { ToolBridge } from "@/components/tools/ToolBridge";
 
-type Mode = "srt-to-txt" | "vtt-to-srt" | "srt-editor";
+type Mode =
+  | "srt-to-txt"
+  | "srt-to-vtt"
+  | "vtt-to-txt"
+  | "vtt-to-srt"
+  | "srt-to-word"
+  | "vtt-to-word"
+  | "srt-to-pdf"
+  | "vtt-to-pdf"
+  | "subtitle-converter"
+  | "srt-editor";
+
+type OutputFormat = "txt" | "srt" | "vtt" | "docx" | "pdf";
 
 const CONFIG: Record<
   Mode,
-  { accept: string; outName: string; outMime: string; cta: string; downloadLabel: string }
+  { accept: string; output: OutputFormat; cta: string }
 > = {
   "srt-to-txt": {
-    accept: ".srt,.vtt,text/plain",
-    outName: "subtitles.txt",
-    outMime: "text/plain;charset=utf-8",
+    accept: ".srt,application/x-subrip,text/plain",
+    output: "txt",
     cta: "Convert to Text",
-    downloadLabel: "Download .txt",
+  },
+  "srt-to-vtt": {
+    accept: ".srt,application/x-subrip,text/plain",
+    output: "vtt",
+    cta: "Convert to VTT",
+  },
+  "vtt-to-txt": {
+    accept: ".vtt,text/vtt,text/plain",
+    output: "txt",
+    cta: "Convert to Text",
   },
   "vtt-to-srt": {
-    accept: ".vtt,.srt,text/vtt,text/plain",
-    outName: "subtitles.srt",
-    outMime: "text/plain;charset=utf-8",
+    accept: ".vtt,text/vtt,text/plain",
+    output: "srt",
     cta: "Convert to SRT",
-    downloadLabel: "Download .srt",
+  },
+  "srt-to-word": {
+    accept: ".srt,application/x-subrip,text/plain",
+    output: "docx",
+    cta: "Prepare Word Document",
+  },
+  "vtt-to-word": {
+    accept: ".vtt,text/vtt,text/plain",
+    output: "docx",
+    cta: "Prepare Word Document",
+  },
+  "srt-to-pdf": {
+    accept: ".srt,application/x-subrip,text/plain",
+    output: "pdf",
+    cta: "Prepare PDF",
+  },
+  "vtt-to-pdf": {
+    accept: ".vtt,text/vtt,text/plain",
+    output: "pdf",
+    cta: "Prepare PDF",
+  },
+  "subtitle-converter": {
+    accept: ".srt,.vtt,application/x-subrip,text/vtt,text/plain",
+    output: "txt",
+    cta: "Convert Subtitles",
   },
   "srt-editor": {
     accept: ".srt,.vtt,text/plain",
-    outName: "subtitles.srt",
-    outMime: "text/plain;charset=utf-8",
+    output: "srt",
     cta: "Load Subtitles",
-    downloadLabel: "Download .srt",
   },
+};
+
+const OUTPUT_LABELS: Record<OutputFormat, string> = {
+  txt: "Plain text (.txt)",
+  srt: "SubRip subtitles (.srt)",
+  vtt: "WebVTT captions (.vtt)",
+  docx: "Word document (.docx)",
+  pdf: "Printable PDF",
 };
 
 type Props = {
@@ -53,11 +103,14 @@ export function SubtitleConvertTool({ mode, bridge }: Props) {
   const [shiftSec, setShiftSec] = useState(0);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
+  const [outputFormat, setOutputFormat] = useState<OutputFormat>(cfg.output);
+  const [downloading, setDownloading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  function render(parsed: Cue[]): string {
-    if (mode === "srt-to-txt") return cuesToPlainText(parsed);
-    return cuesToSrt(parsed); // vtt-to-srt and srt-editor both output SRT
+  function render(parsed: Cue[], format = outputFormat): string {
+    if (format === "srt") return cuesToSrt(parsed);
+    if (format === "vtt") return cuesToVtt(parsed);
+    return cuesToPlainText(parsed);
   }
 
   function process(text: string) {
@@ -89,6 +142,11 @@ export function SubtitleConvertTool({ mode, bridge }: Props) {
     setOutput(cuesToSrt(shiftCues(cues, Math.round(nextSec * 1000))));
   }
 
+  function changeOutputFormat(format: OutputFormat) {
+    setOutputFormat(format);
+    if (cues) setOutput(render(cues, format));
+  }
+
   function handleCopy() {
     if (!output) return;
     navigator.clipboard.writeText(output).then(() => {
@@ -104,27 +162,111 @@ export function SubtitleConvertTool({ mode, bridge }: Props) {
     });
   }
 
-  function handleDownload() {
-    if (!output) return;
-    const blob = new Blob([output], { type: cfg.outMime });
+  function downloadBlob(blob: Blob, filename: string) {
     const href = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = href;
-    a.download = cfg.outName;
+    a.download = filename;
     a.click();
     URL.revokeObjectURL(href);
-    trackEvent("result_download", {
-      platform: "upload",
-      surface: mode,
-      workflow_mode: "single",
-      format: mode,
-      outcome: "succeeded",
+  }
+
+  function printToPdf(text: string) {
+    const printWindow = window.open("", "_blank", "popup");
+    if (!printWindow) throw new Error("Allow pop-ups to open the printable PDF view.");
+    const printDocument = printWindow.document;
+    printDocument.title = "Subtitle transcript";
+    const style = printDocument.createElement("style");
+    style.textContent =
+      "body{max-width:760px;margin:48px auto;padding:0 24px;font:16px/1.65 system-ui,sans-serif;color:#111}h1{font-size:24px;margin:0 0 24px}p{white-space:pre-wrap;margin:0 0 12px}@media print{body{margin:0 auto}}";
+    printDocument.head.appendChild(style);
+    const heading = printDocument.createElement("h1");
+    heading.textContent = "Subtitle transcript";
+    printDocument.body.appendChild(heading);
+    for (const paragraph of text.split(/\n+/).filter(Boolean)) {
+      const element = printDocument.createElement("p");
+      element.textContent = paragraph;
+      printDocument.body.appendChild(element);
+    }
+    printWindow.requestAnimationFrame(() => {
+      printWindow.focus();
+      printWindow.print();
     });
+  }
+
+  async function handleDownload() {
+    if (!output) return;
+    setError("");
+    setDownloading(true);
+    try {
+      if (outputFormat === "docx") {
+        const { Document, HeadingLevel, Packer, Paragraph } = await import("docx");
+        const document = new Document({
+          sections: [
+            {
+              children: [
+                new Paragraph({ text: "Subtitle transcript", heading: HeadingLevel.TITLE }),
+                ...output
+                  .split(/\n+/)
+                  .filter(Boolean)
+                  .map((paragraph) => new Paragraph({ text: paragraph })),
+              ],
+            },
+          ],
+        });
+        downloadBlob(await Packer.toBlob(document), "subtitle-transcript.docx");
+      } else if (outputFormat === "pdf") {
+        printToPdf(output);
+      } else {
+        const mime = outputFormat === "vtt" ? "text/vtt;charset=utf-8" : "text/plain;charset=utf-8";
+        downloadBlob(new Blob([output], { type: mime }), `subtitles.${outputFormat}`);
+      }
+      trackEvent("result_download", {
+        platform: "upload",
+        surface: mode,
+        workflow_mode: "single",
+        format: outputFormat,
+        outcome: "succeeded",
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not create the requested file.");
+    } finally {
+      setDownloading(false);
+    }
   }
 
   return (
     <div className="relative z-10 w-full text-left">
       <div className="rounded-xl border border-line bg-surface p-4 sm:p-5">
+        {mode === "subtitle-converter" && (
+          <fieldset className="mb-4">
+            <legend className="mb-2 text-xs font-semibold uppercase tracking-[0.07em] text-muted">
+              Output format
+            </legend>
+            <div className="flex flex-wrap gap-2">
+              {(Object.keys(OUTPUT_LABELS) as OutputFormat[]).map((format) => (
+                <label
+                  key={format}
+                  className={`cursor-pointer rounded-lg border px-3 py-2 text-sm transition-colors ${
+                    outputFormat === format
+                      ? "border-irislight bg-iris/15 text-ink"
+                      : "border-line text-muted hover:border-iris"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="subtitle-output-format"
+                    value={format}
+                    checked={outputFormat === format}
+                    onChange={() => changeOutputFormat(format)}
+                    className="sr-only"
+                  />
+                  {format.toUpperCase()}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
         <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
@@ -171,7 +313,7 @@ export function SubtitleConvertTool({ mode, bridge }: Props) {
         <div className="mt-4 rounded-xl border border-line bg-surface p-5">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs font-semibold uppercase tracking-[0.07em] text-irislight">
-              {cues.length} cues · {mode === "srt-to-txt" ? "plain text" : "SRT"}
+              {cues.length} cues · {OUTPUT_LABELS[outputFormat]}
             </span>
             <div className="flex gap-2">
               <button
@@ -184,9 +326,14 @@ export function SubtitleConvertTool({ mode, bridge }: Props) {
               <button
                 type="button"
                 onClick={handleDownload}
+                disabled={downloading}
                 className="rounded-lg border border-iris/50 px-3 py-1.5 text-xs font-medium text-irislight transition-colors hover:bg-iris/[0.08]"
               >
-                {cfg.downloadLabel}
+                {downloading
+                  ? "Preparing…"
+                  : outputFormat === "pdf"
+                    ? "Print / Save PDF"
+                    : `Download .${outputFormat}`}
               </button>
             </div>
           </div>

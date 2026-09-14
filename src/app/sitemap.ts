@@ -4,7 +4,14 @@ import { STATIC_ROUTES } from "@/lib/seo-pages";
 
 const LAUNCH_TOOLS = [
   "srt-to-txt",
+  "srt-to-vtt",
+  "vtt-to-txt",
   "vtt-to-srt",
+  "srt-to-word",
+  "vtt-to-word",
+  "srt-to-pdf",
+  "vtt-to-pdf",
+  "subtitle-converter",
   "srt-editor",
   "mp3-to-text",
   "audio-extractor",
@@ -21,6 +28,16 @@ const HIGH_PRIORITY_ROUTES = new Set<string>([
   "/tiktok-subtitle-downloader",
   "/tiktok-translator",
 ]);
+
+const TOOL_LAST_MODIFIED: Partial<Record<(typeof LAUNCH_TOOLS)[number], string>> = {
+  "srt-to-vtt": "2026-09-14",
+  "vtt-to-txt": "2026-09-14",
+  "srt-to-word": "2026-09-14",
+  "vtt-to-word": "2026-09-14",
+  "srt-to-pdf": "2026-09-14",
+  "vtt-to-pdf": "2026-09-14",
+  "subtitle-converter": "2026-09-14",
+};
 
 function getRoutePriority(route: string): number {
   if (route === "/") return 1;
@@ -61,6 +78,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${SITE.url}/tools`, changeFrequency: "monthly" as const, priority: 0.7 },
     ...LAUNCH_TOOLS.map((slug) => ({
       url: `${SITE.url}/tools/${slug}`,
+      ...(TOOL_LAST_MODIFIED[slug] ? { lastModified: TOOL_LAST_MODIFIED[slug] } : {}),
       changeFrequency: "monthly" as const,
       priority: 0.65,
     })),

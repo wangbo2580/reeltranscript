@@ -32,7 +32,14 @@ const VALUE_ANCHORS = [
 
 const LAUNCH_TOOL_HREFS = new Set([
   "/tools/srt-to-txt",
+  "/tools/srt-to-vtt",
+  "/tools/vtt-to-txt",
   "/tools/vtt-to-srt",
+  "/tools/srt-to-word",
+  "/tools/vtt-to-word",
+  "/tools/srt-to-pdf",
+  "/tools/vtt-to-pdf",
+  "/tools/subtitle-converter",
   "/tools/srt-editor",
   "/tools/mp3-to-text",
   "/tools/audio-extractor",
@@ -43,7 +50,7 @@ export function ToolLanding({ slug, h1, h1Accent, subhead, steps, sections, faqs
   const href = `/tools/${slug}`;
   const relatedTools = TOOL_CARDS.filter(
     (card) => card.href !== href && LAUNCH_TOOL_HREFS.has(card.href),
-  );
+  ).slice(0, 7);
 
   const jsonLd = {
     "@context": "https://schema.org",

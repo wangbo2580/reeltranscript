@@ -8,7 +8,14 @@ import { FUNNEL_TOOLS, getTool, type FunnelTool } from "@/lib/funnel-tools";
 
 const INDEXED_TOOLS = new Set([
   "srt-to-txt",
+  "srt-to-vtt",
+  "vtt-to-txt",
   "vtt-to-srt",
+  "srt-to-word",
+  "vtt-to-word",
+  "srt-to-pdf",
+  "vtt-to-pdf",
+  "subtitle-converter",
   "srt-editor",
   "mp3-to-text",
   "audio-extractor",
@@ -43,7 +50,14 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 function renderTool(t: FunnelTool): React.ReactNode {
   switch (t.type) {
     case "srt-to-txt":
+    case "srt-to-vtt":
+    case "vtt-to-txt":
     case "vtt-to-srt":
+    case "srt-to-word":
+    case "vtt-to-word":
+    case "srt-to-pdf":
+    case "vtt-to-pdf":
+    case "subtitle-converter":
     case "srt-editor":
       return <SubtitleConvertTool mode={t.type} bridge={t.bridge} />;
     case "mp3-to-text":

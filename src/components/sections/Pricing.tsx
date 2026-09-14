@@ -45,7 +45,9 @@ export function Pricing() {
     if (!auth.authenticated) {
       trackEvent("checkout_login_required", { plan, provider: "creem" });
       const returnTo = `/?checkout=${plan}#pricing`;
-      window.location.href = `/api/auth/login?returnTo=${encodeURIComponent(returnTo)}`;
+      const loginUrl = new URL("/api/auth/login", window.location.origin);
+      loginUrl.searchParams.set("returnTo", returnTo);
+      window.location.assign(loginUrl.toString());
       return;
     }
     setCheckoutPlan(plan);
