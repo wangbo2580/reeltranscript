@@ -45,27 +45,39 @@ export function CheckoutRecoveryPrompt() {
     let active = true;
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
-      fetch("/api/billing/abandonment", {
-        credentials: "include",
-        cache: "no-store",
-        signal: controller.signal,
-      })
-        .then(async (response) => {
-          if (response.status === 401) return null;
+      const checkRecovery = async () => {
+        try {
+          const authResponse = await fetch("/api/auth/me", {
+            credentials: "include",
+            cache: "no-store",
+            signal: controller.signal,
+          });
+          if (!authResponse.ok) throw new Error("Account status is unavailable.");
+          const auth = (await authResponse.json()) as {
+            authenticated?: boolean;
+            plan?: "free" | "pro";
+          };
+          if (!active || !auth.authenticated || auth.plan === "pro") return;
+
+          const response = await fetch("/api/billing/abandonment", {
+            credentials: "include",
+            cache: "no-store",
+            signal: controller.signal,
+          });
+          if (response.status === 401) return;
           if (!response.ok) throw new Error("Recovery status is unavailable.");
-          return response.json() as Promise<{ recovery?: Recovery | null }>;
-        })
-        .then((body) => {
-          if (!active || !body?.recovery) return;
+          const body = (await response.json()) as { recovery?: Recovery | null };
+          if (!active || !body.recovery) return;
           setRecovery(body.recovery);
           trackEvent("checkout_recovery_prompt_view", {
             plan: body.recovery.plan,
             provider: "creem",
           });
-        })
-        .catch((fetchError: unknown) => {
+        } catch (fetchError: unknown) {
           if (fetchError instanceof DOMException && fetchError.name === "AbortError") return;
-        });
+        }
+      };
+      void checkRecovery();
     }, 1_200);
     return () => {
       active = false;
