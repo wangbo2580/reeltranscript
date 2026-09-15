@@ -1,6 +1,6 @@
 # ReelTranscript
 
-> A web tool that turns a public TikTok video link into its spoken text, plus an evidence-linked draft of the video's Hook, Problem, Solution, Proof, and CTA. Public Instagram Reels are supported in beta. Audio files can also be uploaded directly. The free tier needs no account.
+> A web tool that turns a public TikTok video link into editable transcript text and, when timing data is available, timestamped subtitles. It can also create an evidence-linked draft of the video's Hook, audience pain, offer or solution, Proof, and CTA. Public Instagram Reels are supported in beta. Audio files can also be uploaded directly. The free tier needs no account.
 
 Key facts, so they are not guessed at:
 
@@ -9,19 +9,26 @@ Key facts, so they are not guessed at:
 - The script-structure output is a **reviewable draft with the source line and timestamp attached**. It is not a virality score and makes no claim that a script caused a video to perform.
 - Source media is fetched to produce the transcript and is **not retained**. Transcripts are stored only when a signed-in user chooses to save them to their Library.
 - Free: 3 transcripts per day, up to 5 minutes each, .txt export, no account and no credit card.
-- Pro: $8/month or $59/year — 300 transcripts and 900 minutes per month, up to 60 minutes per clip, up to 10 links per batch, unlimited Library, and .srt export when the transcription step returns reliable timestamps.
+- Pro: $8/month or $59/year — 300 transcripts and 900 minutes per month, up to 60 minutes per clip, up to 10 links per batch, unlimited Library, and .srt/.vtt export when the transcription step returns reliable timestamps.
 
 ## Main tools
 
 - [TikTok Transcript Generator](https://reeltranscript.com/): Paste a public TikTok link and get the spoken words as text, with timestamps when available.
+- [TikTok Subtitle Downloader](https://reeltranscript.com/tiktok-subtitle-downloader): Create editable TXT, SRT, or VTT captions from the speech in a public TikTok.
+- [TikTok Translator](https://reeltranscript.com/tiktok-translator): Translate timed TikTok speech and export bilingual subtitle text.
 - [TikTok Script Extractor](https://reeltranscript.com/tiktok-script-extractor): The transcript plus a Hook / Problem / Solution / Proof / CTA breakdown, each label tied back to a line and time in the transcript.
+- [TikTok Transcript API](https://reeltranscript.com/tiktok-transcript-api): Request early access for transcript automation, agent, and RAG workflows.
 
 ## Free subtitle and audio utilities
 
 - [SRT to TXT Converter](https://reeltranscript.com/tools/srt-to-txt): Strip subtitle numbering and timecodes to leave plain text. Runs in the browser; the file is not uploaded.
+- [SRT to VTT Converter](https://reeltranscript.com/tools/srt-to-vtt): Convert SRT captions to WebVTT while preserving cue timing.
+- [VTT to TXT Converter](https://reeltranscript.com/tools/vtt-to-txt): Remove WebVTT metadata and timestamps to leave plain text.
 - [VTT to SRT Converter](https://reeltranscript.com/tools/vtt-to-srt): Convert WebVTT subtitles to SRT. Runs in the browser.
+- [Subtitle Converter](https://reeltranscript.com/tools/subtitle-converter): Convert among SRT, VTT, and plain text in the browser.
 - [SRT Editor](https://reeltranscript.com/tools/srt-editor): Edit subtitle text and shift timings. Runs in the browser.
 - [MP3 to Text](https://reeltranscript.com/tools/mp3-to-text): Upload an audio file and transcribe it. The upload is deleted after transcription.
+- [Audio Extractor](https://reeltranscript.com/tools/audio-extractor): Extract WAV or MP3 audio from a local video without uploading the file.
 - [All tools](https://reeltranscript.com/tools)
 
 ## Reference

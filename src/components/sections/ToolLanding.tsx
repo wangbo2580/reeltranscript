@@ -57,6 +57,7 @@ export function ToolLanding({ slug, h1, h1Accent, subhead, steps, sections, faqs
     "@graph": [
       {
         "@type": "SoftwareApplication",
+        "@id": `${SITE.url}${href}#software`,
         name: `${h1} ${h1Accent} — ReelTranscript`,
         applicationCategory: "MultimediaApplication",
         operatingSystem: "Web",
@@ -64,7 +65,32 @@ export function ToolLanding({ slug, h1, h1Accent, subhead, steps, sections, faqs
         url: `${SITE.url}${href}`,
       },
       {
+        "@type": "BreadcrumbList",
+        "@id": `${SITE.url}${href}#breadcrumb`,
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "ReelTranscript",
+            item: SITE.url,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "Tools",
+            item: `${SITE.url}/tools`,
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: `${h1} ${h1Accent}`,
+            item: `${SITE.url}${href}`,
+          },
+        ],
+      },
+      {
         "@type": "FAQPage",
+        "@id": `${SITE.url}${href}#faq`,
         mainEntity: faqs.map((f) => ({
           "@type": "Question",
           name: f.q,
@@ -102,7 +128,7 @@ export function ToolLanding({ slug, h1, h1Accent, subhead, steps, sections, faqs
 
         {/* Breadcrumb */}
         <div className="mx-auto max-w-[1100px] px-6 pb-5">
-          <div className="text-[13px] text-muted">
+          <nav aria-label="Breadcrumb" className="text-[13px] text-muted">
             <Link href="/" className="text-irislight">
               ReelTranscript
             </Link>
@@ -111,8 +137,8 @@ export function ToolLanding({ slug, h1, h1Accent, subhead, steps, sections, faqs
               Tools
             </Link>
             <span className="mx-1.5">›</span>
-            <span>{h1}</span>
-          </div>
+            <span>{h1} {h1Accent}</span>
+          </nav>
         </div>
 
         <hr className="mx-6 border-none border-t border-linesub" />
@@ -197,7 +223,7 @@ export function ToolLanding({ slug, h1, h1Accent, subhead, steps, sections, faqs
           <div className="mx-auto max-w-[1100px]">
             <SectionLabel>Also Try</SectionLabel>
             <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {[...relatedTools, ...SEO_CARDS.slice(1, 3)].map((c) => (
+              {[...relatedTools, ...SEO_CARDS.slice(0, 2)].map((c) => (
                 <Link
                   key={c.href}
                   href={c.href}

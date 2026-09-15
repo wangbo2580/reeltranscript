@@ -27,12 +27,12 @@ export function Hero() {
         <h1 className="h-display mx-auto mb-5 max-w-[1000px] text-4xl font-extrabold text-ink sm:text-5xl lg:text-[4rem]">
           TikTok Transcript Generator.
           <br />
-          <span className="text-irislight">From video to an evidence-backed message audit.</span>
+          <span className="text-irislight">Paste a link. Get the spoken words.</span>
         </h1>
 
         <p className="mx-auto mb-8 max-w-[700px] text-[17px] leading-[1.7] text-muted sm:text-lg">
-          For media buyers and UGC teams who already found the videos worth studying. Turn each
-          public link into transcript evidence, a reviewable message map, and a client-ready comparison.
+          Turn a public TikTok into clean, editable text with timestamps when available. Copy the
+          transcript, download TXT, SRT, or VTT, then optionally audit the message or compare videos.
         </p>
 
         <div className="mx-auto max-w-[1080px]">

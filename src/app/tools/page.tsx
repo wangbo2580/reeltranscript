@@ -43,8 +43,11 @@ export default function ToolsIndexPage() {
               Free Video &amp; Subtitle <span className="text-irislight">Tools</span>
             </h1>
             <p className="mx-auto max-w-[480px] text-[17px] leading-[1.7] text-muted">
-              Quick, private, in-browser utilities for creators — then turn any video or audio
-              into text with AI.
+              Quick, private, in-browser utilities for creators — or use the free{" "}
+              <Link href="/" className="text-irislight underline decoration-iris/35 underline-offset-4">
+                TikTok transcript generator
+              </Link>{" "}
+              to turn a public video link into editable text with AI.
             </p>
           </div>
         </section>

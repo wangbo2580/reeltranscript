@@ -446,7 +446,7 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
       },
       {
         q: "Can I go the other way, SRT to VTT?",
-        a: "This page outputs SRT. If you need plain text instead, use SRT to TXT. Tell us if you'd like an SRT-to-VTT page added.",
+        a: "Yes. Use the SRT to VTT converter to change comma-separated SRT timestamps into WebVTT timestamps and add the required WEBVTT header.",
       },
     ],
   },

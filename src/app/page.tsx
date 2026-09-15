@@ -15,48 +15,61 @@ import { safeJsonLd } from "@/lib/json-ld";
 
 const jsonLd = {
   "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
-  name: SITE.name,
-  applicationCategory: "MultimediaApplication",
-  operatingSystem: "Web",
-  url: SITE.url,
-  description: SITE.description,
-  offers: [
+  "@graph": [
     {
-      "@type": "Offer",
-      name: "Free",
-      price: "0",
-      priceCurrency: "USD",
-      description: "3 transcripts per day, up to 5 minutes, no account required",
+      "@type": "WebSite",
+      "@id": `${SITE.url}/#website`,
+      name: SITE.name,
+      url: SITE.url,
+      description: SITE.description,
     },
     {
-      "@type": "Offer",
-      name: "Pro monthly",
-      price: "8",
-      priceCurrency: "USD",
-      description: "300 transcripts and 900 transcription minutes per month",
+      "@type": "SoftwareApplication",
+      "@id": `${SITE.url}/#software`,
+      name: SITE.name,
+      applicationCategory: "MultimediaApplication",
+      operatingSystem: "Web",
+      url: SITE.url,
+      description: SITE.description,
+      isPartOf: { "@id": `${SITE.url}/#website` },
+      offers: [
+        {
+          "@type": "Offer",
+          name: "Free",
+          price: "0",
+          priceCurrency: "USD",
+          description: "3 transcripts per day, up to 5 minutes, no account required",
+        },
+        {
+          "@type": "Offer",
+          name: "Pro monthly",
+          price: "8",
+          priceCurrency: "USD",
+          description: "300 transcripts and 900 transcription minutes per month",
+        },
+      ],
+      featureList: [
+        "Transcribe TikTok videos to text",
+        "Map Hook, audience pain, offer or solution, Proof, and CTA to transcript evidence",
+        "Save transcripts to an opt-in searchable Library",
+        "Compare up to 3 short videos free or 10 with Pro",
+        "Export an evidence CSV or client-ready Markdown brief",
+        "Transcribe public Instagram Reels in beta",
+        "30+ languages auto-detected",
+        ".srt and .vtt subtitle export",
+      ],
+    },
+    {
+      "@type": "FAQPage",
+      "@id": `${SITE.url}/#faq`,
+      isPartOf: { "@id": `${SITE.url}/#website` },
+      mainEntity: FAQS.map((f) => ({
+        "@type": "Question",
+        name: f.q,
+        acceptedAnswer: { "@type": "Answer", text: f.a },
+      })),
     },
   ],
-  featureList: [
-    "Transcribe TikTok videos to text",
-    "Map Hook, audience pain, offer or solution, Proof, and CTA to transcript evidence",
-    "Save transcripts to an opt-in searchable Library",
-    "Compare up to 3 short videos free or 10 with Pro",
-    "Export an evidence CSV or client-ready Markdown brief",
-    "Transcribe public Instagram Reels in beta",
-    "30+ languages auto-detected",
-    ".srt subtitle export",
-  ],
-};
-
-const faqLd = {
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  mainEntity: FAQS.map((f) => ({
-    "@type": "Question",
-    name: f.q,
-    acceptedAnswer: { "@type": "Answer", text: f.a },
-  })),
 };
 
 export default function HomePage() {
@@ -65,10 +78,6 @@ export default function HomePage() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: safeJsonLd(faqLd) }}
       />
       <Header />
       <main id="top">

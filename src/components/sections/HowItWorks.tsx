@@ -3,18 +3,18 @@ import { SectionLabel } from "@/components/ui/SectionLabel";
 const STEPS = [
   {
     n: "1",
-    title: "Bring the Shortlist",
-    body: "Start with one to three public TikTok links for free. ReelTranscript does not pretend to discover winning ads or verify their performance.",
+    title: "Paste a Public TikTok Link",
+    body: "Copy the URL of a public TikTok and paste it above. No account or credit card is required for your three daily free transcripts.",
   },
   {
     n: "2",
-    title: "Review Every Claim",
-    body: "Check Hook, audience pain, offer or solution, proof, and CTA against the transcript. Edit the draft where context says it is wrong.",
+    title: "Review the Transcript",
+    body: "Read the spoken words with timestamps when the transcription provider returns them. Correct names, numbers, slang, and noisy-audio mistakes before reuse.",
   },
   {
     n: "3",
-    title: "Export the Handoff",
-    body: "Download a report that keeps evidence timestamps, manual review states, coverage gaps, and failed links visible for the next brief.",
+    title: "Copy, Download, or Analyze",
+    body: "Copy the text, download the available transcript format, save it to your Library, or continue into a source-linked message audit and comparison.",
   },
 ];
 
@@ -25,7 +25,7 @@ export function HowItWorks() {
         <div className="mb-12">
           <SectionLabel>How It Works</SectionLabel>
           <h2 className="mt-3 text-3xl font-bold tracking-[-0.03em] text-ink">
-            From selected links to an auditable message brief
+            From a TikTok link to editable text in three steps
           </h2>
         </div>
 

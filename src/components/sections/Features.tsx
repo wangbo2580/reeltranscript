@@ -3,24 +3,24 @@ import { Button } from "@/components/ui/Button";
 
 const FEATURES = [
   {
-    title: "Source-linked Message Fields",
+    title: "Clean Transcript Text",
     pro: false,
-    body: "Hook, audience pain, offer or solution, proof, and CTA stay tied to the transcript line and timestamp that supports them.",
+    body: "Turn the speech in a public TikTok into editable text, with timestamps when the transcription provider returns reliable timing data.",
   },
   {
-    title: "Three-video Evidence Preview",
+    title: "Useful Export Formats",
     pro: false,
-    body: "Use the daily free allowance to compare up to three selected public videos before deciding whether the workflow fits.",
+    body: "Copy the transcript or download TXT. Pro adds SRT and VTT subtitle exports for captioning and editing workflows.",
   },
   {
     title: "Client-ready Audit Export",
     pro: false,
-    body: "Free and Pro both export a Markdown brief or detailed CSV with evidence timestamps and review states. Compare up to 3 videos on Free or 10 on Pro; coverage and unavailable sources stay visible.",
+    body: "Free and Pro both export a source-linked message brief with transcript evidence and review states. The optional audit maps Hook, pain, offer, proof, and CTA back to their supporting lines.",
   },
   {
-    title: "Correct Before You Share",
+    title: "Batch Comparison and Library",
     pro: false,
-    body: "Edit every draft field in the batch matrix. Manual corrections are marked so generated and reviewed evidence do not get mixed together.",
+    body: "Compare up to three selected videos on Free or 10 on Pro. Signed-in users can save reviewed transcripts to a searchable Library.",
   },
   {
     title: "TikTok First, Instagram Beta",
@@ -37,15 +37,15 @@ export function Features() {
           <div>
             <SectionLabel>What You Get</SectionLabel>
             <h2 className="mb-4 mt-3 text-3xl font-bold leading-[1.2] tracking-[-0.03em] text-ink">
-              Audit the message.
+              Get the words first.
               <br />
-              Keep the evidence.
+              Keep the evidence attached.
             </h2>
             <p className="mb-7 text-[15px] leading-[1.7] text-muted">
-              This is the review layer after discovery: bring the videos you selected, verify
-              what each one says, and hand off a source-backed brief.
+              Start with the transcript users are searching for. Then review, export, save, or
+              turn selected videos into a source-backed message brief.
             </p>
-            <Button href="/batch">Build a 3-video audit — Free</Button>
+            <Button href="#top">Generate a TikTok transcript — Free</Button>
           </div>
 
           <div className="flex flex-col gap-[22px]">
