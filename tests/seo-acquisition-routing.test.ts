@@ -42,14 +42,20 @@ test("the API demand-capture page is indexable without claiming the API is alrea
 
 test("the sitemap sends truthful release dates for the current acquisition pages", () => {
   const entries = sitemap();
-  for (const path of [
-    "",
-    "/tiktok-subtitle-downloader",
-    "/tiktok-translator",
-    "/blog/how-to-get-tiktok-transcript",
-  ]) {
+  const expectedDates = new Map([
+    ["", "2026-09-15"],
+    ["/tiktok-script-extractor", "2026-09-15"],
+    ["/blog", "2026-09-15"],
+    ["/blog/transcribe-tiktok-video", "2026-09-15"],
+    ["/tools", "2026-09-15"],
+    ["/tiktok-subtitle-downloader", "2026-09-03"],
+    ["/tiktok-translator", "2026-09-03"],
+    ["/blog/how-to-get-tiktok-transcript", "2026-09-03"],
+  ]);
+
+  for (const [path, expectedDate] of expectedDates) {
     const entry = entries.find((item) => item.url === `https://reeltranscript.com${path}`);
     assert.ok(entry, `missing sitemap entry for ${path || "/"}`);
-    assert.equal(entry.lastModified, "2026-09-03");
+    assert.equal(entry.lastModified, expectedDate);
   }
 });

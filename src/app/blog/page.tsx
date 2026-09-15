@@ -6,12 +6,25 @@ import { SectionLabel } from "@/components/ui/SectionLabel";
 import { BLOG_POSTS, SEO_CARDS } from "@/lib/seo-pages";
 
 const BLOG_TOOL_CARDS = SEO_CARDS.slice(0, 4);
+const BLOG_TITLE = "TikTok Transcription Guides — Workflows & Fixes";
+const BLOG_DESCRIPTION =
+  "Step-by-step guides for transcribing TikTok videos, fixing failed links, creating subtitles, translating speech, and reviewing scripts.";
 
 export const metadata: Metadata = {
-  title: "TikTok Transcript Guides — Captions, Scripts & Fixes",
-  description:
-    "Step-by-step TikTok transcript guides for choosing a method, fixing failed links, creating subtitles, translating speech, and reviewing scripts.",
+  title: BLOG_TITLE,
+  description: BLOG_DESCRIPTION,
   alternates: { canonical: "/blog" },
+  openGraph: {
+    type: "website",
+    title: BLOG_TITLE,
+    description: BLOG_DESCRIPTION,
+    url: "/blog",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: BLOG_TITLE,
+    description: BLOG_DESCRIPTION,
+  },
 };
 
 export default function BlogIndexPage() {
@@ -21,7 +34,7 @@ export default function BlogIndexPage() {
       <main className="mx-auto max-w-3xl px-6 py-16 sm:py-24">
         <SectionLabel>Blog</SectionLabel>
         <h1 className="h-display mb-3 mt-3 text-[2rem] font-extrabold tracking-[-0.03em] text-ink sm:text-[2.4rem]">
-          TikTok transcript guides
+          TikTok transcription guides
         </h1>
         <p className="mb-10 text-[15px] text-muted">
           Choose a method, fix a failed link, improve accuracy, or move from spoken words to

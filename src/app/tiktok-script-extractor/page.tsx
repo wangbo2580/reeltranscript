@@ -2,17 +2,23 @@ import type { Metadata } from "next";
 import { SeoLanding } from "@/components/sections/SeoLanding";
 import { TrackedLink } from "@/components/TrackedLink";
 import { safeJsonLd } from "@/lib/json-ld";
+import { SEARCH_INTENTS } from "@/lib/search-intents";
+
+const searchIntent = SEARCH_INTENTS.scriptExtractor;
 
 export const metadata: Metadata = {
-  title: "Free TikTok Script Extractor — Evidence-Linked Audit",
-  description:
-    "Paste a public TikTok URL to map its Hook, audience pain, offer, Proof, and CTA back to transcript evidence. Free, no account needed.",
-  alternates: { canonical: "/tiktok-script-extractor" },
+  title: searchIntent.title,
+  description: searchIntent.description,
+  alternates: { canonical: searchIntent.owner },
   openGraph: {
-    title: "Free TikTok Script Extractor — Evidence-Linked Audit",
-    description:
-      "Turn a public TikTok into a transcript and a source-linked message audit.",
-    url: "/tiktok-script-extractor",
+    title: searchIntent.title,
+    description: searchIntent.description,
+    url: searchIntent.owner,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: searchIntent.title,
+    description: searchIntent.description,
   },
 };
 
@@ -26,7 +32,13 @@ export default function TikTokScriptExtractorPage() {
         applicationCategory: "MultimediaApplication",
         operatingSystem: "Web",
         url: "https://reeltranscript.com/tiktok-script-extractor",
+        description: searchIntent.description,
         offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+        featureList: [
+          "Extract the spoken script from a public TikTok URL",
+          "Copy clean, editable transcript text",
+          "Review Hook, Problem, Solution, Proof, and CTA against transcript evidence",
+        ],
       },
       {
         "@type": "FAQPage",
@@ -60,17 +72,18 @@ export default function TikTokScriptExtractorPage() {
       <SeoLanding
       h1="TikTok Script"
       h1Accent="Extractor"
-      subhead="Paste a public TikTok link. Review its Hook, audience pain, offer or solution, proof, and CTA against the exact transcript evidence."
+      subhead="Paste a public TikTok link to extract its spoken script as clean, editable text. Then review the Hook, audience pain, offer or solution, proof, and CTA against the exact transcript evidence."
       placeholder="https://www.tiktok.com/@creator/video/..."
       platform="TikTok"
       currentSlug="/tiktok-script-extractor"
       toolMode="script"
     >
-      <h2>Audit the message, not a made-up virality score</h2>
+      <h2>Extract the spoken script, then inspect its structure</h2>
       <p>
-        ReelTranscript maps every section back to a line in the transcript. You can see the
-        opening hook, the pain being named, the offer or solution, the proof, and the final
-        call to action without pretending that the tool knows how the video performed.
+        ReelTranscript first gives you the spoken words as editable transcript text. It then maps
+        every section back to a line in that transcript, so you can see the opening hook, the pain
+        being named, the offer or solution, the proof, and the final call to action without
+        pretending that the tool knows how the video performed.
       </p>
 
       <h2>Transcript generator or script extractor?</h2>

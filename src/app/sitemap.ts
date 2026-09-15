@@ -51,13 +51,14 @@ function getRoutePriority(route: string): number {
 // Only publish dates for changes we can tie to a real content or product release.
 // Do not use the current request time: that would make every crawl look like an update.
 const LAST_MODIFIED: Partial<Record<(typeof STATIC_ROUTES)[number], string>> = {
-  "/": "2026-09-03",
+  "/": "2026-09-15",
   "/tiktok-subtitle-downloader": "2026-09-03",
   "/tiktok-translator": "2026-09-03",
-  "/tiktok-script-extractor": "2026-09-02",
+  "/tiktok-script-extractor": "2026-09-15",
   "/tiktok-transcript-api": "2026-09-14",
-  "/blog": "2026-09-03",
+  "/blog": "2026-09-15",
   "/blog/how-to-get-tiktok-transcript": "2026-09-03",
+  "/blog/transcribe-tiktok-video": "2026-09-15",
   "/use-cases": "2026-09-14",
   ...Object.fromEntries(
     STATIC_ROUTES.filter((route) => route.startsWith("/use-cases/")).map((route) => [route, "2026-09-14"]),
@@ -75,7 +76,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
   );
 
   const toolEntries = [
-    { url: `${SITE.url}/tools`, changeFrequency: "monthly" as const, priority: 0.7 },
+    {
+      url: `${SITE.url}/tools`,
+      lastModified: "2026-09-15",
+      changeFrequency: "monthly" as const,
+      priority: 0.7,
+    },
     ...LAUNCH_TOOLS.map((slug) => ({
       url: `${SITE.url}/tools/${slug}`,
       ...(TOOL_LAST_MODIFIED[slug] ? { lastModified: TOOL_LAST_MODIFIED[slug] } : {}),

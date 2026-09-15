@@ -44,6 +44,11 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
       description: t.meta.description,
       url: `/tools/${t.slug}`,
     },
+    twitter: {
+      card: "summary_large_image",
+      title: t.meta.title,
+      description: t.meta.description,
+    },
   };
 }
 

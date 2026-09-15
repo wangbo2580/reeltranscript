@@ -75,7 +75,7 @@ export function Hero() {
             }}
             className="text-irislight underline decoration-iris/35 underline-offset-4 transition-colors hover:text-body"
           >
-            Audit one video&apos;s message
+            Use the TikTok script extractor
           </TrackedLink>
           <TrackedLink
             href="/batch"

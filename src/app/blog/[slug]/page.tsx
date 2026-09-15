@@ -29,6 +29,11 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
       description: post.description,
       url: `/blog/${post.slug}`,
     },
+    twitter: {
+      card: "summary_large_image",
+      title: post.title,
+      description: post.description,
+    },
   };
 }
 
@@ -73,7 +78,7 @@ export default async function BlogPostPage({ params }: Params) {
               {[
                 {
                   href: "/",
-                  label: "Paste a public TikTok URL",
+                  label: "Open the TikTok transcript generator",
                   intent: "url_transcription",
                 },
                 {
@@ -83,7 +88,7 @@ export default async function BlogPostPage({ params }: Params) {
                 },
                 {
                   href: "/tiktok-script-extractor",
-                  label: "Study script structure",
+                  label: "Use the TikTok script extractor",
                   intent: "script_analysis",
                 },
               ].map((path) => (
@@ -121,7 +126,7 @@ export default async function BlogPostPage({ params }: Params) {
               }}
               className="inline-flex min-h-10 items-center justify-center rounded-lg border border-irislight/35 bg-iris px-5 text-sm font-semibold text-white transition-colors hover:bg-irisdeep"
             >
-              Open the free transcriber
+              Open the TikTok transcript generator
             </TrackedLink>
           </div>
         )}

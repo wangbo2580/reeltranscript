@@ -1,17 +1,26 @@
 // SEO landing pages — used for cross-links (internal linking) and sitemap.
 
 import { PUBLIC_FEATURES } from "@/lib/site";
+import { SEARCH_INTENTS } from "@/lib/search-intents";
 import { USE_CASES } from "@/content/use-cases";
 
 export type SeoCard = { href: string; title: string; desc: string };
 
 export const SEO_CARDS: SeoCard[] = [
-  { href: "/", title: "TikTok Transcript Generator", desc: "Turn a public TikTok into text and script structure" },
+  {
+    href: SEARCH_INTENTS.transcriptGenerator.owner,
+    title: SEARCH_INTENTS.transcriptGenerator.label,
+    desc: "Turn a public TikTok into clean, editable transcript text with timestamps",
+  },
   { href: "/tiktok-subtitle-downloader", title: "TikTok Subtitle Downloader", desc: "Create and download editable SRT, VTT, or TXT captions" },
   ...(PUBLIC_FEATURES.translator
     ? [{ href: "/tiktok-translator", title: "TikTok Translator", desc: "Translate timed speech and export bilingual subtitles" }]
     : []),
-  { href: "/tiktok-script-extractor", title: "TikTok Script Extractor", desc: "Review the Hook, Problem, Solution, Proof, and CTA" },
+  {
+    href: SEARCH_INTENTS.scriptExtractor.owner,
+    title: SEARCH_INTENTS.scriptExtractor.label,
+    desc: "Extract the spoken script, then review the Hook, Problem, Solution, Proof, and CTA",
+  },
   { href: "/tiktok-transcript-api", title: "TikTok Transcript API", desc: "Request early access for agent, RAG, and automation workflows" },
   { href: "/use-cases", title: "TikTok Transcript Workflows", desc: "Use transcripts for AI, research, ad review, repurposing, and batch analysis" },
   { href: "/instagram-transcript-generator", title: "Instagram Reel Transcript", desc: "Public Reel transcription in beta" },

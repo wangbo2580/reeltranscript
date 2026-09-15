@@ -1,6 +1,8 @@
 // Central site constants — single source of truth for nav, pricing, FAQ, legal.
 // Keeping copy here avoids cross-file drift (ship-copy / ship-pricing consistency).
 
+import { SEARCH_INTENTS } from "@/lib/search-intents";
+
 export const SITE = {
   name: "ReelTranscript",
   domain: "reeltranscript.com",
@@ -37,7 +39,10 @@ export const NAV: NavItem[] = [
   ...(PUBLIC_FEATURES.translator
     ? [{ label: "Translator", href: "/tiktok-translator" }]
     : []),
-  { label: "Message Audit", href: "/tiktok-script-extractor" },
+  {
+    label: "Script Extractor",
+    href: SEARCH_INTENTS.scriptExtractor.owner,
+  },
   { label: "Evidence Matrix", href: "/batch" },
   { label: "Workflows", href: "/use-cases" },
   { label: "Library", href: "/library" },
@@ -46,12 +51,18 @@ export const NAV: NavItem[] = [
 ];
 
 export const FOOTER_GROWTH_LINKS: NavItem[] = [
-  { label: "TikTok Transcript Generator", href: "/" },
+  {
+    label: SEARCH_INTENTS.transcriptGenerator.label,
+    href: SEARCH_INTENTS.transcriptGenerator.owner,
+  },
   { label: "TikTok Subtitle Downloader", href: "/tiktok-subtitle-downloader" },
   ...(PUBLIC_FEATURES.translator
     ? [{ label: "TikTok Translator", href: "/tiktok-translator" }]
     : []),
-  { label: "TikTok Script Extractor", href: "/tiktok-script-extractor" },
+  {
+    label: SEARCH_INTENTS.scriptExtractor.label,
+    href: SEARCH_INTENTS.scriptExtractor.owner,
+  },
   { label: "TikTok Transcript API", href: "/tiktok-transcript-api" },
   { label: "How to Get a TikTok Transcript", href: "/blog/how-to-get-tiktok-transcript" },
   { label: "TikTok Transcript Workflows", href: "/use-cases" },

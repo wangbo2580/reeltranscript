@@ -21,11 +21,25 @@ const LAUNCH_TOOL_SLUGS = new Set([
   "video-to-mp3",
 ]);
 
+const TOOLS_TITLE = "Free Video & Subtitle Tools";
+const TOOLS_DESCRIPTION =
+  "Free in-browser tools for creators: extract audio from video, convert subtitles (SRT/VTT/TXT), edit captions, and transcribe audio to text. No signup.";
+
 export const metadata: Metadata = {
-  title: "Free Video & Subtitle Tools",
-  description:
-    "Free in-browser tools for creators: extract audio from video, convert subtitles (SRT/VTT/TXT), edit captions, and transcribe audio to text. No signup.",
+  title: TOOLS_TITLE,
+  description: TOOLS_DESCRIPTION,
   alternates: { canonical: "/tools" },
+  openGraph: {
+    type: "website",
+    title: TOOLS_TITLE,
+    description: TOOLS_DESCRIPTION,
+    url: "/tools",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: TOOLS_TITLE,
+    description: TOOLS_DESCRIPTION,
+  },
 };
 
 export default function ToolsIndexPage() {

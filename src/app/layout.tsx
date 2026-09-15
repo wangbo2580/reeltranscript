@@ -7,6 +7,7 @@ import { CookieConsent } from "@/components/CookieConsent";
 import { SiteBackground } from "@/components/layout/SiteBackground";
 import { FeedbackWidget } from "@/components/feedback/FeedbackWidget";
 import { CheckoutRecoveryPrompt } from "@/components/billing/CheckoutRecoveryPrompt";
+import { SEARCH_INTENTS } from "@/lib/search-intents";
 import { SITE } from "@/lib/site";
 
 // Self-hosted DM Sans (variable font, latin). Local file avoids the build-time
@@ -25,24 +26,24 @@ export const metadata: Metadata = {
     // "Free" and "No Sign-Up" are literally true of the free tier (3/day, no
     // account, no card) and are what every page ranking for these queries leads
     // with. Keep both claims accurate if the free tier ever changes.
-    default: "Free TikTok Transcript Generator — No Sign-Up | ReelTranscript",
+    default: `${SEARCH_INTENTS.transcriptGenerator.title} | ReelTranscript`,
     template: "%s | ReelTranscript",
   },
-  description: SITE.description,
+  description: SEARCH_INTENTS.transcriptGenerator.description,
   applicationName: SITE.name,
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     siteName: SITE.name,
     url: SITE.url,
-    title: "Free TikTok Transcript Generator — No Sign-Up | ReelTranscript",
-    description: SITE.description,
+    title: `${SEARCH_INTENTS.transcriptGenerator.title} | ReelTranscript`,
+    description: SEARCH_INTENTS.transcriptGenerator.description,
     images: [{ url: "/og-image.png", width: 1200, height: 630, alt: SITE.name }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Free TikTok Transcript Generator — No Sign-Up",
-    description: SITE.description,
+    title: SEARCH_INTENTS.transcriptGenerator.title,
+    description: SEARCH_INTENTS.transcriptGenerator.description,
     images: ["/og-image.png"],
   },
   icons: {
