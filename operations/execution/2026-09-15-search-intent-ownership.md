@@ -38,3 +38,20 @@
 `LOCAL_VERIFIED / NOT_COMMITTED / NOT_DEPLOYED`
 
 Deployment and Google recrawl are separate states. After deployment, request recrawl for the owned pages and evaluate GSC `query_page` rows at D3/D7; do not claim ownership improvement from code completion alone.
+
+## Production release
+
+- Feature commit: `25724c5` (`fix(seo): enforce core search page ownership`).
+- Pushed to `origin/agent/reeltranscript-p0-p1-funnel-workflow` and `origin/main`.
+- Cloudflare Worker Version: `d1529c88-6bc4-4211-9342-89bd12ed0c90`.
+- OpenNext Cloudflare build and deploy: PASS; 47/47 generated targets, 167 static assets scanned, 3 changed assets uploaded.
+- Production browser verification: `/`, `/tiktok-script-extractor`, `/blog`, `/tools`, and `/blog/transcribe-tiktok-video` all returned 200 with their intended Title, H1, self-canonical, and page-specific Twitter title. Captured console errors, page errors, and failed requests were all zero.
+- Production API regression: `/api/usage` returned 200; anonymous `/api/billing/status` remained protected at 401.
+- IndexNow ownership key verification passed and the 38-URL live sitemap submission returned `200 OK / accepted`. This is a discovery submission, not indexing or ranking proof.
+- Google URL Inspection request remains `NEEDS_MANUAL_GSC`: Google has no public request-indexing API, and the Windows Computer Use native pipe was unavailable. No login or submission was claimed.
+
+## Final state
+
+`PRODUCTION_VERIFIED / INDEXNOW_ACCEPTED / GOOGLE_RECRAWL_NEEDS_MANUAL_GSC / EFFECT_INCONCLUSIVE`
+
+The production signals are now internally consistent. Actual page ownership remains an outcome metric and must be evaluated after Google recrawls the changed URLs.
