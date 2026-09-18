@@ -4,6 +4,9 @@ import { ToolLanding } from "@/components/sections/ToolLanding";
 import { SubtitleConvertTool } from "@/components/tools/SubtitleConvertTool";
 import { FileTranscribeTool } from "@/components/tools/FileTranscribeTool";
 import { AudioExtractTool } from "@/components/tools/AudioExtractTool";
+import { SubtitleMergeTool } from "@/components/tools/SubtitleMergeTool";
+import { SubtitleShiftTool } from "@/components/tools/SubtitleShiftTool";
+import { TranscriptCleanupTool } from "@/components/tools/TranscriptCleanupTool";
 import { FUNNEL_TOOLS, getTool, type FunnelTool } from "@/lib/funnel-tools";
 
 const INDEXED_TOOLS = new Set([
@@ -20,6 +23,9 @@ const INDEXED_TOOLS = new Set([
   "mp3-to-text",
   "audio-extractor",
   "video-to-mp3",
+  "remove-timestamps-from-transcript",
+  "merge-srt-files",
+  "srt-time-shifter",
 ]);
 
 type Params = { params: Promise<{ tool: string }> };
@@ -65,6 +71,12 @@ function renderTool(t: FunnelTool): React.ReactNode {
     case "subtitle-converter":
     case "srt-editor":
       return <SubtitleConvertTool mode={t.type} bridge={t.bridge} />;
+    case "remove-timestamps-from-transcript":
+      return <TranscriptCleanupTool bridge={t.bridge} />;
+    case "merge-srt-files":
+      return <SubtitleMergeTool bridge={t.bridge} />;
+    case "srt-time-shifter":
+      return <SubtitleShiftTool bridge={t.bridge} />;
     case "mp3-to-text":
       return <FileTranscribeTool />;
     case "audio-extractor":

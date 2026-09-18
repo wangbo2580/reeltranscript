@@ -14,6 +14,9 @@ export type ToolType =
   | "vtt-to-pdf"
   | "subtitle-converter"
   | "srt-editor"
+  | "remove-timestamps-from-transcript"
+  | "merge-srt-files"
+  | "srt-time-shifter"
   | "mp3-to-text"
   | "audio-extractor"
   | "video-to-mp3";
@@ -32,6 +35,7 @@ export type FunnelTool = {
   steps: [ToolStep, ToolStep, ToolStep];
   // Contextual conversion bridge shown after the tool succeeds.
   bridge: { line: string; ctaLabel: string; ctaHref: string };
+  relatedSlugs?: string[];
   sections: ToolSection[];
   faqs: ToolFaq[];
 };
@@ -501,6 +505,169 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
         q: "Is the file uploaded?",
         a: "No. All editing is local to your browser.",
       },
+    ],
+  },
+
+  {
+    slug: "remove-timestamps-from-transcript",
+    type: "remove-timestamps-from-transcript",
+    label: "Remove Transcript Timestamps",
+    cardDesc: "Strip timecodes and cue numbers while keeping readable text",
+    meta: {
+      title: "Remove Timestamps from Transcript — Free Cleaner",
+      description:
+        "Remove timestamps from a transcript, SRT, or WebVTT file in your browser. Keep the spoken text, edit the clean result, and download TXT privately with no signup.",
+    },
+    hero: {
+      h1: "Remove Timestamps from",
+      h1Accent: "Transcript",
+      subhead:
+        "Paste timestamped text or open an SRT/VTT file. The cleaner removes timecodes and cue numbers while preserving the spoken words for notes, prompts, and documents.",
+    },
+    steps: [
+      { n: "1", t: "Add the transcript", d: "Paste text or choose TXT, SRT, or VTT" },
+      { n: "2", t: "Remove timecodes", d: "Common timestamp styles and subtitle controls are stripped locally" },
+      { n: "3", t: "Review and export", d: "Edit, copy, or download the clean TXT result" },
+    ],
+    bridge: {
+      line: "Need a fresh transcript from a TikTok URL instead of cleaning an existing file?",
+      ctaLabel: "Create a TikTok Transcript",
+      ctaHref: "/",
+    },
+    relatedSlugs: ["srt-to-txt", "vtt-to-txt", "srt-to-word", "subtitle-converter"],
+    sections: [
+      {
+        heading: "Clean timestamps without flattening the transcript",
+        body:
+          "The cleaner recognizes common bracketed timestamps, line-leading minute and second markers, SRT cue numbers, SRT time ranges, and WebVTT time ranges. It removes those controls while keeping the text in its original order so the result remains easy to review.",
+      },
+      {
+        heading: "Use the clean text for reading and analysis",
+        items: [
+          "Paste a shorter transcript into an AI assistant without spending tokens on timecodes",
+          "Move subtitle text into a document, brief, or research note",
+          "Keep one caption cue per line so uncertain wording remains easy to find",
+          "Edit the cleaned output before copying or downloading it",
+        ],
+      },
+      {
+        heading: "Your file stays in the browser",
+        body:
+          "Cleaning is deterministic and runs on your device. The transcript is not uploaded to ReelTranscript. That makes the tool useful for client drafts and unpublished material, although you should still use a trusted device and follow your own data-handling rules.",
+      },
+    ],
+    faqs: [
+      { q: "Which timestamp styles can it remove?", a: "It handles SRT and WebVTT cue ranges plus common line prefixes such as [00:12], 00:12, and 00:12:03.500. Review unusual speaker labels or custom time formats after cleaning." },
+      { q: "Does it rewrite or summarize the transcript?", a: "No. It removes recognizable timing controls and leaves the spoken text for you to edit. It does not paraphrase, summarize, or send the text to an AI model." },
+      { q: "Can I keep the timestamps instead?", a: "Yes. Use the SRT Editor or TikTok transcript with timestamps page when timing is part of the task." },
+    ],
+  },
+  {
+    slug: "merge-srt-files",
+    type: "merge-srt-files",
+    label: "Merge SRT Files",
+    cardDesc: "Combine subtitle parts or parallel tracks with rebuilt numbering",
+    meta: {
+      title: "Merge SRT Files — Combine Subtitles Online Free",
+      description:
+        "Merge two or more SRT files in your browser. Append subtitle parts with a chosen gap or keep a shared timeline, rebuild cue numbers, preview, and download free.",
+    },
+    hero: {
+      h1: "Merge SRT",
+      h1Accent: "Files",
+      subhead:
+        "Combine two or more subtitle files without broken numbering. Append consecutive parts or preserve a shared timeline for parallel tracks, then preview and download one valid SRT.",
+    },
+    steps: [
+      { n: "1", t: "Choose SRT files", d: "Add files in the order they should be processed" },
+      { n: "2", t: "Choose the timeline", d: "Append consecutive parts or keep existing timecodes" },
+      { n: "3", t: "Preview and download", d: "Cue numbers are rebuilt in one valid SRT file" },
+    ],
+    bridge: {
+      line: "Need to create timed captions before merging? Start from a public TikTok URL.",
+      ctaLabel: "Create TikTok Subtitles",
+      ctaHref: "/tiktok-subtitle-downloader",
+    },
+    relatedSlugs: ["srt-time-shifter", "srt-editor", "subtitle-converter", "srt-to-vtt"],
+    sections: [
+      {
+        heading: "Two merge modes for two different subtitle jobs",
+        body:
+          "Append mode is for consecutive video parts whose subtitle clocks restart at zero. It moves each next file after the previous file ends and can insert a fixed gap. Shared-timeline mode keeps the original timecodes, sorts all cues, and is better for parallel tracks that already refer to the same video.",
+      },
+      {
+        heading: "What the merger fixes automatically",
+        items: [
+          "Duplicate cue numbers are rebuilt from one to the final cue",
+          "Consecutive parts receive a consistent time offset",
+          "A configurable gap can separate stitched video sections",
+          "Invalid files stop the merge instead of silently disappearing",
+        ],
+      },
+      {
+        heading: "Review overlaps before publishing",
+        body:
+          "Shared-timeline tracks may contain overlapping cues by design, especially with bilingual subtitles. The tool sorts those cues but does not decide which wording should win or stack two languages into one cue. Preview the result in your player before delivery.",
+      },
+    ],
+    faqs: [
+      { q: "Should I append or keep the shared timeline?", a: "Append files when each part starts near 00:00 and the videos will play one after another. Keep the shared timeline when both subtitle tracks already match the same full video." },
+      { q: "Does merging change my subtitle text?", a: "No. The tool changes cue ordering, numbering, and—in append mode—timing offsets. It does not translate or rewrite subtitle text." },
+      { q: "Are the SRT files uploaded?", a: "No. Parsing and merging happen locally in your browser, and the generated file is downloaded directly to your device." },
+    ],
+  },
+  {
+    slug: "srt-time-shifter",
+    type: "srt-time-shifter",
+    label: "SRT Time Shifter",
+    cardDesc: "Move every subtitle cue earlier or later by one offset",
+    meta: {
+      title: "SRT Time Shifter — Fix Subtitle Sync Online",
+      description:
+        "Shift every SRT or VTT subtitle cue earlier or later by a precise offset. Preview the corrected timecodes and download locally with no upload or signup.",
+    },
+    hero: {
+      h1: "SRT Time",
+      h1Accent: "Shifter",
+      subhead:
+        "Fix a subtitle track that is uniformly early or late. Enter a positive or negative offset, preserve every cue duration, and download the corrected SRT or VTT file.",
+    },
+    steps: [
+      { n: "1", t: "Open subtitles", d: "Choose an SRT/VTT file or paste its text" },
+      { n: "2", t: "Set one offset", d: "Negative moves earlier; positive moves later" },
+      { n: "3", t: "Download the fix", d: "The original format and cue durations are preserved" },
+    ],
+    bridge: {
+      line: "If subtitle drift grows over time, a fresh transcription may be more reliable than one fixed shift.",
+      ctaLabel: "Create New Subtitles",
+      ctaHref: "/tiktok-subtitle-downloader",
+    },
+    relatedSlugs: ["srt-editor", "merge-srt-files", "srt-to-vtt", "vtt-to-srt"],
+    sections: [
+      {
+        heading: "Use a fixed shift for a fixed delay",
+        body:
+          "A constant offset works when every caption appears the same amount too early or too late, often after trimming an intro or changing where a clip begins. Enter -1.5 seconds to move all cues earlier, or +1.5 seconds to move them later.",
+      },
+      {
+        heading: "Timing safeguards",
+        items: [
+          "Cue duration stays unchanged when the track moves",
+          "The earliest cue never becomes a negative timecode",
+          "SRT comma and WebVTT dot syntax are preserved",
+          "Malformed or zero-length cues are excluded from export",
+        ],
+      },
+      {
+        heading: "A fixed shift cannot repair progressive drift",
+        body:
+          "If captions begin in sync but become increasingly late or early, the problem is usually frame rate, playback speed, or a different edit. One offset cannot correct that slope. Re-time against the source or generate a new subtitle track instead of repeatedly nudging the whole file.",
+      },
+    ],
+    faqs: [
+      { q: "Do negative values move subtitles earlier?", a: "Yes. A negative offset subtracts time from every cue. If that would create a negative first cue, the whole track is limited at zero so durations stay intact." },
+      { q: "Can I shift WebVTT as well as SRT?", a: "Yes. The tool detects a WEBVTT header or .vtt filename and exports WebVTT; otherwise it exports SRT." },
+      { q: "Will this fix captions that drift more over time?", a: "No. A constant shift fixes a constant delay. Progressive drift requires proportional retiming or a new transcription aligned to the final video." },
     ],
   },
 

@@ -2,7 +2,15 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import sitemap from "../src/app/sitemap";
 import { FUNNEL_TOOLS } from "../src/lib/funnel-tools";
-import { cuesToPlainText, cuesToSrt, cuesToVtt, parseSubtitles } from "../src/lib/subtitles";
+import {
+  cuesToPlainText,
+  cuesToSrt,
+  cuesToVtt,
+  mergeCueTracks,
+  parseSubtitles,
+  shiftCues,
+  stripTranscriptTimestamps,
+} from "../src/lib/subtitles";
 
 const SECOND_BATCH = [
   "srt-to-vtt",
@@ -34,6 +42,37 @@ test("subtitle conversion primitives preserve text and timing across SRT and Web
 
   const srt = cuesToSrt(parseSubtitles(vtt));
   assert.match(srt, /00:00:04,000 --> 00:00:06,125/);
+});
+
+test("subtitle workflow primitives clean, merge, and shift without corrupting cues", () => {
+  const cues = parseSubtitles(SAMPLE_SRT);
+  assert.equal(stripTranscriptTimestamps("[00:01] First line\n00:05 - Second line"), "First line\nSecond line");
+  assert.equal(stripTranscriptTimestamps(SAMPLE_SRT), "First caption\nSecond caption");
+  assert.equal(
+    stripTranscriptTimestamps("The answer is\n42\nKeep this numeric line"),
+    "The answer is\n42\nKeep this numeric line",
+  );
+  assert.equal(
+    stripTranscriptTimestamps(
+      "[00:03] First line\n00:07 - Second line\n00:00:10,000 --> 00:00:12,000\nThird line",
+    ),
+    "First line\nSecond line\nThird line",
+  );
+
+  const appended = mergeCueTracks([cues, cues], "append", 500);
+  assert.equal(appended.length, 4);
+  assert.equal(appended[0].startMs, cues[0].startMs);
+  assert.equal(appended[1].endMs, cues[1].endMs);
+  assert.equal(appended[2].startMs, appended[1].endMs + 500);
+  assert.deepEqual(appended.map((cue) => cue.index), [1, 2, 3, 4]);
+
+  const interleaved = mergeCueTracks([cues, shiftCues(cues, 500)], "interleave");
+  assert.equal(interleaved.length, 4);
+  assert.ok(interleaved.every((cue, index) => cue.index === index + 1));
+
+  const shifted = shiftCues(cues, -5000);
+  assert.equal(shifted[0].startMs, 0);
+  assert.equal(shifted[0].endMs - shifted[0].startMs, cues[0].endMs - cues[0].startMs);
 });
 test("the second subtitle batch has seven distinct, substantive, indexable tools", () => {
   const routes = sitemap();

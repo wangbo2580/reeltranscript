@@ -19,4 +19,22 @@ describe("search intent ownership", () => {
       SEARCH_INTENTS.scriptExtractor.owner,
     );
   });
+
+  it("gives every new acquisition cluster one explicit canonical owner", () => {
+    expect(SEARCH_INTENTS.translateToEnglish.owner).toBe(
+      "/translate-tiktok-video-to-english",
+    );
+    expect(SEARCH_INTENTS.translateFromRussian.owner).toBe(
+      "/translate-tiktok-from-russian",
+    );
+    expect(SEARCH_INTENTS.timestampedTranscript.owner).toBe(
+      "/tiktok-transcript-with-timestamps",
+    );
+    expect(SEARCH_INTENTS.transcriptAlternatives.owner).toBe(
+      "/tiktok-transcript-generator-alternatives",
+    );
+
+    const owners = Object.values(SEARCH_INTENTS).map((intent) => intent.owner);
+    expect(new Set(owners).size).toBe(owners.length);
+  });
 });

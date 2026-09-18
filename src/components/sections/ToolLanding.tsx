@@ -4,7 +4,13 @@ import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { SectionLabel } from "@/components/ui/SectionLabel";
 import { SEO_CARDS } from "@/lib/seo-pages";
-import { TOOL_CARDS, type ToolStep, type ToolSection, type ToolFaq } from "@/lib/funnel-tools";
+import {
+  getTool,
+  TOOL_CARDS,
+  type ToolStep,
+  type ToolSection,
+  type ToolFaq,
+} from "@/lib/funnel-tools";
 import { SITE } from "@/lib/site";
 import { safeJsonLd } from "@/lib/json-ld";
 
@@ -44,13 +50,25 @@ const LAUNCH_TOOL_HREFS = new Set([
   "/tools/mp3-to-text",
   "/tools/audio-extractor",
   "/tools/video-to-mp3",
+  "/tools/remove-timestamps-from-transcript",
+  "/tools/merge-srt-files",
+  "/tools/srt-time-shifter",
 ]);
 
 export function ToolLanding({ slug, h1, h1Accent, subhead, steps, sections, faqs, tool }: Props) {
   const href = `/tools/${slug}`;
-  const relatedTools = TOOL_CARDS.filter(
-    (card) => card.href !== href && LAUNCH_TOOL_HREFS.has(card.href),
-  ).slice(0, 7);
+  const preferredRelated = getTool(slug)?.relatedSlugs ?? [];
+  const orderedRelated = [
+    ...preferredRelated.map((relatedSlug) => `/tools/${relatedSlug}`),
+    ...TOOL_CARDS.map((card) => card.href),
+  ];
+  const relatedTools = Array.from(new Set(orderedRelated))
+    .map((relatedHref) => TOOL_CARDS.find((card) => card.href === relatedHref))
+    .filter(
+      (card): card is (typeof TOOL_CARDS)[number] =>
+        Boolean(card && card.href !== href && LAUNCH_TOOL_HREFS.has(card.href)),
+    )
+    .slice(0, 7);
 
   const jsonLd = {
     "@context": "https://schema.org",

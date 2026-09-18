@@ -20,6 +20,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     description: useCase.description,
     alternates: { canonical: path },
     openGraph: { title: useCase.title, description: useCase.description, url: path },
+    twitter: { card: "summary_large_image", title: useCase.title, description: useCase.description },
   };
 }
 
@@ -83,6 +84,24 @@ export default async function UseCasePage({ params }: Params) {
 
         <h2>{useCase.guardrailHeading}</h2>
         <p>{useCase.guardrail}</p>
+
+        {useCase.actionLinks?.length ? (
+          <>
+            <h2>Continue the agency workflow</h2>
+            <div className="not-prose grid gap-3 sm:grid-cols-2">
+              {useCase.actionLinks.map((action) => (
+                <Link
+                  key={action.href}
+                  href={action.href}
+                  className="rounded-xl border border-iris/25 bg-overlay p-4 transition-colors hover:border-iris"
+                >
+                  <span className="block text-sm font-semibold text-ink">{action.title}</span>
+                  <span className="mt-1 block text-xs leading-5 text-muted">{action.description}</span>
+                </Link>
+              ))}
+            </div>
+          </>
+        ) : null}
 
         <h2>Frequently asked questions</h2>
         {useCase.faqs.map((item) => (

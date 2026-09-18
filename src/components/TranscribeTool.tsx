@@ -92,6 +92,8 @@ type Props = {
   mode?: "transcript" | "script" | "subtitle" | "translator";
   /** Analytics location label; defaults from `compact`. */
   trackLocation?: string;
+  defaultTargetLanguage?: TranslationLanguage;
+  defaultViewMode?: TranscriptViewMode;
 };
 
 export function TranscribeTool({
@@ -99,6 +101,8 @@ export function TranscribeTool({
   compact = false,
   mode = "transcript",
   trackLocation,
+  defaultTargetLanguage = "English",
+  defaultViewMode = "plain",
 }: Props) {
   const [url, setUrl] = useState("");
   const [status, setStatus] = useState<Status>("idle");
@@ -114,9 +118,9 @@ export function TranscribeTool({
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState("");
   const [savedLibraryId, setSavedLibraryId] = useState<string | null>(null);
-  const [viewMode, setViewMode] = useState<TranscriptViewMode>("plain");
+  const [viewMode, setViewMode] = useState<TranscriptViewMode>(defaultViewMode);
   const [highlight, setHighlight] = useState<number | null>(null);
-  const [targetLanguage, setTargetLanguage] = useState<TranslationLanguage>("English");
+  const [targetLanguage, setTargetLanguage] = useState<TranslationLanguage>(defaultTargetLanguage);
   const [translationStatus, setTranslationStatus] = useState<Status>("idle");
   const [translationError, setTranslationError] = useState("");
   const [translationResult, setTranslationResult] = useState<TranslationResult | null>(null);
@@ -200,7 +204,7 @@ export function TranscribeTool({
   }, [auth.authenticated, auth.loading, track]);
 
   function resetView() {
-    setViewMode("plain");
+    setViewMode(defaultViewMode);
     setHighlight(null);
   }
 

@@ -11,7 +11,7 @@ export function SiteBackground() {
         alt=""
         fill
         priority
-        sizes="100vw"
+        sizes="(max-width: 639px) 100vw, 1px"
         className="object-cover opacity-80 sm:hidden"
       />
       <Image
@@ -19,7 +19,7 @@ export function SiteBackground() {
         alt=""
         fill
         priority
-        sizes="100vw"
+        sizes="(min-width: 640px) 100vw, 1px"
         className="hidden object-cover opacity-85 sm:block"
       />
     </div>

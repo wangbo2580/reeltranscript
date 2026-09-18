@@ -3,6 +3,7 @@ import test from "node:test";
 import sitemap from "../src/app/sitemap";
 import { BLOG_BODIES } from "../src/content/blog";
 import { USE_CASES } from "../src/content/use-cases";
+import { FUNNEL_TOOLS } from "../src/lib/funnel-tools";
 
 test("the high-impression TikTok guide routes each acquisition intent to one owned page", () => {
   const guide = BLOG_BODIES["how-to-get-tiktok-transcript"];
@@ -13,8 +14,8 @@ test("the high-impression TikTok guide routes each acquisition intent to one own
   assert.match(guide, /\[TikTok Script Extractor\]\(\/tiktok-script-extractor\)/);
 });
 
-test("the aggressive workflow batch publishes eight distinct, substantive use cases", () => {
-  assert.equal(USE_CASES.length, 8);
+test("the aggressive workflow batch publishes nine distinct, substantive use cases", () => {
+  assert.equal(USE_CASES.length, 9);
   assert.equal(new Set(USE_CASES.map((page) => page.slug)).size, USE_CASES.length);
   assert.equal(new Set(USE_CASES.map((page) => page.title)).size, USE_CASES.length);
 
@@ -28,7 +29,48 @@ test("the aggressive workflow batch publishes eight distinct, substantive use ca
     const path = `/use-cases/${page.slug}`;
     const entry = entries.find((item) => item.url === `https://reeltranscript.com${path}`);
     assert.ok(entry, `missing sitemap entry for ${path}`);
-    assert.equal(entry.lastModified, "2026-09-14");
+    assert.equal(
+      entry.lastModified,
+      page.slug === "tiktok-transcript-for-ugc-agencies" ? "2026-09-18" : "2026-09-14",
+    );
+  }
+});
+
+test("the current eight-page attack batch is indexable and dated to its real release", () => {
+  const entries = sitemap();
+  const paths = [
+    "/translate-tiktok-video-to-english",
+    "/translate-tiktok-from-russian",
+    "/tiktok-transcript-with-timestamps",
+    "/tiktok-transcript-generator-alternatives",
+    "/use-cases/tiktok-transcript-for-ugc-agencies",
+    "/tools/remove-timestamps-from-transcript",
+    "/tools/merge-srt-files",
+    "/tools/srt-time-shifter",
+  ];
+
+  for (const path of paths) {
+    const entry = entries.find((item) => item.url === `https://reeltranscript.com${path}`);
+    assert.ok(entry, `missing sitemap entry for ${path}`);
+    assert.equal(entry.lastModified, "2026-09-18");
+  }
+});
+
+test("the three new utility pages solve distinct tasks and link into the product", () => {
+  const slugs = [
+    "remove-timestamps-from-transcript",
+    "merge-srt-files",
+    "srt-time-shifter",
+  ];
+
+  for (const slug of slugs) {
+    const tool = FUNNEL_TOOLS.find((candidate) => candidate.slug === slug);
+    assert.ok(tool, `missing tool definition for ${slug}`);
+    assert.ok(tool.meta.description.length >= 100, `${slug} needs a useful search description`);
+    assert.equal(tool.sections.length, 3, `${slug} needs three substantive content sections`);
+    assert.ok(tool.faqs.length >= 3, `${slug} needs task-specific FAQs`);
+    assert.ok(tool.relatedSlugs && tool.relatedSlugs.length >= 3, `${slug} needs contextual tool links`);
+    assert.match(tool.bridge.ctaHref, /^\//, `${slug} bridge should stay inside the product`);
   }
 });
 

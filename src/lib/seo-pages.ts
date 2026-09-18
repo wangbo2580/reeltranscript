@@ -16,6 +16,13 @@ export const SEO_CARDS: SeoCard[] = [
   ...(PUBLIC_FEATURES.translator
     ? [{ href: "/tiktok-translator", title: "TikTok Translator", desc: "Translate timed speech and export bilingual subtitles" }]
     : []),
+  ...(PUBLIC_FEATURES.translator
+    ? [
+        { href: "/translate-tiktok-video-to-english", title: "Translate TikTok to English", desc: "Create an English transcript with aligned source text and timestamps" },
+        { href: "/translate-tiktok-from-russian", title: "Translate Russian TikTok to English", desc: "Auto-detect Russian speech and review an English bilingual transcript" },
+      ]
+    : []),
+  { href: "/tiktok-transcript-with-timestamps", title: "TikTok Transcript with Timestamps", desc: "Read every spoken segment beside its source time" },
   {
     href: SEARCH_INTENTS.scriptExtractor.owner,
     title: SEARCH_INTENTS.scriptExtractor.label,
@@ -23,6 +30,7 @@ export const SEO_CARDS: SeoCard[] = [
   },
   { href: "/tiktok-transcript-api", title: "TikTok Transcript API", desc: "Request early access for agent, RAG, and automation workflows" },
   { href: "/use-cases", title: "TikTok Transcript Workflows", desc: "Use transcripts for AI, research, ad review, repurposing, and batch analysis" },
+  { href: "/tiktok-transcript-generator-alternatives", title: "TikTok Transcript Tool Comparison", desc: "Compare free limits, pricing, batch workflows, exports, and storage" },
   { href: "/instagram-transcript-generator", title: "Instagram Reel Transcript", desc: "Public Reel transcription in beta" },
   { href: "/tools/mp3-to-text", title: "MP3 to Text", desc: "Upload an audio file for transcription" },
 ];
@@ -72,6 +80,11 @@ export const STATIC_ROUTES = [
   "/",
   "/tiktok-subtitle-downloader",
   ...(PUBLIC_FEATURES.translator ? ["/tiktok-translator"] : []),
+  ...(PUBLIC_FEATURES.translator
+    ? ["/translate-tiktok-video-to-english", "/translate-tiktok-from-russian"]
+    : []),
+  "/tiktok-transcript-with-timestamps",
+  "/tiktok-transcript-generator-alternatives",
   "/tiktok-script-extractor",
   "/tiktok-transcript-api",
   "/use-cases",

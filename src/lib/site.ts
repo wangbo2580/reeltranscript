@@ -64,6 +64,12 @@ export const FOOTER_GROWTH_LINKS: NavItem[] = [
     href: SEARCH_INTENTS.scriptExtractor.owner,
   },
   { label: "TikTok Transcript API", href: "/tiktok-transcript-api" },
+  { label: "Transcript with Timestamps", href: "/tiktok-transcript-with-timestamps" },
+  ...(PUBLIC_FEATURES.translator
+    ? [{ label: "Translate TikTok to English", href: "/translate-tiktok-video-to-english" }]
+    : []),
+  { label: "For UGC Agencies", href: "/use-cases/tiktok-transcript-for-ugc-agencies" },
+  { label: "Transcript Tool Comparison", href: "/tiktok-transcript-generator-alternatives" },
   { label: "How to Get a TikTok Transcript", href: "/blog/how-to-get-tiktok-transcript" },
   { label: "TikTok Transcript Workflows", href: "/use-cases" },
   { label: "SRT to TXT", href: "/tools/srt-to-txt" },

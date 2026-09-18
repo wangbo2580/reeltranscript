@@ -16,6 +16,9 @@ const LAUNCH_TOOLS = [
   "mp3-to-text",
   "audio-extractor",
   "video-to-mp3",
+  "remove-timestamps-from-transcript",
+  "merge-srt-files",
+  "srt-time-shifter",
 ] as const;
 
 // Instagram remains noindex and outside the sitemap until the real-URL
@@ -27,6 +30,9 @@ const HIGH_PRIORITY_ROUTES = new Set<string>([
   "/tiktok-transcript-api",
   "/tiktok-subtitle-downloader",
   "/tiktok-translator",
+  "/translate-tiktok-video-to-english",
+  "/tiktok-transcript-with-timestamps",
+  "/tiktok-transcript-generator-alternatives",
 ]);
 
 const TOOL_LAST_MODIFIED: Partial<Record<(typeof LAUNCH_TOOLS)[number], string>> = {
@@ -37,6 +43,9 @@ const TOOL_LAST_MODIFIED: Partial<Record<(typeof LAUNCH_TOOLS)[number], string>>
   "srt-to-pdf": "2026-09-14",
   "vtt-to-pdf": "2026-09-14",
   "subtitle-converter": "2026-09-14",
+  "remove-timestamps-from-transcript": "2026-09-18",
+  "merge-srt-files": "2026-09-18",
+  "srt-time-shifter": "2026-09-18",
 };
 
 function getRoutePriority(route: string): number {
@@ -56,6 +65,10 @@ const LAST_MODIFIED: Partial<Record<(typeof STATIC_ROUTES)[number], string>> = {
   "/tiktok-translator": "2026-09-03",
   "/tiktok-script-extractor": "2026-09-15",
   "/tiktok-transcript-api": "2026-09-14",
+  "/translate-tiktok-video-to-english": "2026-09-18",
+  "/translate-tiktok-from-russian": "2026-09-18",
+  "/tiktok-transcript-with-timestamps": "2026-09-18",
+  "/tiktok-transcript-generator-alternatives": "2026-09-18",
   "/blog": "2026-09-15",
   "/blog/how-to-get-tiktok-transcript": "2026-09-03",
   "/blog/transcribe-tiktok-video": "2026-09-15",
@@ -63,6 +76,7 @@ const LAST_MODIFIED: Partial<Record<(typeof STATIC_ROUTES)[number], string>> = {
   ...Object.fromEntries(
     STATIC_ROUTES.filter((route) => route.startsWith("/use-cases/")).map((route) => [route, "2026-09-14"]),
   ),
+  "/use-cases/tiktok-transcript-for-ugc-agencies": "2026-09-18",
 };
 
 export default function sitemap(): MetadataRoute.Sitemap {

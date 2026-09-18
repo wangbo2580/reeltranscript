@@ -31,18 +31,20 @@ export function AnalyticsTracker() {
     auth.plan === "pro" ? auth.planKind ?? "pro" : auth.loading ? "unknown" : "free";
 
   const landing = useMemo(
-    () =>
-      pathname === "/"
-        ? { platform: "tiktok", workflow_mode: "single", landing_type: "transcript" }
-        : pathname === "/tiktok-subtitle-downloader"
-          ? { platform: "tiktok", workflow_mode: "single", landing_type: "subtitle_downloader" }
-        : pathname === "/tiktok-translator"
-          ? { platform: "tiktok", workflow_mode: "single", landing_type: "translator" }
-        : pathname === "/tiktok-script-extractor"
-          ? { platform: "tiktok", workflow_mode: "single", landing_type: "script_extractor" }
-          : pathname === "/instagram-transcript-generator"
-            ? { platform: "instagram", workflow_mode: "single", landing_type: "transcript_beta" }
-            : null,
+    () => {
+      if (pathname === "/") return { platform: "tiktok", workflow_mode: "single", landing_type: "transcript" };
+      if (pathname === "/tiktok-subtitle-downloader") return { platform: "tiktok", workflow_mode: "single", landing_type: "subtitle_downloader" };
+      if (pathname === "/tiktok-translator") return { platform: "tiktok", workflow_mode: "single", landing_type: "translator" };
+      if (pathname === "/translate-tiktok-video-to-english") return { platform: "tiktok", workflow_mode: "single", landing_type: "translator_english" };
+      if (pathname === "/translate-tiktok-from-russian") return { platform: "tiktok", workflow_mode: "single", landing_type: "translator_russian" };
+      if (pathname === "/tiktok-transcript-with-timestamps") return { platform: "tiktok", workflow_mode: "single", landing_type: "timestamped_transcript" };
+      if (pathname === "/tiktok-transcript-generator-alternatives") return { platform: "tiktok", workflow_mode: "comparison", landing_type: "alternatives" };
+      if (pathname === "/tiktok-script-extractor") return { platform: "tiktok", workflow_mode: "single", landing_type: "script_extractor" };
+      if (pathname.startsWith("/tools/")) return { platform: "upload", workflow_mode: "single", landing_type: "utility_tool", landing_slug: pathname.slice(7) };
+      if (pathname.startsWith("/use-cases/")) return { platform: "tiktok", workflow_mode: "guided", landing_type: "use_case", landing_slug: pathname.slice(11) };
+      if (pathname === "/instagram-transcript-generator") return { platform: "instagram", workflow_mode: "single", landing_type: "transcript_beta" };
+      return null;
+    },
     [pathname],
   );
 

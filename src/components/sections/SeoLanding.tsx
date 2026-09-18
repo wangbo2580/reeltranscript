@@ -5,6 +5,8 @@ import { Footer } from "@/components/layout/Footer";
 import { TranscribeTool } from "@/components/TranscribeTool";
 import { SectionLabel } from "@/components/ui/SectionLabel";
 import { SEO_CARDS } from "@/lib/seo-pages";
+import type { TranslationLanguage } from "@/lib/translation";
+import type { TranscriptViewMode } from "@/components/results/TranscriptBody";
 
 type Props = {
   h1: string;
@@ -14,6 +16,9 @@ type Props = {
   platform: string; // platform name used in the How-It-Works sidebar wording
   currentSlug: string;
   toolMode?: "transcript" | "script" | "subtitle" | "translator";
+  defaultTargetLanguage?: TranslationLanguage;
+  defaultViewMode?: TranscriptViewMode;
+  relatedHrefs?: string[];
   children: React.ReactNode; // prose intro block
 };
 
@@ -25,9 +30,17 @@ export function SeoLanding({
   platform,
   currentSlug,
   toolMode = "transcript",
+  defaultTargetLanguage,
+  defaultViewMode,
+  relatedHrefs,
   children,
 }: Props) {
-  const related = SEO_CARDS.filter((c) => c.href !== currentSlug);
+  const relatedPool = relatedHrefs
+    ? relatedHrefs
+        .map((href) => SEO_CARDS.find((card) => card.href === href))
+        .filter((card): card is (typeof SEO_CARDS)[number] => Boolean(card))
+    : SEO_CARDS;
+  const related = relatedPool.filter((c) => c.href !== currentSlug);
 
   return (
     <>
@@ -52,10 +65,13 @@ export function SeoLanding({
                 compact
                 mode={toolMode}
                 trackLocation={currentSlug.replaceAll("/", "") || "home"}
+                defaultTargetLanguage={defaultTargetLanguage}
+                defaultViewMode={defaultViewMode}
               />
             </div>
             <p className="mt-4 text-[13px] text-muted">
-              3 free per day · No signup · No credit card
+              {toolMode === "translator" ? "1 free translation per day" : "3 free transcripts per day"}
+              {" · No signup · No credit card"}
             </p>
           </div>
         </section>
@@ -119,7 +135,9 @@ export function SeoLanding({
 
               <div className="mt-7 rounded-xl border border-iris/30 bg-overlay p-5 text-center">
                 <div className="mb-1 text-[13px] font-semibold text-ink">
-                  Need more than 3/day?
+                  {toolMode === "translator"
+                    ? "Need more than 1 translation/day?"
+                    : "Need more than 3 transcripts/day?"}
                 </div>
                 <div className="mb-3.5 text-xs text-muted">
                   Pro: 300 transcripts / 900 minutes monthly · .srt export · Up to 60 minutes

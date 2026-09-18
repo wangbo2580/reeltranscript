@@ -19,6 +19,9 @@ const LAUNCH_TOOL_SLUGS = new Set([
   "mp3-to-text",
   "audio-extractor",
   "video-to-mp3",
+  "remove-timestamps-from-transcript",
+  "merge-srt-files",
+  "srt-time-shifter",
 ]);
 
 const TOOLS_TITLE = "Free Video & Subtitle Tools";

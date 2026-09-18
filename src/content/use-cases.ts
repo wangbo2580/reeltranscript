@@ -20,6 +20,11 @@ export type UseCasePage = {
   outputs: string[];
   guardrailHeading: string;
   guardrail: string;
+  actionLinks?: {
+    href: string;
+    title: string;
+    description: string;
+  }[];
   related: string[];
   faqs: UseCaseFaq[];
 };
@@ -282,6 +287,75 @@ export const USE_CASES: UseCasePage[] = [
     faqs: [
       { q: "How many videos can I transcribe together?", a: "Free users can compare up to three public videos. Pro campaign audits support up to ten URLs within the existing monthly transcript and minute allowances." },
       { q: "What happens when one URL fails?", a: "The failed source remains visible in the evidence set instead of silently disappearing, so the exported result does not pretend the batch was complete." },
+    ],
+  },
+  {
+    slug: "tiktok-transcript-for-ugc-agencies",
+    title: "TikTok Transcripts for UGC Agencies — Review and Handoff",
+    description:
+      "Turn public or rights-cleared UGC videos into source-linked transcripts, script evidence, review notes, and client-ready campaign handoffs.",
+    eyebrow: "Agency workflow",
+    h1: "TikTok Transcripts",
+    h1Accent: "For UGC Agencies",
+    subhead:
+      "Review creator scripts in batches, keep claims and corrections tied to each source, and hand clients evidence they can audit instead of an unlabeled transcript dump.",
+    toolMode: "script",
+    introHeading: "Move campaign review from replay loops to source-linked evidence",
+    intro:
+      "UGC agencies often receive creator drafts, live posts, and competitor examples across several chats and spreadsheets. A transcript is useful only when the team can trace every hook, product claim, proof point, and requested revision back to the correct video and timestamp. This workflow keeps that provenance intact while turning spoken content into a consistent review and client-handoff format.",
+    workflowHeading: "A repeatable agency review workflow",
+    workflow: [
+      "Collect only public or rights-cleared individual video URLs and assign each one a creator, campaign, audience, and review purpose.",
+      "Process a focused batch, then correct brand names, offer details, numbers, prohibited claims, and unclear lines against the source audio.",
+      "Review Hook, Problem, Solution, Proof, and CTA fields beside timestamps so requested changes point to observable script evidence.",
+      "Export a source-linked evidence matrix or client brief, retain failures and open questions, and save approved work to the Library for later comparison.",
+    ],
+    outputHeading: "What an agency can hand off",
+    outputs: [
+      "A creator-by-creator transcript set with public source URLs and status",
+      "Timestamped notes for hooks, claims, proof, offer details, and calls to action",
+      "A CSV evidence matrix for campaign-wide comparison and filtering",
+      "A Markdown client brief that preserves corrections, failures, and unanswered review questions",
+    ],
+    guardrailHeading: "A transcript supports review; it does not grant usage rights or prove performance",
+    guardrail:
+      "Confirm creator permissions, campaign agreements, privacy obligations, and brand-claim requirements before processing or redistributing material. Do not copy competitor scripts, infer sales from views, or present an AI transcript as proof that a product claim is accurate. Human review remains necessary for names, numbers, regulated claims, and final client approval.",
+    actionLinks: [
+      {
+        href: "/batch",
+        title: "Build an evidence matrix",
+        description: "Compare up to three public videos on Free or ten on Pro without losing source-level status.",
+      },
+      {
+        href: "/tiktok-transcript-with-timestamps",
+        title: "Review timestamped transcripts",
+        description: "Return to uncertain names, claims, and product details without scrubbing through the whole video.",
+      },
+      {
+        href: "/library",
+        title: "Save approved campaign work",
+        description: "Keep signed-in transcript and evidence records available for later review and reuse.",
+      },
+      {
+        href: "/#pricing",
+        title: "Compare Free and Pro limits",
+        description: "Choose a plan based on monthly transcript, translation, batch, and Library needs.",
+      },
+    ],
+    related: ["batch-tiktok-transcription", "tiktok-ad-transcript", "tiktok-competitor-analysis"],
+    faqs: [
+      {
+        q: "Can a UGC agency review several TikTok scripts together?",
+        a: "Yes. The Batch workspace keeps each URL, source status, transcript, timestamp, and message field separate while producing a comparable evidence matrix. Free supports up to three URLs and Pro campaign audits up to ten.",
+      },
+      {
+        q: "Does ReelTranscript score which UGC creative will win?",
+        a: "No. It structures observable script evidence. Predicting performance also requires creative, audience, spend, placement, timing, and conversion data that a transcript alone cannot provide.",
+      },
+      {
+        q: "Can I send the result to a client?",
+        a: "You can export an evidence CSV or Markdown brief. Review errors, rights, confidential information, and client-specific claim requirements before sharing it.",
+      },
     ],
   },
   {

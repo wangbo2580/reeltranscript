@@ -35,6 +35,54 @@ export const SEARCH_INTENTS = {
       "tiktok script downloader",
     ],
   },
+  translateToEnglish: {
+    owner: "/translate-tiktok-video-to-english",
+    label: "Translate TikTok Video to English",
+    title: "Translate TikTok Video to English — Bilingual Transcript",
+    description:
+      "Translate a public TikTok's spoken audio into English with aligned source text, timestamps, and bilingual subtitle exports.",
+    queries: [
+      "translate tiktok video to english",
+      "tiktok video translator to english",
+      "translate tiktok audio to english",
+    ],
+  },
+  translateFromRussian: {
+    owner: "/translate-tiktok-from-russian",
+    label: "Translate Russian TikTok to English",
+    title: "Translate Russian TikTok to English — Timed Transcript",
+    description:
+      "Turn spoken Russian from a public TikTok into an editable English transcript with the source text and timestamps retained.",
+    queries: [
+      "translate russian tiktok to english",
+      "russian tiktok translator",
+      "translate tiktok from russian",
+    ],
+  },
+  timestampedTranscript: {
+    owner: "/tiktok-transcript-with-timestamps",
+    label: "TikTok Transcript with Timestamps",
+    title: "TikTok Transcript With Timestamps — Free Generator",
+    description:
+      "Create an editable TikTok transcript with source timestamps, then copy the text or export timed subtitle files.",
+    queries: [
+      "tiktok transcript with timestamps",
+      "timestamped tiktok transcript",
+      "tiktok transcript timecodes",
+    ],
+  },
+  transcriptAlternatives: {
+    owner: "/tiktok-transcript-generator-alternatives",
+    label: "TikTok Transcript Generator Alternatives",
+    title: "TikTok Transcript Generator Alternatives — 5 Tools Compared",
+    description:
+      "Compare TikTok transcript tools by free limits, pricing model, timestamps, translation, batch workflow, and best-fit use case.",
+    queries: [
+      "tiktok transcript generator alternatives",
+      "best tiktok transcript generator",
+      "tiktok transcription tools comparison",
+    ],
+  },
 } as const satisfies Record<string, SearchIntent>;
 
 export type SearchIntentKey = keyof typeof SEARCH_INTENTS;

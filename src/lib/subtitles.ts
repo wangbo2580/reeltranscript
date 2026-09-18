@@ -62,10 +62,14 @@ export function parseSubtitles(raw: string): Cue[] {
       .join("\n")
       .trim();
 
+    const startMs = timeToMs(m[1]);
+    const endMs = timeToMs(m[2]);
+    if (endMs <= startMs) continue;
+
     cues.push({
       index: index++,
-      startMs: timeToMs(m[1]),
-      endMs: timeToMs(m[2]),
+      startMs,
+      endMs,
       text: body,
     });
   }
@@ -102,9 +106,82 @@ export function cuesToVtt(cues: Cue[]): string {
 
 /** Shift every cue by deltaMs (can be negative). Clamps at 0. */
 export function shiftCues(cues: Cue[], deltaMs: number): Cue[] {
+  const earliestStart = cues.reduce(
+    (earliest, cue) => Math.min(earliest, cue.startMs),
+    Number.POSITIVE_INFINITY,
+  );
+  const safeDelta = Number.isFinite(earliestStart)
+    ? Math.max(Math.round(deltaMs), -earliestStart)
+    : Math.round(deltaMs);
   return cues.map((c) => ({
     ...c,
-    startMs: Math.max(0, c.startMs + deltaMs),
-    endMs: Math.max(0, c.endMs + deltaMs),
+    startMs: c.startMs + safeDelta,
+    endMs: c.endMs + safeDelta,
   }));
+}
+
+export type MergeMode = "append" | "interleave";
+
+/** Merge several subtitle tracks and rebuild cue numbering. */
+export function mergeCueTracks(
+  tracks: Cue[][],
+  mode: MergeMode,
+  gapMs = 0,
+): Cue[] {
+  const validTracks = tracks.filter((track) => track.length > 0);
+  if (validTracks.length === 0) return [];
+
+  const merged: Cue[] = [];
+  let cursorMs: number | null = null;
+  const safeGapMs = Math.max(0, Math.round(gapMs));
+
+  for (const track of validTracks) {
+    if (mode === "interleave") {
+      merged.push(...track.map((cue) => ({ ...cue })));
+      continue;
+    }
+
+    const firstStart = Math.min(...track.map((cue) => cue.startMs));
+    const offset: number = cursorMs === null ? 0 : cursorMs - firstStart;
+    const shifted: Cue[] = track.map((cue): Cue => ({
+      ...cue,
+      startMs: cue.startMs + offset,
+      endMs: cue.endMs + offset,
+    }));
+    merged.push(...shifted);
+    cursorMs = Math.max(...shifted.map((cue) => cue.endMs)) + safeGapMs;
+  }
+
+  return merged
+    .sort((a, b) => a.startMs - b.startMs || a.endMs - b.endMs)
+    .map((cue, index) => ({ ...cue, index: index + 1 }));
+}
+
+const STANDALONE_TIMESTAMP = /^\s*(?:\[|\()?\d{1,2}:\d{2}(?::\d{2})?(?:[,.]\d{1,3})?(?:\]|\))?\s*(?:[-–—|:]\s*)?/;
+const ARROW_TIMESTAMP = /^\s*\d{1,2}:\d{2}(?::\d{2})?[,.]\d{1,3}\s*-->\s*\d{1,2}:\d{2}(?::\d{2})?[,.]\d{1,3}.*$/;
+
+/** Remove common transcript/subtitle timestamps while preserving readable text. */
+export function stripTranscriptTimestamps(raw: string): string {
+  const normalized = raw.replace(/^﻿/, "").replace(/\r\n?/g, "\n").trim();
+  if (!normalized) return "";
+
+  const lines = normalized.split("\n").map((line) => line.trim());
+  const cleaned: string[] = [];
+
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index];
+    if (!line || /^WEBVTT(?:\s|$)/i.test(line) || ARROW_TIMESTAMP.test(line)) continue;
+
+    // An SRT cue number is only structural when the next non-empty line is a time range.
+    // Numeric-only transcript content (prices, counts, answers) must remain intact.
+    if (/^\d+$/.test(line)) {
+      const nextNonEmpty = lines.slice(index + 1).find(Boolean) ?? "";
+      if (ARROW_TIMESTAMP.test(nextNonEmpty)) continue;
+    }
+
+    const withoutTimestamp = line.replace(STANDALONE_TIMESTAMP, "").trim();
+    if (withoutTimestamp) cleaned.push(withoutTimestamp);
+  }
+
+  return cleaned.join("\n");
 }
