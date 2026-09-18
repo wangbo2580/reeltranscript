@@ -24,6 +24,7 @@ export class TranscribeError extends Error {
     readonly reason: string = "transcription_rejected",
     readonly phase: "configuration" | "submit" | "poll" | "result" = "result",
     readonly upstreamStatus?: number,
+    readonly providerCode?: string,
   ) {
     super(message);
   }
@@ -33,6 +34,64 @@ const POLL_INTERVAL_MS = 2000;
 const POLL_TIMEOUT_MS = 90_000;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+type ProviderTaskOutput = {
+  task_status?: string;
+  code?: string;
+  results?: Array<{
+    transcription_url?: string;
+    subtask_status?: string;
+    code?: string;
+  }>;
+};
+
+function safeProviderCode(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const code = value.trim();
+  return code.length > 0 && code.length <= 80 && /^[a-z0-9._-]+$/i.test(code)
+    ? code
+    : undefined;
+}
+
+function providerTaskError(output: ProviderTaskOutput): TranscribeError {
+  const failedResult = output.results?.find((result) => result.subtask_status === "FAILED");
+  const providerCode = safeProviderCode(failedResult?.code ?? output.code);
+  const normalized = providerCode?.toLowerCase() ?? "";
+
+  if (normalized.includes("downloadfailed") || normalized.includes("file_download_failed")) {
+    return new TranscribeError(
+      "The transcription service could not fetch the uploaded audio. Please upload it again.",
+      503,
+      "provider_download_failed",
+      "poll",
+      undefined,
+      providerCode,
+    );
+  }
+  if (
+    normalized.includes("no_valid_audio") ||
+    normalized.includes("invalid_audio") ||
+    normalized.includes("invalidfile") ||
+    normalized.includes("unsupported_format")
+  ) {
+    return new TranscribeError(
+      "No recognizable speech was found. Check that the file plays correctly and contains clear speech.",
+      422,
+      "invalid_audio",
+      "poll",
+      undefined,
+      providerCode,
+    );
+  }
+  return new TranscribeError(
+    "The service could not process this audio. Try a different audio file; contact support if it repeats.",
+    422,
+    "provider_task_failed",
+    "poll",
+    undefined,
+    providerCode,
+  );
+}
 
 // Only our own classifications escape this adapter; upstream messages may contain
 // signed media URLs or other customer data. Never retry a billable submission.
@@ -95,24 +154,19 @@ async function pollTask(env: AppEnv, taskId: string): Promise<string> {
     const res = await providerFetch(`${env.FUNASR_BASE_URL}/api/v1/tasks/${encodeURIComponent(taskId)}`, "poll", {
       headers: { Authorization: `Bearer ${env.ALIYUN_ASR_API_KEY}` },
     });
-    const body = (await res.json().catch(() => null)) as {
-      output?: {
-        task_status?: string;
-        results?: Array<{ transcription_url?: string; subtask_status?: string }>;
-      };
-    } | null;
+    const body = (await res.json().catch(() => null)) as { output?: ProviderTaskOutput } | null;
     const status = body?.output?.task_status;
 
     if (status === "SUCCEEDED") {
       if (body?.output?.results?.[0]?.subtask_status === "FAILED") {
-        throw new TranscribeError("The service could not process this audio. Try a different video or an audio upload; contact support if it repeats.", 422, "provider_task_failed", "poll");
+        throw providerTaskError(body.output);
       }
       const url = body?.output?.results?.[0]?.transcription_url;
       if (typeof url !== "string" || !url.trim()) throw new TranscribeError("Transcription finished but returned no result. Please try again later.", 503, "missing_result_url", "poll");
       return url;
     }
     if (status === "FAILED") {
-      throw new TranscribeError("The service could not process this audio. Try a different video or an audio upload; contact support if it repeats.", 422, "provider_task_failed", "poll");
+      throw providerTaskError(body?.output ?? {});
     }
     if (status !== "PENDING" && status !== "RUNNING") {
       throw new TranscribeError("The transcription service returned an invalid response. Please try again later.", 503, "invalid_response", "poll");

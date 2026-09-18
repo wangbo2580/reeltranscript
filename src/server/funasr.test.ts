@@ -44,6 +44,26 @@ describe("ASR failure diagnostics (mocked, no paid calls)", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(response({ output: { task_id: "task" } })).mockResolvedValueOnce(response({ output })));
     await expect(transcribe(env, "private")).rejects.toMatchObject({ reason, phase: "poll" });
   });
+  it.each([
+    [
+      { task_status: "SUCCEEDED", results: [{ subtask_status: "FAILED", code: "InvalidFile.DownloadFailed" }] },
+      { reason: "provider_download_failed", status: 503, providerCode: "InvalidFile.DownloadFailed" },
+    ],
+    [
+      { task_status: "FAILED", code: "NO_VALID_AUDIO_ERROR" },
+      { reason: "invalid_audio", status: 422, providerCode: "NO_VALID_AUDIO_ERROR" },
+    ],
+  ])("turns safe provider task codes into actionable failures", async (output, expected) => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(response({ output: { task_id: "task" } })).mockResolvedValueOnce(response({ output })));
+    await expect(transcribe(env, "private")).rejects.toMatchObject({ ...expected, phase: "poll" });
+  });
+  it("never exposes an unsafe provider task code", async () => {
+    const output = { task_status: "FAILED", code: "secret https://customer.example/private" };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(response({ output: { task_id: "task" } })).mockResolvedValueOnce(response({ output })));
+    const error = await transcribe(env, "private").catch(e => e);
+    expect(error).toMatchObject({ reason: "provider_task_failed", providerCode: undefined });
+    expect(error.message).not.toMatch(/secret|customer/);
+  });
   it("rejects malformed submission JSON", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("not json")));
     await expect(transcribe(env, "private")).rejects.toMatchObject({ reason: "invalid_response", phase: "submit" });

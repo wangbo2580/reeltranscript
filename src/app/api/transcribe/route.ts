@@ -318,7 +318,13 @@ export async function POST(req: Request): Promise<Response> {
     }
     if (err instanceof TranscribeError) {
       const reference = crypto.randomUUID();
-      console.error("transcription_failure", { reference, reason: err.reason, phase: err.phase, upstreamStatus: err.upstreamStatus });
+      console.error("transcription_failure", {
+        reference,
+        reason: err.reason,
+        phase: err.phase,
+        upstreamStatus: err.upstreamStatus,
+        providerCode: err.providerCode,
+      });
       await observeFunnel("transcription_failed", "failed", err.reason);
       return errorJson(quotaProtected(`${err.message} Support reference: ${reference}.`), err.status, {
         stage: "transcription",
