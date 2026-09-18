@@ -55,3 +55,12 @@ Deployment and Google recrawl are separate states. After deployment, request rec
 `PRODUCTION_VERIFIED / INDEXNOW_ACCEPTED / GOOGLE_RECRAWL_NEEDS_MANUAL_GSC / EFFECT_INCONCLUSIVE`
 
 The production signals are now internally consistent. Actual page ownership remains an outcome metric and must be evaluated after Google recrawls the changed URLs.
+
+## Google recrawl follow-up — 2026-09-18
+
+- Google Search Console URL Inspection confirmed that both `/` and `/tiktok-script-extractor` were already indexed before the request.
+- At approximately 15:30 Asia/Shanghai, **Request indexing** completed successfully for both URLs. GSC showed **Indexing requested** and confirmed that each URL was added to the priority crawl queue.
+- No CAPTCHA bypass, repeated submission, sitemap resubmission, or unrelated URL request was attempted.
+- This closes the manual submission boundary only. Recrawl, query ownership, ranking, impressions, and clicks remain outcome metrics for D3/D7 comparison.
+
+Updated state: `PRODUCTION_VERIFIED / GOOGLE_RECRAWL_REQUESTED / EFFECT_INCONCLUSIVE`.

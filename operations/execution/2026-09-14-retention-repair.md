@@ -54,3 +54,14 @@ No route, sitemap entry, pricing, Creem configuration, entitlement, provider rou
 `PRODUCTION_DEPLOYED / ANONYMOUS_RETENTION_FLOW_VERIFIED / PAID_CONTRACT_VERIFIED / SIGNED_IN_SAVE_E2E_NEEDS_AUTHENTICATED_USER`
 
 The release is live. A full Google account round trip and authenticated Library write were not performed because no test account authorization was available; this boundary must be checked on the first authorized signed-in session or natural save event. Deployment success is not evidence of retention improvement.
+
+## Authenticated production follow-up — 2026-09-18
+
+- Reused the authorized signed-in owner session and an existing device-local transcript result. No new transcription was started, so the account's `0 remaining today` allowance was not bypassed or consumed further.
+- Production Library baseline was `0 of 0 saved`.
+- The first-position **Save to Library** action completed and changed to **Saved ✓**.
+- Opening Library showed `1 of 1 saved`; the saved item reopened with transcript text, source link, correction field, research title/tags, copy, download, and delete controls present.
+- Remote D1 read-only verification immediately after the UI flow returned `saved_total=1`, `latest_saved_at=2026-09-18 07:39:28`, `rows_written=0`, and `changed_db=false` for the verification query.
+- No customer account, active paid subscription, checkout, billing state, or production secret was modified. The QA item remains in the owner's private Library; it was not deleted because deletion was outside this verification scope.
+
+Updated state: `PRODUCTION_VERIFIED / SIGNED_IN_SAVE_E2E_PASS / LIBRARY_REOPEN_PASS / NATURAL_RETENTION_EFFECT_INCONCLUSIVE`.
