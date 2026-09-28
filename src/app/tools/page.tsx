@@ -82,6 +82,27 @@ export default function ToolsIndexPage() {
               </Link>
             ))}
           </div>
+          <div className="mx-auto mt-8 max-w-[900px] rounded-2xl border border-iris/25 bg-overlay p-5 sm:p-6">
+            <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-irislight">Subtitle repair workflow</p>
+            <h2 className="mt-2 text-xl font-bold text-ink">Clean, combine, or re-sync an existing subtitle file</h2>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
+              These tasks do not generate a new transcript. Choose the exact repair you need so the source timing and text remain under your control.
+            </p>
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              <Link href="/tools/remove-timestamps-from-transcript" className="rounded-xl border border-line bg-surface p-4 transition-colors hover:border-iris">
+                <span className="text-sm font-bold text-ink">Remove timestamps</span>
+                <span className="mt-1 block text-xs leading-5 text-muted">Keep readable transcript text and discard timing controls.</span>
+              </Link>
+              <Link href="/tools/merge-srt-files" className="rounded-xl border border-line bg-surface p-4 transition-colors hover:border-iris">
+                <span className="text-sm font-bold text-ink">Merge SRT files</span>
+                <span className="mt-1 block text-xs leading-5 text-muted">Combine consecutive parts or tracks and rebuild cue numbers.</span>
+              </Link>
+              <Link href="/tools/srt-time-shifter" className="rounded-xl border border-line bg-surface p-4 transition-colors hover:border-iris">
+                <span className="text-sm font-bold text-ink">Shift subtitle timing</span>
+                <span className="mt-1 block text-xs leading-5 text-muted">Move every cue earlier or later by one precise offset.</span>
+              </Link>
+            </div>
+          </div>
         </section>
       </main>
       <Footer />

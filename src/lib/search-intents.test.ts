@@ -33,6 +33,7 @@ describe("search intent ownership", () => {
     expect(SEARCH_INTENTS.transcriptAlternatives.owner).toBe(
       "/tiktok-transcript-generator-alternatives",
     );
+    expect(SEARCH_INTENTS.transcriptApi.owner).toBe("/tiktok-transcript-api");
 
     const owners = Object.values(SEARCH_INTENTS).map((intent) => intent.owner);
     expect(new Set(owners).size).toBe(owners.length);

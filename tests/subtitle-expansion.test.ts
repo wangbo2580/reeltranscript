@@ -77,6 +77,11 @@ test("subtitle workflow primitives clean, merge, and shift without corrupting cu
 test("the second subtitle batch has seven distinct, substantive, indexable tools", () => {
   const routes = sitemap();
   const tools = SECOND_BATCH.map((slug) => FUNNEL_TOOLS.find((tool) => tool.slug === slug));
+  const updatedForRepairLinks = new Set([
+    "srt-to-vtt",
+    "vtt-to-txt",
+    "subtitle-converter",
+  ]);
 
   assert.ok(tools.every(Boolean));
   assert.equal(new Set(tools.map((tool) => tool!.meta.title)).size, SECOND_BATCH.length);
@@ -90,6 +95,9 @@ test("the second subtitle batch has seven distinct, substantive, indexable tools
       (route) => route.url === `https://reeltranscript.com/tools/${tool!.slug}`,
     );
     assert.ok(entry, `${tool!.slug} is missing from the sitemap`);
-    assert.equal(entry.lastModified, "2026-09-14");
+    assert.equal(
+      entry.lastModified,
+      updatedForRepairLinks.has(tool!.slug) ? "2026-09-28" : "2026-09-14",
+    );
   }
 });

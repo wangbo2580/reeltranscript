@@ -22,6 +22,11 @@ export const FEEDBACK_REASONS = [
   "awkward_translation",
   "meaning_changed",
   "names_or_slang",
+  "not_using_enough",
+  "temporary_project_finished",
+  "missing_feature",
+  "quality_or_reliability",
+  "price_or_value",
   "other",
 ] as const;
 

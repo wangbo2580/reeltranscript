@@ -1,29 +1,36 @@
+import Link from "next/link";
 import { SectionLabel } from "@/components/ui/SectionLabel";
 
 const CASES = [
   {
     role: "Performance Marketer",
+    href: "/use-cases/tiktok-competitor-analysis",
     before:
       "A shortlist of competitor videos, but no consistent view of their pains, offers, proof, and calls to action.",
     after:
       "Audit the same fields across every source, correct the draft, and keep the timestamp evidence attached.",
     bridge: "Shortlist → Evidence matrix → Test brief",
+    cta: "Review the competitor-analysis workflow",
   },
   {
     role: "UGC Agency",
+    href: "/use-cases/tiktok-transcript-for-ugc-agencies",
     before:
       "Sending clients or creators a folder of reference links and explaining the patterns again in every meeting.",
     after:
       "Export one reviewable brief with sources, evidence states, repeated hook terms, and failed links preserved.",
     bridge: "References → Reviewed audit → Client handoff",
+    cta: "Build a UGC agency handoff",
   },
   {
     role: "Creator Strategist",
+    href: "/use-cases/batch-tiktok-transcription",
     before:
       "Copying a transcript into a general AI tool and losing the connection between its advice and the actual video.",
     after:
       "Keep the transcript beside every structure note and mark unsupported sections as unresolved instead of invented.",
     bridge: "Transcript → Traceable insight → Original direction",
+    cta: "Compare a focused batch",
   },
 ];
 
@@ -38,7 +45,7 @@ export function UseCases() {
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {CASES.map((c) => (
-            <div key={c.role} className="rounded-xl border border-line bg-surface p-6">
+            <article key={c.role} className="rounded-xl border border-line bg-surface p-6">
               <div className="mb-4 text-xs font-bold uppercase tracking-[0.07em] text-iris">
                 {c.role}
               </div>
@@ -49,7 +56,10 @@ export function UseCases() {
                 <strong className="text-body">After:</strong> {c.after}
               </p>
               <p className="text-[13px] font-semibold text-irislight">{c.bridge}</p>
-            </div>
+              <Link href={c.href} className="mt-4 inline-flex text-sm font-semibold text-irislight underline decoration-iris/35 underline-offset-4">
+                {c.cta}
+              </Link>
+            </article>
           ))}
         </div>
       </div>

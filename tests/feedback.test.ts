@@ -115,3 +115,25 @@ test("account email cannot be selected without follow-up consent", () => {
     false,
   );
 });
+
+test("cancellation feedback accepts a structured reason without requiring free-form text", () => {
+  const parsed = parseFeedbackInput({
+    category: "account_or_billing",
+    sentiment: -1,
+    reason: "not_using_enough",
+    followUpConsent: true,
+    useAccountEmail: true,
+    context: {
+      source: "account",
+      pagePath: "/account?checkout_id=private",
+      workflowMode: "account",
+      platform: "unknown",
+    },
+  });
+  assert.equal(parsed.ok, true);
+  if (!parsed.ok) return;
+  assert.equal(parsed.value.reason, "not_using_enough");
+  assert.equal(parsed.value.context.pagePath, "/account");
+  assert.equal(parsed.value.message, null);
+  assert.equal(parsed.value.useAccountEmail, true);
+});

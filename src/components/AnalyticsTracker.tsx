@@ -40,8 +40,12 @@ export function AnalyticsTracker() {
       if (pathname === "/tiktok-transcript-with-timestamps") return { platform: "tiktok", workflow_mode: "single", landing_type: "timestamped_transcript" };
       if (pathname === "/tiktok-transcript-generator-alternatives") return { platform: "tiktok", workflow_mode: "comparison", landing_type: "alternatives" };
       if (pathname === "/tiktok-script-extractor") return { platform: "tiktok", workflow_mode: "single", landing_type: "script_extractor" };
+      if (pathname === "/tiktok-transcript-api") return { platform: "tiktok", workflow_mode: "api", landing_type: "api_early_access" };
+      if (pathname === "/tools") return { platform: "unknown", workflow_mode: "utility", landing_type: "tools_hub" };
       if (pathname.startsWith("/tools/")) return { platform: "upload", workflow_mode: "single", landing_type: "utility_tool", landing_slug: pathname.slice(7) };
+      if (pathname === "/use-cases") return { platform: "tiktok", workflow_mode: "guided", landing_type: "use_case_hub" };
       if (pathname.startsWith("/use-cases/")) return { platform: "tiktok", workflow_mode: "guided", landing_type: "use_case", landing_slug: pathname.slice(11) };
+      if (pathname === "/blog" || pathname.startsWith("/blog/")) return { platform: "tiktok", workflow_mode: "content", landing_type: "guide" };
       if (pathname === "/instagram-transcript-generator") return { platform: "instagram", workflow_mode: "single", landing_type: "transcript_beta" };
       return null;
     },

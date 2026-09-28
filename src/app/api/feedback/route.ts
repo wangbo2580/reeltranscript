@@ -2,11 +2,20 @@ import { currentUser, isPro } from "@/server/auth";
 import { getEnv } from "@/server/env";
 import { parseFeedbackInput } from "@/server/feedback";
 import { clientIp, errorJson, hmacSha256Hex, json } from "@/server/http";
+import { recordFunnelEvent, recordMetricSafely } from "@/server/metrics";
 
 export const dynamic = "force-dynamic";
 
 const MAX_BODY_BYTES = 12_000;
 const MAX_PER_HOUR = 8;
+const CANCELLATION_REASONS = new Set([
+  "not_using_enough",
+  "temporary_project_finished",
+  "missing_feature",
+  "quality_or_reliability",
+  "price_or_value",
+  "other",
+]);
 
 function slackSafe(value: string): string {
   return value.replaceAll("&", "＆").replaceAll("<", "‹").replaceAll(">", "›").replaceAll("@", "＠");
@@ -131,6 +140,28 @@ export async function POST(req: Request): Promise<Response> {
       value.context.viewport,
     )
     .run();
+
+  const isCancellationReason = Boolean(
+    user
+      && value.category === "account_or_billing"
+      && value.context.source === "account"
+      && value.reason
+      && CANCELLATION_REASONS.has(value.reason),
+  );
+  if (isCancellationReason) {
+    await recordMetricSafely(
+      recordFunnelEvent(env, {
+        platform: "not_applicable",
+        provider: "creem",
+        loginState: "signed_in",
+        workflowMode: "billing",
+        event: "cancellation_reason_submitted",
+        outcome: "succeeded",
+        reason: value.reason ?? "other",
+      }),
+      "cancellation_reason_submitted",
+    );
+  }
 
   await notifySlack(env.FEEDBACK_SLACK_WEBHOOK_URL, { ok: true, value: resolvedFeedback });
 

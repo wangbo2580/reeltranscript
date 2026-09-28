@@ -28,7 +28,7 @@ export const SEO_CARDS: SeoCard[] = [
     title: SEARCH_INTENTS.scriptExtractor.label,
     desc: "Extract the spoken script, then review the Hook, Problem, Solution, Proof, and CTA",
   },
-  { href: "/tiktok-transcript-api", title: "TikTok Transcript API", desc: "Request early access for agent, RAG, and automation workflows" },
+  { href: SEARCH_INTENTS.transcriptApi.owner, title: SEARCH_INTENTS.transcriptApi.label, desc: "Request early access for agent, RAG, and automation workflows" },
   { href: "/use-cases", title: "TikTok Transcript Workflows", desc: "Use transcripts for AI, research, ad review, repurposing, and batch analysis" },
   { href: "/tiktok-transcript-generator-alternatives", title: "TikTok Transcript Tool Comparison", desc: "Compare free limits, pricing, batch workflows, exports, and storage" },
   { href: "/instagram-transcript-generator", title: "Instagram Reel Transcript", desc: "Public Reel transcription in beta" },

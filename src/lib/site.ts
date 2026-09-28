@@ -63,7 +63,7 @@ export const FOOTER_GROWTH_LINKS: NavItem[] = [
     label: SEARCH_INTENTS.scriptExtractor.label,
     href: SEARCH_INTENTS.scriptExtractor.owner,
   },
-  { label: "TikTok Transcript API", href: "/tiktok-transcript-api" },
+  { label: SEARCH_INTENTS.transcriptApi.label, href: SEARCH_INTENTS.transcriptApi.owner },
   { label: "Transcript with Timestamps", href: "/tiktok-transcript-with-timestamps" },
   ...(PUBLIC_FEATURES.translator
     ? [{ label: "Translate TikTok to English", href: "/translate-tiktok-video-to-english" }]

@@ -79,17 +79,17 @@ test("the API demand-capture page is indexable without claiming the API is alrea
     (item) => item.url === "https://reeltranscript.com/tiktok-transcript-api",
   );
   assert.ok(apiEntry);
-  assert.equal(apiEntry.lastModified, "2026-09-14");
+  assert.equal(apiEntry.lastModified, "2026-09-28");
 });
 
 test("the sitemap sends truthful release dates for the current acquisition pages", () => {
   const entries = sitemap();
   const expectedDates = new Map([
-    ["", "2026-09-15"],
+    ["", "2026-09-28"],
     ["/tiktok-script-extractor", "2026-09-15"],
     ["/blog", "2026-09-15"],
     ["/blog/transcribe-tiktok-video", "2026-09-15"],
-    ["/tools", "2026-09-15"],
+    ["/tools", "2026-09-28"],
     ["/tiktok-subtitle-downloader", "2026-09-03"],
     ["/tiktok-translator", "2026-09-03"],
     ["/blog/how-to-get-tiktok-transcript", "2026-09-03"],

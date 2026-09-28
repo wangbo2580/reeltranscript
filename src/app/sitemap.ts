@@ -36,13 +36,16 @@ const HIGH_PRIORITY_ROUTES = new Set<string>([
 ]);
 
 const TOOL_LAST_MODIFIED: Partial<Record<(typeof LAUNCH_TOOLS)[number], string>> = {
-  "srt-to-vtt": "2026-09-14",
-  "vtt-to-txt": "2026-09-14",
+  "srt-to-vtt": "2026-09-28",
+  "vtt-to-txt": "2026-09-28",
   "srt-to-word": "2026-09-14",
   "vtt-to-word": "2026-09-14",
   "srt-to-pdf": "2026-09-14",
   "vtt-to-pdf": "2026-09-14",
-  "subtitle-converter": "2026-09-14",
+  "subtitle-converter": "2026-09-28",
+  "srt-to-txt": "2026-09-28",
+  "vtt-to-srt": "2026-09-28",
+  "srt-editor": "2026-09-28",
   "remove-timestamps-from-transcript": "2026-09-18",
   "merge-srt-files": "2026-09-18",
   "srt-time-shifter": "2026-09-18",
@@ -60,11 +63,11 @@ function getRoutePriority(route: string): number {
 // Only publish dates for changes we can tie to a real content or product release.
 // Do not use the current request time: that would make every crawl look like an update.
 const LAST_MODIFIED: Partial<Record<(typeof STATIC_ROUTES)[number], string>> = {
-  "/": "2026-09-15",
+  "/": "2026-09-28",
   "/tiktok-subtitle-downloader": "2026-09-03",
   "/tiktok-translator": "2026-09-03",
   "/tiktok-script-extractor": "2026-09-15",
-  "/tiktok-transcript-api": "2026-09-14",
+  "/tiktok-transcript-api": "2026-09-28",
   "/translate-tiktok-video-to-english": "2026-09-18",
   "/translate-tiktok-from-russian": "2026-09-18",
   "/tiktok-transcript-with-timestamps": "2026-09-18",
@@ -72,7 +75,7 @@ const LAST_MODIFIED: Partial<Record<(typeof STATIC_ROUTES)[number], string>> = {
   "/blog": "2026-09-15",
   "/blog/how-to-get-tiktok-transcript": "2026-09-03",
   "/blog/transcribe-tiktok-video": "2026-09-15",
-  "/use-cases": "2026-09-14",
+  "/use-cases": "2026-09-28",
   ...Object.fromEntries(
     STATIC_ROUTES.filter((route) => route.startsWith("/use-cases/")).map((route) => [route, "2026-09-14"]),
   ),
@@ -92,7 +95,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const toolEntries = [
     {
       url: `${SITE.url}/tools`,
-      lastModified: "2026-09-15",
+      lastModified: "2026-09-28",
       changeFrequency: "monthly" as const,
       priority: 0.7,
     },

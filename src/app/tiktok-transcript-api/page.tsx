@@ -5,17 +5,19 @@ import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { SectionLabel } from "@/components/ui/SectionLabel";
 import { safeJsonLd } from "@/lib/json-ld";
+import { SEARCH_INTENTS } from "@/lib/search-intents";
+
+const searchIntent = SEARCH_INTENTS.transcriptApi;
 
 export const metadata: Metadata = {
-  title: "TikTok Transcript API — Request Early Access",
-  description:
-    "Request early access to a planned TikTok transcript API for public-video transcription, timestamps, structured errors, and usage-based workflows.",
-  alternates: { canonical: "/tiktok-transcript-api" },
+  title: searchIntent.title,
+  description: searchIntent.description,
+  alternates: { canonical: searchIntent.owner },
   openGraph: {
     title: "TikTok Transcript API — Early Access",
     description:
       "Tell us your expected volume and workflow while we build toward a reliable public TikTok transcript API.",
-    url: "/tiktok-transcript-api",
+    url: searchIntent.owner,
   },
 };
 
@@ -42,7 +44,7 @@ export default function TikTokTranscriptApiPage() {
         "@type": "WebPage",
         name: "TikTok Transcript API Early Access",
         description: metadata.description,
-        url: "https://reeltranscript.com/tiktok-transcript-api",
+        url: `https://reeltranscript.com${searchIntent.owner}`,
       },
       {
         "@type": "FAQPage",

@@ -14,6 +14,22 @@ const STATUSES = ["new", "reviewed", "planned", "shipped", "declined", "resolved
 const STATUS_LABEL: Record<string, string> = { new: "新反馈", reviewed: "已查看", planned: "已规划", shipped: "已上线", declined: "暂不做", resolved: "已解决", closed: "已关闭" };
 const CATEGORY_LABEL: Record<string, string> = { transcript_quality: "转录质量", translation_quality: "翻译质量", product_idea: "功能建议", service_request: "服务建议", account_or_billing: "账号与付费", bug: "故障", other: "其他" };
 const CHECKOUT_REASON_LABEL: Record<string, string> = { tax_or_total: "税费或总价", payment_method: "缺少付款方式", payment_verification: "支付验证失败", checkout_trust: "不信任结账页", price_or_value: "价格或价值感", not_ready: "暂未准备购买", technical_error: "技术错误", other: "其他原因" };
+const FEEDBACK_REASON_LABEL: Record<string, string> = {
+  saved_time: "节省时间",
+  wrong_words: "词语错误",
+  missing_sections: "内容缺失",
+  timestamps_off: "时间戳不准",
+  wrong_language: "语言识别错误",
+  awkward_translation: "译文不自然",
+  meaning_changed: "译文改变原意",
+  names_or_slang: "名称或俚语错误",
+  not_using_enough: "使用频率不足",
+  temporary_project_finished: "短期项目已结束",
+  missing_feature: "缺少关键功能",
+  quality_or_reliability: "质量或稳定性不足",
+  price_or_value: "价格或价值感",
+  other: "其他原因",
+};
 const FILTERS = [["all", "全部"], ["new", "新反馈"], ["ideas", "功能建议"], ["services", "服务建议"], ["problems", "问题反馈"]] as const;
 
 function dateLabel(value: string) {
@@ -88,7 +104,7 @@ export function FeedbackInbox() {
     {error && !authStatus ? <p className="mt-4 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200" role="alert">{error}</p> : null}
     <section className="mt-5 space-y-3">{visible.map((item) => <article key={item.id} className="rounded-2xl border border-line bg-surface p-5 shadow-featured">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start"><div className="flex flex-wrap items-center gap-2 text-xs"><span className="rounded-full bg-iris/15 px-2.5 py-1 font-semibold text-irislight">{CATEGORY_LABEL[item.category] ?? item.category}</span>{item.usageFrequency ? <span className="rounded-full bg-linesub px-2.5 py-1">频率 · {item.usageFrequency}</span> : null}{item.valueSignal ? <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-emerald-300">价值 · {item.valueSignal}</span> : null}{item.followUpConsent && item.email ? <a href={`mailto:${item.email}`} className="rounded-full bg-violet-500/10 px-2.5 py-1 text-violet-300">可回访 · {item.email}</a> : null}</div><select aria-label="反馈状态" disabled={savingId === item.id} value={item.status} onChange={(event) => void updateStatus(item.id, event.target.value)} className="rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-body outline-none focus:border-iris">{STATUSES.map((status) => <option key={status} value={status}>{STATUS_LABEL[status]}</option>)}</select></div>
-      <p className="mt-4 whitespace-pre-wrap text-[15px] leading-7 text-ink">{item.message || "（无文字说明）"}</p><div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 border-t border-linesub pt-3 text-xs text-muted"><span>{dateLabel(item.createdAt)}</span><span>{item.pagePath || "未知页面"}</span><span>{item.source}</span>{item.plan ? <span>{item.plan}</span> : null}{item.reason ? <span>原因 · {item.reason}</span> : null}</div>
+      <p className="mt-4 whitespace-pre-wrap text-[15px] leading-7 text-ink">{item.message || "（无文字说明）"}</p><div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 border-t border-linesub pt-3 text-xs text-muted"><span>{dateLabel(item.createdAt)}</span><span>{item.pagePath || "未知页面"}</span><span>{item.source}</span>{item.plan ? <span>{item.plan}</span> : null}{item.reason ? <span>原因 · {FEEDBACK_REASON_LABEL[item.reason] ?? item.reason}</span> : null}</div>
     </article>)}{!visible.length ? <div className="rounded-2xl border border-dashed border-line py-16 text-center text-sm text-muted">当前筛选下没有反馈。</div> : null}</section>
   </div></main>;
 }

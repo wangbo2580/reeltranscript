@@ -83,6 +83,18 @@ export const SEARCH_INTENTS = {
       "tiktok transcription tools comparison",
     ],
   },
+  transcriptApi: {
+    owner: "/tiktok-transcript-api",
+    label: "TikTok Transcript API",
+    title: "TikTok Transcript API — Request Early Access",
+    description:
+      "Request early access to a planned TikTok transcript API for agents, RAG, automation, timestamps, structured errors, and usage-based workflows.",
+    queries: [
+      "tiktok transcript api",
+      "tiktok transcription api",
+      "tiktok video transcript api",
+    ],
+  },
 } as const satisfies Record<string, SearchIntent>;
 
 export type SearchIntentKey = keyof typeof SEARCH_INTENTS;

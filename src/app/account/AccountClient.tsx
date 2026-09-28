@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { SubscriptionRecoveryCard } from "@/components/billing/SubscriptionRecoveryCard";
 import { trackEvent, trackEventOncePerSession } from "@/lib/analytics";
 import { useAuth } from "@/lib/useAuth";
 
@@ -79,7 +80,7 @@ export function AccountClient() {
     };
   }, [auth.authenticated, auth.loading]);
 
-  async function openPortal() {
+  async function openPortal(location: "account" | "cancellation_recovery" = "account") {
     setPortalLoading(true);
     setError("");
     try {
@@ -93,8 +94,11 @@ export function AccountClient() {
       if (!response.ok || !payload?.portalUrl) {
         throw new Error(payload?.error || "Could not open billing management.");
       }
-      trackEvent("billing_portal_open", { provider: "creem" });
-      trackEvent("portal_open", { provider: "creem" });
+      trackEvent("billing_portal_open", { provider: "creem", location });
+      trackEvent("portal_open", { provider: "creem", location });
+      if (location === "cancellation_recovery") {
+        trackEvent("cancellation_recovery_portal_open", { provider: "creem" });
+      }
       window.location.href = payload.portalUrl;
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not open billing management.");
@@ -223,6 +227,14 @@ export function AccountClient() {
         ) : null}
         {error ? <p className="mt-3 text-sm text-red-400" role="alert">{error}</p> : null}
       </div>
+
+      {billing?.cancelAtPeriodEnd ? (
+        <SubscriptionRecoveryCard
+          accessEnds={periodEnd}
+          portalLoading={portalLoading}
+          onOpenPortal={() => void openPortal("cancellation_recovery")}
+        />
+      ) : null}
 
       {usage ? (
         <div className="mt-6 rounded-2xl border border-line bg-surface p-6">

@@ -18,7 +18,8 @@ export type FunnelEvent =
   | "checkout_resumed"
   | "checkout_abandoned_24h"
   | "checkout_failed"
-  | "checkout_abandonment_reason";
+  | "checkout_abandonment_reason"
+  | "cancellation_reason_submitted";
 
 export type FunnelMetric = {
   platform: FunnelPlatform;

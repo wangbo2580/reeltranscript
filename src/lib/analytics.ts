@@ -87,7 +87,17 @@ type AttributionContext = {
   entry_campaign?: string;
   entry_content?: string;
   entry_referrer_host?: string;
+  traffic_class: "natural" | "release_qa" | "synthetic";
 };
+
+export function trafficClassFromSearch(
+  search: string,
+): AttributionContext["traffic_class"] {
+  const requested = new URLSearchParams(search).get("rt_traffic");
+  return requested === "release_qa" || requested === "synthetic"
+    ? requested
+    : "natural";
+}
 
 function cleanDimension(value: string | null, maxLength = 100): string | undefined {
   const cleaned = value?.trim().replace(/[^a-zA-Z0-9._~-]/g, "_").slice(0, maxLength);
@@ -103,17 +113,25 @@ export function sessionAttribution(
   location: Pick<Location, "search">,
   referrer: string,
 ): AttributionContext {
-  const fallback: AttributionContext = { entry_source: "direct", entry_medium: "none" };
+  const fallback: AttributionContext = {
+    entry_source: "direct",
+    entry_medium: "none",
+    traffic_class: "natural",
+  };
   if (typeof window === "undefined") return fallback;
   try {
     const stored = window.sessionStorage.getItem(ATTRIBUTION_SESSION_KEY);
-    if (stored) return JSON.parse(stored) as AttributionContext;
+    if (stored) {
+      const parsed = JSON.parse(stored) as Partial<AttributionContext>;
+      return { ...fallback, ...parsed };
+    }
 
     const params = new URLSearchParams(location.search);
     const source = cleanDimension(params.get("utm_source"));
     const medium = cleanDimension(params.get("utm_medium"));
     const campaign = cleanDimension(params.get("utm_campaign"));
     const content = cleanDimension(params.get("utm_content"));
+    const trafficClass = trafficClassFromSearch(location.search);
     let referrerHost: string | undefined;
     try {
       referrerHost = referrer ? cleanDimension(new URL(referrer).hostname, 120) : undefined;
@@ -126,6 +144,7 @@ export function sessionAttribution(
       entry_campaign: campaign,
       entry_content: content,
       entry_referrer_host: referrerHost,
+      traffic_class: trafficClass,
     };
     window.sessionStorage.setItem(ATTRIBUTION_SESSION_KEY, JSON.stringify(context));
     return context;

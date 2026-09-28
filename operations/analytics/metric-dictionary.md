@@ -24,6 +24,9 @@ Privacy rule: never send or store source URLs, transcript text, filenames, email
 | `pricing_view` | Pricing section reaches 35% viewport | `page_path`, `login_state`, `workflow_mode=billing`, `outcome=viewed` | Once per tab |
 | `checkout_start` | Signed-in user starts Creem checkout creation | above + `plan`, `provider=creem`, `outcome=started` | Reconcile to local pending order requests |
 | `purchase` | Success page confirms the matching signed Creem purchase | above + GA commerce fields | Reconcile exactly to completed production orders, excluding dashboard samples |
+| `cancellation_recovery_view` | A signed-in account with renewal canceled sees the recovery card | `page_path=/account`, `login_state=signed_in`, `plan_type`, `provider=creem`, `traffic_class` | Once per tab; does not imply the user read or acted on it |
+| `cancellation_reason_submitted` | A signed-in user saves a structured cancellation reason | above + bounded `reason`, `follow_up_consent` | Client event plus privacy-safe D1 aggregate; reconcile to an `account_or_billing` feedback row; no payment details or private transcript content |
+| `cancellation_recovery_portal_open` | The user opens Creem billing management from the recovery card | above + `provider=creem` | Intent only; Creem subscription state remains authoritative |
 
 Supporting product events: `research_correction`, `evidence_jump`, and `library_update`. They explain whether the new research workflow is adopted but are not substitutes for the canonical funnel.
 
@@ -49,6 +52,7 @@ The pre-login save draft is held only in the current tab's `sessionStorage`, exp
 | `provider` | `tikwm`, `rapidapi`, `upload`, `creem`, `unknown` |
 | `failure_reason` | Bounded code such as `invalid_source`, `daily_limit`, `provider_unavailable`, `free_duration_limit`, `server_error` |
 | first-touch fields | Allowlisted UTM values plus referrer hostname only, stored for the current tab in sessionStorage |
+| `traffic_class` | `natural` by default; `release_qa` or `synthetic` only when the controlled `rt_traffic` query flag is supplied, then retained for the tab |
 
 ## Formulas
 

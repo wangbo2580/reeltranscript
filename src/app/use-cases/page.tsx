@@ -6,9 +6,9 @@ import { SectionLabel } from "@/components/ui/SectionLabel";
 import { USE_CASES } from "@/content/use-cases";
 
 export const metadata: Metadata = {
-  title: "TikTok Transcript Workflows for Creators, Marketers and Research",
+  title: "Creator Video Research Workflows — Evidence & Batch Review",
   description:
-    "Practical TikTok transcript workflows for video-to-text, ChatGPT, competitor research, ad review, hook analysis, repurposing, batch work, and research.",
+    "Practical creator-video workflows for competitor research, ad review, hook analysis, repurposing, batch evidence, and source-linked research.",
   alternates: { canonical: "/use-cases" },
 };
 
@@ -26,6 +26,20 @@ export default function UseCasesPage() {
           matches the job: extraction, AI analysis, competitive research, ad review, repurposing,
           batch comparison, or evidence collection.
         </p>
+        <nav aria-label="Choose a transcript product" className="mb-10 grid gap-3 rounded-2xl border border-iris/25 bg-overlay p-5 sm:grid-cols-3">
+          <Link href="/" className="rounded-xl border border-line bg-surface p-4 transition-colors hover:border-iris">
+            <span className="text-sm font-bold text-ink">Generate one transcript</span>
+            <span className="mt-1 block text-xs leading-5 text-muted">Use the TikTok Transcript Generator for editable text and timestamps.</span>
+          </Link>
+          <Link href="/tiktok-script-extractor" className="rounded-xl border border-line bg-surface p-4 transition-colors hover:border-iris">
+            <span className="text-sm font-bold text-ink">Extract a spoken script</span>
+            <span className="mt-1 block text-xs leading-5 text-muted">Review Hook, Problem, Solution, Proof, and CTA against source evidence.</span>
+          </Link>
+          <Link href="/tiktok-transcript-api" className="rounded-xl border border-line bg-surface p-4 transition-colors hover:border-iris">
+            <span className="text-sm font-bold text-ink">Request API early access</span>
+            <span className="mt-1 block text-xs leading-5 text-muted">Describe an agent, RAG, or automation workflow and expected volume.</span>
+          </Link>
+        </nav>
         <div className="grid gap-4 sm:grid-cols-2">
           {USE_CASES.map((useCase) => (
             <Link

@@ -70,6 +70,7 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
       { n: "3", t: "Download .vtt", d: "Use the result in a web video player" },
     ],
     bridge: BRIDGE_TO_TRANSCRIBE,
+    relatedSlugs: ["srt-time-shifter", "merge-srt-files", "srt-editor", "vtt-to-srt"],
     sections: [
       {
         heading: "Convert SRT captions for the web",
@@ -118,6 +119,7 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
       { n: "3", t: "Copy or download", d: "Save the remaining words as UTF-8 text" },
     ],
     bridge: BRIDGE_TO_TRANSCRIBE,
+    relatedSlugs: ["remove-timestamps-from-transcript", "subtitle-converter", "srt-to-txt", "srt-to-word"],
     sections: [
       {
         heading: "Turn WebVTT captions into readable text",
@@ -310,6 +312,7 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
       { n: "3", t: "Review and save", d: "Edit the output before downloading" },
     ],
     bridge: BRIDGE_TO_TRANSCRIBE,
+    relatedSlugs: ["remove-timestamps-from-transcript", "merge-srt-files", "srt-time-shifter", "srt-editor"],
     sections: [
       { heading: "One converter for the common subtitle handoffs", body: "Use timed SRT or VTT when a video player needs cue timing. Use TXT, Word, or PDF when a person needs readable dialogue. The converter parses the source once and lets you choose the appropriate output without sending the file to a server." },
       { heading: "Available outputs", items: ["SRT with numbered cues and comma-separated milliseconds", "WebVTT with its required header and dot-separated milliseconds", "Plain UTF-8 TXT without timing", "Editable Word DOCX", "Browser-native print or Save as PDF"] },
@@ -346,6 +349,7 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
       ctaLabel: "Transcribe a Video",
       ctaHref: "/tools/mp3-to-text",
     },
+    relatedSlugs: ["remove-timestamps-from-transcript", "merge-srt-files", "srt-time-shifter", "subtitle-converter"],
     sections: [
       {
         heading: "Turn subtitles into plain text",
@@ -423,6 +427,7 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
       { n: "3", t: "Download .srt", d: "Ready for any player or upload" },
     ],
     bridge: BRIDGE_TO_TRANSCRIBE,
+    relatedSlugs: ["merge-srt-files", "srt-time-shifter", "srt-editor", "subtitle-converter"],
     sections: [
       {
         heading: "WebVTT and SRT, made compatible",
@@ -476,6 +481,7 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
       { n: "3", t: "Export .srt", d: "Download the corrected subtitle file" },
     ],
     bridge: BRIDGE_TO_TRANSCRIBE,
+    relatedSlugs: ["srt-time-shifter", "merge-srt-files", "remove-timestamps-from-transcript", "subtitle-converter"],
     sections: [
       {
         heading: "Fix captions without desktop software",
