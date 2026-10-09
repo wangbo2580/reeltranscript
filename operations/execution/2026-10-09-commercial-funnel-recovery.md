@@ -68,4 +68,18 @@
 
 ## Current terminal state
 
-`LOCAL_VERIFIED / REMOTE_MIGRATION_PENDING / NOT_COMMITTED / NOT_DEPLOYED`
+`PRODUCTION_DEPLOYED / PUBLIC_NO_CHARGE_SMOKE_VERIFIED / AUTHENTICATED_CHECKOUT_NOT_RUN / BROWSER_VISUAL_REGRESSION_BLOCKED`
+
+## Production release evidence
+
+- Feature commit: `5050aa0` (`feat: recover paid conversion funnel`), pushed to both `origin/agent/reeltranscript-p0-p1-funnel-workflow` and `origin/main` by fast-forward.
+- Pre-migration remote D1 export: PASS; retained only under ignored local `.tmp/production-backups/` and not committed.
+- Remote D1 migration `0009_attributed_commercial_funnel.sql`: PASS. `d1_migrations` contains ID 9; `orders` has all three bounded attribution columns; `operational_funnel_attributed` exists.
+- Historical data integrity after migration and deployment: unchanged at production orders `1 completed / 1 expired / 11 pending` and production subscriptions `1 expired`. No checkout or payment was created by release QA.
+- Cloudflare upload version: `a8709868-47d3-47c2-ba7d-3d794730ff2e`; latest active 100% deployment version: `08e33812-af01-428b-a0b1-7eecac4f8225`.
+- Required production secret names and D1/R2/Images/self-service bindings remain attached; no secret value was read or recorded.
+- Public HTTP checks: `/`, `/batch`, `/account`, `/pro/success`, `/api/usage`, and `/sitemap.xml` returned the expected 200 responses.
+- Security negative checks: anonymous Checkout returned 401; anonymous abandonment endpoint returned 401 with private/no-store and noindex headers; unsigned Creem webhook returned 401.
+- Deployed client bundles contain the single-task recovery, Batch pause/recovery, `batch_paused_for_upgrade`, post-payment task return, bounded checkout-attribution header, and abandonment-reason UI markers.
+- Browser visual/console regression: `BLOCKED`. The in-app browser timed out navigating to the production URL and the Chrome control bridge failed before page load. No browser action, form, checkout, login, or payment was performed. HTTP, asset, API, D1, deployment, build, and automated checks remain verified independently.
+- Authenticated no-charge checkout/resume: `NOT_RUN`; no authorized production test session was available and creating another synthetic checkout would further pollute the existing pending-order funnel.
