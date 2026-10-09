@@ -77,6 +77,7 @@ test("returns a retryable service error when TikWM remains busy", async () => {
     (error: unknown) =>
       error instanceof MediaResolveError &&
       error.status === 503 &&
+      error.reason === "resolver_rate_limited" &&
       error.message.includes("busy"),
   );
   assert.equal(calls, 3);
@@ -95,6 +96,7 @@ test("does not retry a definitive unavailable-video response", async () => {
     (error: unknown) =>
       error instanceof MediaResolveError &&
       error.status === 422 &&
+      error.reason === "source_unavailable" &&
       error.message.includes("opens publicly"),
   );
   assert.equal(calls, 1);

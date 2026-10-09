@@ -2,9 +2,21 @@
 
 import { SectionLabel } from "@/components/ui/SectionLabel";
 import { PRICE, PRICING, SUBSCRIPTIONS_AVAILABLE } from "@/lib/site";
-import { failureCategory, trackEvent, trackEventOncePerSession } from "@/lib/analytics";
+import {
+  currentFunnelAttribution,
+  failureCategory,
+  trackEvent,
+  trackEventOncePerSession,
+} from "@/lib/analytics";
 import { useAuth } from "@/lib/useAuth";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { markRecentCheckoutDeparture } from "@/lib/checkout-session";
+import { loadPendingWorkflow } from "@/lib/pending-workflow";
+import {
+  FUNNEL_ATTRIBUTION_HEADER,
+  landingFamilyFromPath,
+  serializeFunnelAttribution,
+} from "@/lib/funnel-attribution";
 
 function commerceDetails(plan: "monthly" | "annual") {
   const value = plan === "monthly" ? 8 : 59;
@@ -62,10 +74,18 @@ export function Pricing() {
         outcome: "started",
       });
       trackEvent("begin_checkout", { plan, provider: "creem", ...commerceDetails(plan) });
+      const attribution = currentFunnelAttribution(window.location.pathname);
+      const pendingWorkflow = loadPendingWorkflow();
+      if (pendingWorkflow) {
+        attribution.landingFamily = landingFamilyFromPath(pendingWorkflow.returnPath);
+      }
       const response = await fetch("/api/checkout/creem", {
         method: "POST",
         credentials: "include",
-        headers: { "content-type": "application/json" },
+        headers: {
+          "content-type": "application/json",
+          [FUNNEL_ATTRIBUTION_HEADER]: serializeFunnelAttribution(attribution),
+        },
         body: JSON.stringify({ plan }),
       });
       responseStatus = response.status;
@@ -98,6 +118,7 @@ export function Pricing() {
         provider: "creem",
       });
       trackEvent("checkout_redirect", { plan, provider: "creem" });
+      markRecentCheckoutDeparture();
       window.location.href = body.checkoutUrl;
     } catch (error) {
       const message = error instanceof Error ? error.message : "Couldn't start checkout.";

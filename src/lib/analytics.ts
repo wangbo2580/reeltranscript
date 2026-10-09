@@ -1,5 +1,11 @@
 // Lightweight event tracking — queues for Plausible and also emits to GA4 when present.
 
+import {
+  landingFamilyFromPath,
+  sourceClassFromEntry,
+  type FunnelAttribution,
+} from "@/lib/funnel-attribution";
+
 type EventPrimitive = string | number | boolean | undefined;
 type EcommerceItem = Record<string, EventPrimitive>;
 export type EventProps = Record<string, EventPrimitive | EcommerceItem[]>;
@@ -75,6 +81,22 @@ function hasAcceptedCookieAnalytics(): boolean {
 
 export function setAnalyticsContext(props: PlausibleProps): void {
   analyticsContext = { ...props };
+}
+
+export function currentFunnelAttribution(pathname: string): FunnelAttribution {
+  const trafficClass =
+    analyticsContext.traffic_class === "release_qa" ||
+    analyticsContext.traffic_class === "synthetic"
+      ? analyticsContext.traffic_class
+      : "natural";
+  return {
+    trafficClass,
+    sourceClass: sourceClassFromEntry(
+      analyticsContext.entry_source,
+      analyticsContext.entry_medium,
+    ),
+    landingFamily: landingFamilyFromPath(pathname),
+  };
 }
 
 export function safePagePath(location: Pick<Location, "pathname">): string {

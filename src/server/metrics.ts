@@ -1,4 +1,5 @@
 import type { AppEnv } from "./env";
+import type { FunnelAttribution } from "@/lib/funnel-attribution";
 
 export type MetricPlatform = "tiktok" | "instagram" | "facebook" | "upload";
 export type FunnelPlatform = MetricPlatform | "not_applicable";
@@ -14,6 +15,7 @@ export type FunnelEvent =
   | "translation_started"
   | "translation_completed"
   | "translation_failed"
+  | "checkout_started"
   | "checkout_created"
   | "checkout_resumed"
   | "checkout_abandoned_24h"
@@ -31,6 +33,7 @@ export type FunnelMetric = {
   reason?: string;
   durationMs?: number;
   eventCount?: number;
+  attribution?: FunnelAttribution;
 };
 
 type MetricDimension = {
@@ -119,6 +122,38 @@ export async function recordFunnelEvent(env: AppEnv, metric: FunnelMetric): Prom
       metric.event,
       metric.outcome,
       reason,
+      eventCount,
+      durationMs,
+    )
+    .run();
+
+  const trafficClass = metric.attribution?.trafficClass ?? "natural";
+  const sourceClass = metric.attribution?.sourceClass ?? "direct";
+  const landingFamily = metric.attribution?.landingFamily ?? "other";
+  await env.DB.prepare(
+    `INSERT INTO operational_funnel_attributed
+       (day, platform, provider, login_state, workflow_mode, event, outcome, reason,
+        traffic_class, source_class, landing_family, event_count, duration_ms, updated_at)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, CURRENT_TIMESTAMP)
+     ON CONFLICT(day, platform, provider, login_state, workflow_mode, event, outcome, reason,
+                 traffic_class, source_class, landing_family)
+     DO UPDATE SET
+       event_count = event_count + excluded.event_count,
+       duration_ms = duration_ms + excluded.duration_ms,
+       updated_at = CURRENT_TIMESTAMP`,
+  )
+    .bind(
+      day(),
+      metric.platform,
+      metric.provider,
+      metric.loginState,
+      metric.workflowMode,
+      metric.event,
+      metric.outcome,
+      reason,
+      trafficClass,
+      sourceClass,
+      landingFamily,
       eventCount,
       durationMs,
     )

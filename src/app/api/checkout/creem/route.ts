@@ -19,6 +19,11 @@ import { createCreemCheckout, getCreemCheckout } from "@/server/creem";
 import { getEnv } from "@/server/env";
 import { errorJson, json } from "@/server/http";
 import { recordFunnelEvent, recordMetricSafely } from "@/server/metrics";
+import {
+  FUNNEL_ATTRIBUTION_HEADER,
+  parseFunnelAttributionHeader,
+  type FunnelAttribution,
+} from "@/lib/funnel-attribution";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +34,7 @@ function recordCheckoutMetric(
   event: "checkout_created" | "checkout_resumed" | "checkout_failed",
   outcome: "succeeded" | "failed",
   reason = "none",
+  attribution?: FunnelAttribution,
 ): Promise<void> {
   return recordMetricSafely(
     recordFunnelEvent(env, {
@@ -39,6 +45,7 @@ function recordCheckoutMetric(
       event,
       outcome,
       reason,
+      attribution,
     }),
     event,
   );
@@ -73,11 +80,25 @@ async function resolveExistingCheckout(
           });
         }
         await markCheckoutResumed(env, existing.requestId);
-        await recordCheckoutMetric(env, "checkout_resumed", "succeeded", "cached_provider_url");
+        await recordCheckoutMetric(
+          env,
+          "checkout_resumed",
+          "succeeded",
+          "cached_provider_url",
+          existing.attribution,
+        );
         return json({ checkoutUrl: existing.checkoutUrl, plan: existing.plan, resumed: true });
       }
-      console.error("creem checkout recovery lookup failed", error);
-      await recordCheckoutMetric(env, "checkout_failed", "failed", "provider_lookup");
+      console.error("creem checkout recovery lookup failed", {
+        reason: error instanceof Error ? error.message : "unknown",
+      });
+      await recordCheckoutMetric(
+        env,
+        "checkout_failed",
+        "failed",
+        "provider_lookup",
+        existing.attribution,
+      );
       return errorJson("We couldn't reopen the secure checkout. Please try again shortly.", 502, {
         code: "checkout_recovery_unavailable",
       });
@@ -90,7 +111,13 @@ async function resolveExistingCheckout(
     if (checkout.status === "completed") {
       const reconciled = await reconcileCheckout(env, checkout, userId);
       if (!reconciled) {
-        await recordCheckoutMetric(env, "checkout_failed", "failed", "completed_mismatch");
+        await recordCheckoutMetric(
+          env,
+          "checkout_failed",
+          "failed",
+          "completed_mismatch",
+          existing.attribution,
+        );
         return errorJson("Payment needs support review before access can be changed.", 409, {
           code: "checkout_confirmation_mismatch",
         });
@@ -101,7 +128,13 @@ async function resolveExistingCheckout(
       });
     }
     if (!checkoutMatchesLocalPending(checkout, userId, existing, env.CREEM_MODE)) {
-      await recordCheckoutMetric(env, "checkout_failed", "failed", "pending_mismatch");
+      await recordCheckoutMetric(
+        env,
+        "checkout_failed",
+        "failed",
+        "pending_mismatch",
+        existing.attribution,
+      );
       return errorJson("The existing checkout could not be safely matched to this account.", 409, {
         code: "checkout_recovery_mismatch",
       });
@@ -109,7 +142,13 @@ async function resolveExistingCheckout(
 
     const checkoutUrl = checkout.checkout_url ?? existing.checkoutUrl;
     if (!checkoutUrl) {
-      await recordCheckoutMetric(env, "checkout_failed", "failed", "missing_checkout_url");
+      await recordCheckoutMetric(
+        env,
+        "checkout_failed",
+        "failed",
+        "missing_checkout_url",
+        existing.attribution,
+      );
       return errorJson("Creem did not return a checkout link. Please try again shortly.", 502, {
         code: "checkout_recovery_unavailable",
       });
@@ -125,7 +164,13 @@ async function resolveExistingCheckout(
       await updateCheckoutUrl(env, existing.requestId, checkoutUrl);
     }
     await markCheckoutResumed(env, existing.requestId);
-    await recordCheckoutMetric(env, "checkout_resumed", "succeeded");
+    await recordCheckoutMetric(
+      env,
+      "checkout_resumed",
+      "succeeded",
+      "none",
+      existing.attribution,
+    );
     return json({ checkoutUrl, plan: existing.plan, resumed: true });
   }
 
@@ -154,11 +199,26 @@ export async function POST(req: Request): Promise<Response> {
     return errorJson("Unknown plan.", 400);
   }
   const plan: PaidPlan = body.plan;
+  const attribution = parseFunnelAttributionHeader(
+    req.headers.get(FUNNEL_ATTRIBUTION_HEADER),
+  );
   const productId =
     plan === "monthly" ? env.CREEM_PRODUCT_MONTHLY : env.CREEM_PRODUCT_ANNUAL;
   if (!productId || productId.startsWith("PLACEHOLDER")) {
     return errorJson("Subscriptions are not configured yet.", 503);
   }
+  await recordMetricSafely(
+    recordFunnelEvent(env, {
+      platform: "not_applicable",
+      provider: "creem",
+      loginState: "signed_in",
+      workflowMode: "billing",
+      event: "checkout_started",
+      outcome: "started",
+      attribution,
+    }),
+    "checkout_started",
+  );
 
   const newlyAbandoned = await markStaleCheckoutEngagement(env, user.id);
   if (newlyAbandoned > 0) {
@@ -179,7 +239,12 @@ export async function POST(req: Request): Promise<Response> {
   const recovered = await resolveExistingCheckout(env, user.id, plan);
   if (recovered) return recovered;
 
-  const requestId = await createPendingCheckout(env, { userId: user.id, plan, productId });
+  const requestId = await createPendingCheckout(env, {
+    userId: user.id,
+    plan,
+    productId,
+    attribution,
+  });
   if (!requestId) {
     const raced = await resolveExistingCheckout(env, user.id, plan);
     return raced ?? errorJson("Your secure checkout is still being prepared. Please try again.", 409, {
@@ -196,12 +261,14 @@ export async function POST(req: Request): Promise<Response> {
       plan,
     });
     await attachProviderCheckout(env, requestId, checkout.checkoutId, checkout.checkoutUrl);
-    await recordCheckoutMetric(env, "checkout_created", "succeeded");
+    await recordCheckoutMetric(env, "checkout_created", "succeeded", "none", attribution);
     return json({ checkoutUrl: checkout.checkoutUrl, plan, resumed: false });
   } catch (error) {
     await markCheckoutFailed(env, requestId);
-    await recordCheckoutMetric(env, "checkout_failed", "failed", "provider_create");
-    console.error("creem checkout error", error);
+    await recordCheckoutMetric(env, "checkout_failed", "failed", "provider_create", attribution);
+    console.error("creem checkout error", {
+      reason: error instanceof Error ? error.message : "unknown",
+    });
     return errorJson("Couldn't start checkout. Please try again.", 502);
   }
 }

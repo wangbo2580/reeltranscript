@@ -20,6 +20,7 @@ const local: PendingCheckout = {
   productId: "prod_monthly",
   createdAt: "2026-09-13 00:00:00",
   engagementStatus: "abandoned",
+  attribution: { trafficClass: "natural", sourceClass: "direct", landingFamily: "home" },
 };
 
 function pendingCheckout(overrides: Partial<CreemCheckout> = {}): CreemCheckout {
@@ -85,10 +86,19 @@ test("pending checkout reservation is conditional so concurrent clicks cannot cr
     userId: "user-a",
     plan: "monthly",
     productId: "prod_monthly",
+    attribution: { trafficClass: "natural", sourceClass: "direct", landingFamily: "home" },
   });
   assert.match(requestId ?? "", /^rt_[0-9a-f-]{36}$/i);
   assert.match(statement, /WHERE NOT EXISTS/);
-  assert.deepEqual(bindings.slice(2), ["user-a", "prod", "monthly", "prod_monthly"]);
+  assert.deepEqual(bindings.slice(2), [
+    "user-a",
+    "prod",
+    "monthly",
+    "prod_monthly",
+    "natural",
+    "direct",
+    "home",
+  ]);
 
   const racedEnv = {
     CREEM_MODE: "prod",
@@ -103,6 +113,7 @@ test("pending checkout reservation is conditional so concurrent clicks cannot cr
       userId: "user-a",
       plan: "monthly",
       productId: "prod_monthly",
+      attribution: { trafficClass: "release_qa", sourceClass: "direct", landingFamily: "batch" },
     }),
     null,
   );

@@ -2,9 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { failureCategory, trackEvent, trackReturningUse } from "@/lib/analytics";
-import { RESULT_DISCLAIMER } from "@/lib/site";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  currentFunnelAttribution,
+  failureCategory,
+  trackEvent,
+  trackReturningUse,
+} from "@/lib/analytics";
+import { PRICE, RESULT_DISCLAIMER } from "@/lib/site";
 import {
   loadHistory,
   addHistory,
@@ -32,6 +37,11 @@ import {
   rememberPendingLibrarySave,
   type PendingLibrarySave,
 } from "@/lib/pending-library-save";
+import {
+  clearPendingWorkflow,
+  loadPendingWorkflow,
+  rememberPendingWorkflow,
+} from "@/lib/pending-workflow";
 
 type TranscriptResult = {
   transcript: string;
@@ -49,6 +59,7 @@ type TranscriptError = {
   error?: string;
   stage?: "resolver" | "transcription" | "duration_gate" | "quota" | "translation";
   reason?: string;
+  upgradeEligible?: boolean;
 };
 
 type TranslationResult = {
@@ -112,6 +123,7 @@ export function TranscribeTool({
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const auth = useAuth();
   const pathname = usePathname();
+  const router = useRouter();
   const [downloadingFormat, setDownloadingFormat] = useState<"srt" | "vtt" | null>(null);
   const [sourceUrl, setSourceUrl] = useState("");
   const [analysis, setAnalysis] = useState<ScriptAnalysis | null>(null);
@@ -124,7 +136,11 @@ export function TranscribeTool({
   const [translationStatus, setTranslationStatus] = useState<Status>("idle");
   const [translationError, setTranslationError] = useState("");
   const [translationResult, setTranslationResult] = useState<TranslationResult | null>(null);
+  const [upgradeRecovery, setUpgradeRecovery] = useState<{ reason: string } | null>(null);
   const resumedSave = useRef(false);
+  const resumedPaidWorkflow = useRef(false);
+  const resumedSourceUrl = useRef<string | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
 
   const isExtractor = mode === "script";
   const isSubtitle = mode === "subtitle";
@@ -203,6 +219,33 @@ export function TranscribeTool({
     });
   }, [auth.authenticated, auth.loading, track]);
 
+  useEffect(() => {
+    if (auth.loading || auth.plan !== "pro" || resumedPaidWorkflow.current) return;
+    const requested = new URLSearchParams(window.location.search).get("resume_workflow");
+    if (requested !== "single") return;
+    const pending = loadPendingWorkflow(pathname);
+    if (!pending || pending.kind !== "single" || !pending.sourceUrl) return;
+
+    resumedPaidWorkflow.current = true;
+    resumedSourceUrl.current = pending.sourceUrl;
+    trackEvent("paid_workflow_resumed", {
+      workflow_mode: "single",
+      failure_reason: pending.failureReason,
+      surface: track,
+    });
+    clearPendingWorkflow();
+
+    const cleanUrl = new URL(window.location.href);
+    cleanUrl.searchParams.delete("resume_workflow");
+    window.history.replaceState(null, "", `${cleanUrl.pathname}${cleanUrl.search}${cleanUrl.hash}`);
+    const timer = window.setTimeout(() => {
+      setUrl(pending.sourceUrl ?? "");
+      setSaveMessage("Pro is active — retrying the video you brought to checkout.");
+      formRef.current?.requestSubmit();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [auth.loading, auth.plan, pathname, track]);
+
   function resetView() {
     setViewMode(defaultViewMode);
     setHighlight(null);
@@ -220,7 +263,10 @@ export function TranscribeTool({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const submittedUrl = resumedSourceUrl.current ?? url;
+    resumedSourceUrl.current = null;
     setError("");
+    setUpgradeRecovery(null);
     setResult(null);
     setAnalysis(null);
     setSaveMessage("");
@@ -230,7 +276,7 @@ export function TranscribeTool({
     setTranslationResult(null);
     resetView();
 
-    const parsedUrl = parseSocialUrl(url);
+    const parsedUrl = parseSocialUrl(submittedUrl);
     const baseEvent = {
       platform: parsedUrl?.platform ?? "unknown",
       surface: track,
@@ -265,7 +311,11 @@ export function TranscribeTool({
       const res = await fetch("/api/transcribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: parsedUrl.url, workflowMode: "single" }),
+        body: JSON.stringify({
+          url: parsedUrl.url,
+          workflowMode: "single",
+          attribution: currentFunnelAttribution(pathname),
+        }),
       });
       const body = (await res.json().catch(() => null)) as (TranscriptResult & TranscriptError) | null;
       if (!res.ok) {
@@ -276,6 +326,9 @@ export function TranscribeTool({
             : "Transcription failed. Please try another link.");
         setStatus("error");
         setError(message);
+        if (body?.upgradeEligible && body.reason) {
+          setUpgradeRecovery({ reason: body.reason });
+        }
         const eventName = body?.stage === "resolver" ? "resolver_failed" : "transcription_failed";
         trackEvent(eventName, {
           ...baseEvent,
@@ -398,6 +451,25 @@ export function TranscribeTool({
         failure_reason: failureCategory(message),
       });
     }
+  }
+
+  function continueToUpgrade() {
+    const parsedUrl = parseSocialUrl(url);
+    if (!parsedUrl || !upgradeRecovery) return;
+    rememberPendingWorkflow({
+      kind: "single",
+      returnPath: pathname,
+      sourceUrl: parsedUrl.url,
+      failureReason: upgradeRecovery.reason,
+    });
+    trackEvent("limit_upgrade_click", {
+      platform: parsedUrl.platform,
+      surface: track,
+      workflow_mode: "single",
+      failure_reason: upgradeRecovery.reason,
+      plan: "monthly",
+    });
+    router.push("/?checkout=monthly#pricing");
   }
 
   function viewHistory(item: HistoryItem) {
@@ -644,6 +716,8 @@ export function TranscribeTool({
   return (
     <div className="relative z-10 w-full">
       <form
+        id="transcript-tool"
+        ref={formRef}
         onSubmit={handleSubmit}
         className="rounded-2xl border border-iris/25 bg-surface/90 p-4 text-left shadow-[0_24px_80px_rgba(0,0,0,0.24)] backdrop-blur-xl sm:p-5"
       >
@@ -710,9 +784,25 @@ export function TranscribeTool({
       </form>
 
       {status === "error" && (
-        <p className="mt-3 text-sm text-red-400" role="alert">
-          {error}
-        </p>
+        <div className="mt-3" role="alert">
+          <p className="text-sm text-red-400">{error}</p>
+          {upgradeRecovery ? (
+            <div className="mt-3 rounded-xl border border-irislight/35 bg-iris/[0.08] p-4 text-left">
+              <p className="text-sm font-semibold text-ink">Keep this video and continue with Pro</p>
+              <p className="mt-1 text-xs leading-5 text-muted">
+                We will keep this public video URL in this browser tab, open secure Creem checkout,
+                and retry the same task after Pro is confirmed.
+              </p>
+              <button
+                type="button"
+                onClick={continueToUpgrade}
+                className="mt-3 inline-flex min-h-10 items-center justify-center rounded-lg bg-iris px-4 text-sm font-semibold text-white transition hover:bg-irisdeep"
+              >
+                Continue with Pro — {PRICE.proMonthlyPerMo}
+              </button>
+            </div>
+          ) : null}
+        </div>
       )}
 
       {status === "done" && result && (

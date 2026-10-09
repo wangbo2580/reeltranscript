@@ -7,15 +7,19 @@ import {
   trackEventOncePerSession,
   trackEventOncePerSessionWithKey,
 } from "@/lib/analytics";
+import { loadPendingWorkflow, pendingWorkflowResumeHref } from "@/lib/pending-workflow";
+import { clearRecentCheckoutDeparture } from "@/lib/checkout-session";
 
 type State = "working" | "success" | "pending" | "error";
 
 export function SuccessClient() {
   const [state, setState] = useState<State>("working");
   const [message, setMessage] = useState("Confirming your Creem subscription…");
+  const [resumeHref, setResumeHref] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
+    let redirectTimer: number | undefined;
 
     async function confirm() {
       const checkoutId = new URLSearchParams(window.location.search).get("checkout_id");
@@ -42,7 +46,17 @@ export function SuccessClient() {
         if (payload?.pro) {
           if (!cancelled) {
             setState("success");
-            setMessage("Pro is active. Your account and billing portal are ready.");
+            clearRecentCheckoutDeparture();
+            const pendingWorkflow = loadPendingWorkflow();
+            const pendingHref = pendingWorkflow
+              ? pendingWorkflowResumeHref(pendingWorkflow)
+              : null;
+            setResumeHref(pendingHref);
+            setMessage(
+              pendingHref
+                ? "Pro is active. Returning you to the task you brought to checkout…"
+                : "Pro is active. Your account and billing portal are ready.",
+            );
             trackEvent("subscription_confirmed", { provider: "creem" });
             trackEventOncePerSession("checkout_completed", { provider: "creem" });
             trackEventOncePerSession("subscription_active", { provider: "creem" });
@@ -70,6 +84,14 @@ export function SuccessClient() {
                 ],
               });
             }
+            if (pendingHref) {
+              trackEvent("paid_workflow_return_ready", {
+                provider: "creem",
+                workflow_mode: pendingWorkflow?.kind ?? "single",
+                failure_reason: pendingWorkflow?.failureReason,
+              });
+              redirectTimer = window.setTimeout(() => window.location.replace(pendingHref), 1_500);
+            }
           }
           return;
         }
@@ -94,6 +116,7 @@ export function SuccessClient() {
     });
     return () => {
       cancelled = true;
+      if (redirectTimer !== undefined) window.clearTimeout(redirectTimer);
     };
   }, []);
 
@@ -108,12 +131,21 @@ export function SuccessClient() {
         </h1>
         <p className="mt-4 leading-7 text-muted">{message}</p>
         <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
-          <Link
-            href="/account"
-            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-iris px-5 font-semibold text-white"
-          >
-            Open Account
-          </Link>
+          {state === "success" && resumeHref ? (
+            <Link
+              href={resumeHref}
+              className="inline-flex min-h-11 items-center justify-center rounded-lg bg-iris px-5 font-semibold text-white"
+            >
+              Continue your task
+            </Link>
+          ) : (
+            <Link
+              href="/account"
+              className="inline-flex min-h-11 items-center justify-center rounded-lg bg-iris px-5 font-semibold text-white"
+            >
+              Open Account
+            </Link>
+          )}
           <Link
             href="/"
             className="inline-flex min-h-11 items-center justify-center rounded-lg border border-line px-5 font-semibold text-body"

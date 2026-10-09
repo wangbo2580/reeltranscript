@@ -30,6 +30,7 @@ export class MediaResolveError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    readonly reason: string = status >= 500 ? "provider_unavailable" : "source_unavailable",
   ) {
     super(message);
   }
@@ -105,6 +106,11 @@ export async function resolveTikTok(
           ? "The TikTok resolver is temporarily unavailable. Please retry in a few seconds."
           : "The TikTok resolver rejected this request. Please try another public link.",
         retryableStatus(response.status) ? 503 : 422,
+        response.status === 429
+          ? "resolver_rate_limited"
+          : retryableStatus(response.status)
+            ? "resolver_http_unavailable"
+            : "source_unavailable",
       );
     }
 
@@ -122,12 +128,17 @@ export async function resolveTikTok(
       throw new MediaResolveError(
         "This TikTok could not be retrieved. Confirm the link opens publicly, then try again.",
         422,
+        "source_unavailable",
       );
     }
 
     const mediaUrl = payload.data.hdplay || payload.data.play || payload.data.wmplay;
     if (!mediaUrl || !/^https?:\/\//i.test(mediaUrl)) {
-      throw new MediaResolveError("No downloadable video was returned for this TikTok link.", 422);
+      throw new MediaResolveError(
+        "No downloadable video was returned for this TikTok link.",
+        422,
+        "resolver_invalid_response",
+      );
     }
     return {
       mediaUrl,
@@ -142,6 +153,7 @@ export async function resolveTikTok(
       ? "The TikTok resolver is busy. Please retry in a few seconds."
       : "Could not reach the TikTok resolver. Please retry in a few seconds.",
     503,
+    lastFailure === "busy" ? "resolver_rate_limited" : "resolver_network_error",
   );
 }
 
@@ -157,6 +169,7 @@ async function resolveViaRapidApi(
     throw new MediaResolveError(
       `${name} support is being configured. TikTok works right now — try a TikTok link.`,
       503,
+      "resolver_not_configured",
     );
   }
   // Generic "all-in-one social downloader" RapidAPI shape. ⚠️ Confirm the exact
@@ -175,7 +188,11 @@ async function resolveViaRapidApi(
       signal: AbortSignal.timeout(12_000),
     });
   } catch {
-    throw new MediaResolveError("Could not reach the media resolver. Try again.", 503);
+    throw new MediaResolveError(
+      "Could not reach the media resolver. Try again.",
+      503,
+      "resolver_network_error",
+    );
   }
   if (!res.ok) {
     const retryable = retryableStatus(res.status);
@@ -184,6 +201,11 @@ async function resolveViaRapidApi(
         ? "The media resolver is temporarily unavailable. Please retry in a few seconds."
         : "Couldn't fetch this video. It may be private.",
       retryable ? 503 : 422,
+      res.status === 429
+        ? "resolver_rate_limited"
+        : retryable
+          ? "resolver_http_unavailable"
+          : "source_unavailable",
     );
   }
 
@@ -199,6 +221,7 @@ async function resolveViaRapidApi(
     throw new MediaResolveError(
       "Couldn't fetch this video. It may be private, deleted, or unsupported.",
       422,
+      "source_unavailable",
     );
   }
 
@@ -213,7 +236,11 @@ async function resolveViaRapidApi(
     data.medias.find((m) => m.url);
 
   if (!pick?.url) {
-    throw new MediaResolveError("No downloadable media found for this link.", 422);
+    throw new MediaResolveError(
+      "No downloadable media found for this link.",
+      422,
+      "resolver_invalid_response",
+    );
   }
 
   const durationSec =
@@ -255,6 +282,7 @@ export async function resolveMediaUrl(
     throw new MediaResolveError(
       "Unsupported link. Paste a TikTok, Instagram, or Facebook video URL.",
       400,
+      "invalid_source",
     );
   }
   const { platform } = parsed;
@@ -325,6 +353,7 @@ export async function resolveMediaUrl(
     throw new MediaResolveError(
       `${platform === "instagram" ? "Instagram" : "Facebook"} links are temporarily unavailable. Please try again later, or upload the audio file directly.`,
       503,
+      "resolver_quota_exhausted",
     );
   }
 

@@ -16,6 +16,7 @@ import {
 import { isOwnedLiveUpload, removeUpload, uploadOwnerHash } from "@/server/uploads";
 import { classifyDuration } from "@/lib/duration";
 import { parseSocialUrl } from "@/lib/media-url";
+import { parseFunnelAttribution } from "@/lib/funnel-attribution";
 import {
   recordFunnelEvent,
   recordMetricSafely,
@@ -40,6 +41,7 @@ export async function POST(req: Request): Promise<Response> {
     fileKey?: string;
     durationSec?: number;
     workflowMode?: "single" | "batch";
+    attribution?: unknown;
   } | null;
   const url = body?.url?.trim();
   const fileKey = body?.fileKey?.trim();
@@ -59,6 +61,7 @@ export async function POST(req: Request): Promise<Response> {
   const pro = user ? isPro(user) : false;
   const ip = clientIp(req);
   const workflowMode = body?.workflowMode === "batch" ? "batch" : "single";
+  const attribution = parseFunnelAttribution(body?.attribution);
   const loginState = user ? "signed_in" : "anonymous";
   const requestedPlatform: MetricPlatform = fileKey ? "upload" : parsedUrl!.platform;
   const startedAt = Date.now();
@@ -80,6 +83,7 @@ export async function POST(req: Request): Promise<Response> {
         outcome,
         reason,
         durationMs,
+        attribution,
       }),
       `funnel:${event}:${metricPlatform}:${metricProvider}:${workflowMode}`,
     );
@@ -113,7 +117,11 @@ export async function POST(req: Request): Promise<Response> {
           : `You've hit today's free limit (${decision.dailyLimit} per day). Upgrade to Pro for 300 transcripts and 900 minutes per month.`;
       const reason = decision.reason === "abuse" ? "rate_limit" : "daily_limit";
       await observeFunnel("transcription_failed", "failed", reason);
-      return errorJson(msg, 429, { stage: "quota", reason });
+      return errorJson(msg, 429, {
+        stage: "quota",
+        reason,
+        upgradeEligible: reason === "daily_limit",
+      });
     }
   }
 
@@ -183,6 +191,7 @@ export async function POST(req: Request): Promise<Response> {
         return errorJson(quotaProtected("Over 5 min — Pro required for longer files."), 400, {
           stage: "duration_gate",
           reason: "free_duration_limit",
+          upgradeEligible: true,
         });
       }
     }
@@ -237,10 +246,17 @@ export async function POST(req: Request): Promise<Response> {
     if (!verdict.ok) {
       await refund();
       await cleanup();
-      await observeFunnel("transcription_failed", "failed", "post_asr_duration_gate");
+      const reason =
+        verdict.reason === "free_max"
+          ? "post_asr_free_duration_limit"
+          : verdict.reason === "hard_max"
+            ? "post_asr_hard_duration_limit"
+            : "post_asr_duration_unknown";
+      await observeFunnel("transcription_failed", "failed", reason);
       return errorJson(quotaProtected(verdict.message), verdict.status, {
         stage: "duration_gate",
-        reason: "post_asr_duration_gate",
+        reason,
+        upgradeEligible: !pro && verdict.reason === "free_max",
       });
     }
 
@@ -310,10 +326,10 @@ export async function POST(req: Request): Promise<Response> {
     await refund(); // failed jobs must not burn the user's quota
     await cleanup();
     if (err instanceof MediaResolveError) {
-      await observeFunnel("resolver_failed", "failed", err.status === 503 ? "provider_unavailable" : "source_unavailable");
+      await observeFunnel("resolver_failed", "failed", err.reason);
       return errorJson(quotaProtected(err.message), err.status, {
         stage: "resolver",
-        reason: err.status === 503 ? "provider_unavailable" : "source_unavailable",
+        reason: err.reason,
       });
     }
     if (err instanceof TranscribeError) {

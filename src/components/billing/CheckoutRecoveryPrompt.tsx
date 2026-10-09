@@ -2,7 +2,16 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { trackEvent } from "@/lib/analytics";
+import { currentFunnelAttribution, trackEvent } from "@/lib/analytics";
+import {
+  clearRecentCheckoutDeparture,
+  hasRecentCheckoutDeparture,
+  markRecentCheckoutDeparture,
+} from "@/lib/checkout-session";
+import {
+  FUNNEL_ATTRIBUTION_HEADER,
+  serializeFunnelAttribution,
+} from "@/lib/funnel-attribution";
 
 type PaidPlan = "monthly" | "annual";
 type AbandonmentReason =
@@ -59,11 +68,15 @@ export function CheckoutRecoveryPrompt() {
           };
           if (!active || !auth.authenticated || auth.plan === "pro") return;
 
-          const response = await fetch("/api/billing/abandonment", {
+          const recent = hasRecentCheckoutDeparture();
+          const response = await fetch(
+            `/api/billing/abandonment${recent ? "?recent=1" : ""}`,
+            {
             credentials: "include",
             cache: "no-store",
             signal: controller.signal,
-          });
+            },
+          );
           if (response.status === 401) return;
           if (!response.ok) throw new Error("Recovery status is unavailable.");
           const body = (await response.json()) as { recovery?: Recovery | null };
@@ -94,7 +107,12 @@ export function CheckoutRecoveryPrompt() {
       const response = await fetch("/api/checkout/creem", {
         method: "POST",
         credentials: "include",
-        headers: { "content-type": "application/json" },
+        headers: {
+          "content-type": "application/json",
+          [FUNNEL_ATTRIBUTION_HEADER]: serializeFunnelAttribution(
+            currentFunnelAttribution(pathname),
+          ),
+        },
         body: JSON.stringify({ plan: recovery.plan }),
       });
       const body = (await response.json().catch(() => null)) as
@@ -108,6 +126,7 @@ export function CheckoutRecoveryPrompt() {
         throw new Error(body?.error || "We couldn't reopen the secure checkout.");
       }
       trackEvent("checkout_recovery_continue", { plan: recovery.plan, provider: "creem" });
+      markRecentCheckoutDeparture();
       window.location.assign(body.checkoutUrl);
     } catch (checkoutError) {
       setStatus("error");
@@ -129,6 +148,7 @@ export function CheckoutRecoveryPrompt() {
       const body = (await response.json().catch(() => null)) as { error?: string } | null;
       if (!response.ok) throw new Error(body?.error || "We couldn't save your answer.");
       trackEvent("checkout_abandonment_reason_submitted", { reason, plan: recovery.plan });
+      clearRecentCheckoutDeparture();
       setStatus("success");
     } catch (submitError) {
       setStatus("error");

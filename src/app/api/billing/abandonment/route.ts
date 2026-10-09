@@ -1,10 +1,14 @@
 import { currentUser, isPro } from "@/server/auth";
 import {
+  findLatestPendingCheckout,
   getCheckoutRecoveryPrompt,
+  markProviderCheckoutExpired,
   markStaleCheckoutEngagement,
   parseCheckoutAbandonmentReason,
+  reconcileCheckout,
   recordCheckoutAbandonmentReason,
 } from "@/server/billing";
+import { getCreemCheckout } from "@/server/creem";
 import { getEnv } from "@/server/env";
 import { json } from "@/server/http";
 import { recordFunnelEvent, recordMetricSafely } from "@/server/metrics";
@@ -24,6 +28,28 @@ export async function GET(req: Request): Promise<Response> {
   if (!user) return json({ authenticated: false, recovery: null }, 401, PRIVATE_HEADERS);
   if (isPro(user)) return json({ authenticated: true, recovery: null }, 200, PRIVATE_HEADERS);
 
+  const includeOpen = new URL(req.url).searchParams.get("recent") === "1";
+  if (includeOpen) {
+    const pending = await findLatestPendingCheckout(env, user.id);
+    if (pending?.checkoutId) {
+      try {
+        const checkout = await getCreemCheckout(env, pending.checkoutId);
+        if (checkout.status === "completed") {
+          const reconciled = await reconcileCheckout(env, checkout, user.id);
+          if (reconciled) {
+            return json({ authenticated: true, recovery: null, completed: true }, 200, PRIVATE_HEADERS);
+          }
+        } else if (checkout.status === "expired") {
+          await markProviderCheckoutExpired(env, pending.requestId);
+        }
+      } catch (error) {
+        console.error("creem recent checkout refresh failed", {
+          reason: error instanceof Error ? error.message : "unknown",
+        });
+      }
+    }
+  }
+
   const newlyAbandoned = await markStaleCheckoutEngagement(env, user.id);
   if (newlyAbandoned > 0) {
     await recordMetricSafely(
@@ -40,7 +66,7 @@ export async function GET(req: Request): Promise<Response> {
       "checkout_abandoned_24h",
     );
   }
-  const recovery = await getCheckoutRecoveryPrompt(env, user.id);
+  const recovery = await getCheckoutRecoveryPrompt(env, user.id, includeOpen);
   return json({ authenticated: true, recovery }, 200, PRIVATE_HEADERS);
 }
 

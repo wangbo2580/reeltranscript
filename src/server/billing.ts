@@ -1,5 +1,6 @@
 import type { AppEnv } from "./env";
 import { fallbackPeriodEnd, type CreemCheckout } from "./creem";
+import type { FunnelAttribution } from "@/lib/funnel-attribution";
 
 export type PaidPlan = "monthly" | "annual";
 export type BillingStatus =
@@ -35,6 +36,7 @@ export type PendingCheckout = {
   productId: string;
   createdAt: string;
   engagementStatus: "open" | "abandoned";
+  attribution: FunnelAttribution;
 };
 
 export type CheckoutRecoveryPrompt = {
@@ -124,7 +126,7 @@ export async function findLatestPendingCheckout(
 ): Promise<PendingCheckout | null> {
   const row = await env.DB.prepare(
     `SELECT request_id, provider_checkout_id, provider_checkout_url, plan, product_id,
-            created_at, checkout_engagement_status
+            created_at, checkout_engagement_status, traffic_class, source_class, landing_family
        FROM orders
       WHERE user_id = ?1 AND provider = 'creem' AND mode = ?2 AND status = 'pending'
       ORDER BY created_at DESC LIMIT 1`,
@@ -138,6 +140,9 @@ export async function findLatestPendingCheckout(
       product_id: string;
       created_at: string;
       checkout_engagement_status: "open" | "abandoned";
+      traffic_class: FunnelAttribution["trafficClass"];
+      source_class: FunnelAttribution["sourceClass"];
+      landing_family: FunnelAttribution["landingFamily"];
     }>();
   return row
     ? {
@@ -148,21 +153,33 @@ export async function findLatestPendingCheckout(
         productId: row.product_id,
         createdAt: row.created_at,
         engagementStatus: row.checkout_engagement_status,
+        attribution: {
+          trafficClass: row.traffic_class,
+          sourceClass: row.source_class,
+          landingFamily: row.landing_family,
+        },
       }
     : null;
 }
 
 export async function createPendingCheckout(
   env: AppEnv,
-  input: { userId: string; plan: PaidPlan; productId: string },
+  input: {
+    userId: string;
+    plan: PaidPlan;
+    productId: string;
+    attribution: FunnelAttribution;
+  },
 ): Promise<string | null> {
   const requestId = `rt_${crypto.randomUUID()}`;
   const result = await env.DB.prepare(
     `INSERT INTO orders
        (id, request_id, user_id, provider, mode, plan, product_id, status,
-        checkout_engagement_status, checkout_last_activity_at, created_at, updated_at)
+         checkout_engagement_status, checkout_last_activity_at, traffic_class, source_class,
+         landing_family,
+         created_at, updated_at)
      SELECT ?1, ?2, ?3, 'creem', ?4, ?5, ?6, 'pending',
-            'open', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+             'open', CURRENT_TIMESTAMP, ?7, ?8, ?9, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
       WHERE NOT EXISTS (
         SELECT 1 FROM orders
          WHERE user_id = ?3 AND provider = 'creem' AND mode = ?4 AND status = 'pending'
@@ -175,6 +192,9 @@ export async function createPendingCheckout(
       env.CREEM_MODE,
       input.plan,
       input.productId,
+      input.attribution.trafficClass,
+      input.attribution.sourceClass,
+      input.attribution.landingFamily,
     )
     .run();
   return result.meta.changes > 0 ? requestId : null;
@@ -262,6 +282,7 @@ export async function failUnattachedCheckoutIfStale(
 export async function getCheckoutRecoveryPrompt(
   env: AppEnv,
   userId: string,
+  includeOpen = false,
 ): Promise<CheckoutRecoveryPrompt | null> {
   const row = await env.DB.prepare(
     `SELECT request_id, plan, abandoned_at
@@ -270,11 +291,12 @@ export async function getCheckoutRecoveryPrompt(
         AND provider = 'creem'
         AND mode = ?2
         AND status = 'pending'
-        AND checkout_engagement_status = 'abandoned'
+        AND checkout_engagement_status IN ('open', 'abandoned')
+        AND (?3 = 1 OR checkout_engagement_status = 'abandoned')
         AND abandonment_feedback_at IS NULL
       ORDER BY COALESCE(abandoned_at, created_at) DESC LIMIT 1`,
   )
-    .bind(userId, env.CREEM_MODE)
+    .bind(userId, env.CREEM_MODE, includeOpen ? 1 : 0)
     .first<{
       request_id: string;
       plan: PaidPlan;
@@ -297,13 +319,15 @@ export async function recordCheckoutAbandonmentReason(
     `UPDATE orders
         SET abandonment_reason = ?3,
             abandonment_feedback_at = CURRENT_TIMESTAMP,
+            checkout_engagement_status = 'abandoned',
+            abandoned_at = COALESCE(abandoned_at, CURRENT_TIMESTAMP),
             updated_at = CURRENT_TIMESTAMP
       WHERE request_id = ?1
         AND user_id = ?2
         AND provider = 'creem'
         AND mode = ?4
         AND status = 'pending'
-        AND checkout_engagement_status = 'abandoned'
+        AND checkout_engagement_status IN ('open', 'abandoned')
         AND abandonment_feedback_at IS NULL`,
   )
     .bind(input.requestId, input.userId, input.reason, env.CREEM_MODE)

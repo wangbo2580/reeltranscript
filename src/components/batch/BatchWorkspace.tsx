@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   analyzeTranscript,
   detectPlatform,
@@ -9,7 +10,7 @@ import {
   type ScriptSectionKey,
 } from "@/lib/script-analysis";
 import { useAuth } from "@/lib/useAuth";
-import { failureCategory, trackEvent } from "@/lib/analytics";
+import { currentFunnelAttribution, failureCategory, trackEvent } from "@/lib/analytics";
 import { TranscriptBody } from "@/components/results/TranscriptBody";
 import { formatTimestamp } from "@/lib/time";
 import {
@@ -20,6 +21,12 @@ import {
 } from "@/lib/batch-draft";
 import { buildEvidenceCsv, buildEvidenceMarkdown } from "@/lib/batch-report";
 import { ResearchPack } from "@/components/results/ResearchPack";
+import {
+  clearPendingWorkflow,
+  loadPendingWorkflow,
+  rememberPendingWorkflow,
+} from "@/lib/pending-workflow";
+import { PRICE } from "@/lib/site";
 
 type Row = {
   url: string;
@@ -40,6 +47,7 @@ type ApiBody = {
   error?: string;
   stage?: "resolver" | "transcription" | "duration_gate" | "quota";
   reason?: string;
+  upgradeEligible?: boolean;
   telemetry?: { provider?: Row["provider"] };
 };
 
@@ -76,6 +84,7 @@ function downloadBlob(content: string, type: string, filename: string) {
 }
 export function BatchWorkspace() {
   const auth = useAuth();
+  const router = useRouter();
   const [input, setInput] = useState("");
   const [rows, setRows] = useState<Row[]>([]);
   const [running, setRunning] = useState(false);
@@ -87,6 +96,7 @@ export function BatchWorkspace() {
   const [projectTags, setProjectTags] = useState("");
   const [evidenceRow, setEvidenceRow] = useState<number | null>(null);
   const [evidenceSegment, setEvidenceSegment] = useState<number | null>(null);
+  const [upgradeRecovery, setUpgradeRecovery] = useState<{ reason: string } | null>(null);
   const batchLimit = auth.plan === "pro" ? 10 : 3;
 
   useEffect(() => {
@@ -111,6 +121,20 @@ export function BatchWorkspace() {
         }
       } else if (raw) {
         window.localStorage.removeItem(BATCH_DRAFT_KEY);
+      }
+      const requested = new URLSearchParams(window.location.search).get("resume_workflow");
+      const pending = requested === "batch" ? loadPendingWorkflow("/batch") : null;
+      if (pending?.kind === "batch") {
+        clearPendingWorkflow();
+        setSaveMessage("Pro is active. Your batch draft is ready to continue.");
+        trackEvent("paid_workflow_resumed", {
+          workflow_mode: "batch",
+          failure_reason: pending.failureReason,
+          surface: "batch_workspace",
+        });
+        const cleanUrl = new URL(window.location.href);
+        cleanUrl.searchParams.delete("resume_workflow");
+        window.history.replaceState(null, "", `${cleanUrl.pathname}${cleanUrl.search}${cleanUrl.hash}`);
       }
     } catch {
       // Local recovery is a convenience; unavailable storage must not block Batch.
@@ -148,6 +172,7 @@ export function BatchWorkspace() {
     }
 
     setError("");
+    setUpgradeRecovery(null);
     setSaveMessage("");
     setRunning(true);
     setRows(urls.map((url) => ({ url, status: "queued" })));
@@ -164,6 +189,7 @@ export function BatchWorkspace() {
     });
     let succeeded = 0;
     let failed = 0;
+    let pausedForUpgrade = false;
 
     for (let index = 0; index < urls.length; index += 1) {
       setRows((current) =>
@@ -183,7 +209,11 @@ export function BatchWorkspace() {
           method: "POST",
           credentials: "include",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ url: urls[index], workflowMode: "batch" }),
+          body: JSON.stringify({
+            url: urls[index],
+            workflowMode: "batch",
+            attribution: currentFunnelAttribution("/batch"),
+          }),
         });
         const body = (await response.json().catch(() => null)) as ApiBody | null;
         if (!response.ok || !body?.transcript) {
@@ -191,10 +221,12 @@ export function BatchWorkspace() {
             stage?: ApiBody["stage"];
             reason?: string;
             status?: number;
+            upgradeEligible?: boolean;
           };
           error.stage = body?.stage;
           error.reason = body?.reason;
           error.status = response.status;
+          error.upgradeEligible = body?.upgradeEligible;
           throw error;
         }
         const analysis = analyzeTranscript(body.transcript, body.timestamps);
@@ -240,26 +272,80 @@ export function BatchWorkspace() {
           ),
         );
         failed += 1;
-        const typed = cause as Error & { stage?: ApiBody["stage"]; reason?: string; status?: number };
+        const typed = cause as Error & {
+          stage?: ApiBody["stage"];
+          reason?: string;
+          status?: number;
+          upgradeEligible?: boolean;
+        };
         trackEvent(typed.stage === "resolver" ? "resolver_failed" : "transcription_failed", {
           ...itemContext,
           outcome: "failed",
           failure_reason: typed.reason || failureCategory(typed.message, typed.status),
           http_status: typed.status,
         });
+        if (typed.upgradeEligible) {
+          pausedForUpgrade = true;
+          setUpgradeRecovery({ reason: typed.reason ?? "free_limit" });
+          break;
+        }
       }
     }
     setRunning(false);
-    trackEvent("batch_completed", {
-      platform: batchPlatform,
+    const elapsedMs = Math.round(performance.now() - batchStartedAt);
+    if (pausedForUpgrade) {
+      trackEvent("batch_paused_for_upgrade", {
+        platform: batchPlatform,
+        surface: "batch_workspace",
+        workflow_mode: "batch",
+        item_count: urls.length,
+        succeeded,
+        failed,
+        remaining: Math.max(0, urls.length - succeeded - failed),
+        outcome: "paused",
+        elapsed_ms: elapsedMs,
+      });
+    } else {
+      trackEvent("batch_completed", {
+        platform: batchPlatform,
+        surface: "batch_workspace",
+        workflow_mode: "batch",
+        item_count: urls.length,
+        succeeded,
+        failed,
+        outcome: failed === 0 ? "succeeded" : succeeded > 0 ? "partial" : "failed",
+        elapsed_ms: elapsedMs,
+      });
+    }
+  }
+
+  function continueBatchToUpgrade() {
+    if (!upgradeRecovery) return;
+    try {
+      const draftRows: BatchDraftRow[] = rows.map((row) => ({
+        url: row.url,
+        status: row.status === "working" ? "queued" : row.status,
+        transcript: row.transcript,
+        language: row.language,
+        timestamps: row.timestamps,
+        error: row.error,
+      }));
+      window.localStorage.setItem(BATCH_DRAFT_KEY, serializeBatchDraft(input, draftRows));
+    } catch {
+      // The checkout remains usable; only local draft recovery may be unavailable.
+    }
+    rememberPendingWorkflow({
+      kind: "batch",
+      returnPath: "/batch",
+      failureReason: upgradeRecovery.reason,
+    });
+    trackEvent("limit_upgrade_click", {
       surface: "batch_workspace",
       workflow_mode: "batch",
-      item_count: urls.length,
-      succeeded,
-      failed,
-      outcome: failed === 0 ? "succeeded" : succeeded > 0 ? "partial" : "failed",
-      elapsed_ms: Math.round(performance.now() - batchStartedAt),
+      failure_reason: upgradeRecovery.reason,
+      plan: "monthly",
     });
+    router.push("/?checkout=monthly#pricing");
   }
 
   async function saveCompletedToLibrary() {
@@ -421,7 +507,7 @@ export function BatchWorkspace() {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[360px_1fr]">
-      <section className="min-w-0 rounded-xl border border-line bg-surface p-5">
+      <section id="batch-workspace" className="min-w-0 rounded-xl border border-line bg-surface p-5">
         <label htmlFor="batch-urls" className="text-sm font-bold text-ink">
           Videos to audit
         </label>
@@ -458,6 +544,22 @@ export function BatchWorkspace() {
           className="mt-3 w-full resize-y rounded-lg border border-line bg-canvas p-3 text-sm leading-6 text-body outline-none focus:border-iris"
         />
         {error ? <p className="mt-3 text-sm text-red-400">{error}</p> : null}
+        {upgradeRecovery ? (
+          <div className="mt-3 rounded-xl border border-irislight/35 bg-iris/[0.08] p-4">
+            <p className="text-sm font-semibold text-ink">Your batch is paused, not lost</p>
+            <p className="mt-1 text-xs leading-5 text-muted">
+              The remaining URLs stay in this browser. Upgrade once, then return here to continue
+              the saved batch instead of generating more limit failures.
+            </p>
+            <button
+              type="button"
+              onClick={continueBatchToUpgrade}
+              className="mt-3 min-h-10 rounded-lg bg-iris px-4 text-sm font-semibold text-white transition hover:bg-irisdeep"
+            >
+              Continue with Pro — {PRICE.proMonthlyPerMo}
+            </button>
+          </div>
+        ) : null}
         <button
           type="button"
           disabled={running || auth.loading}

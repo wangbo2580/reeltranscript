@@ -1,7 +1,7 @@
 # ReelTranscript metric dictionary
 
-Date: 2026-08-01
-Evidence state: `partial` until the new events are visible in GA4/Plausible; migration `0006_operational_funnel.sql` was applied to production on 2026-08-01.
+Date: 2026-10-09
+Evidence state: existing events are live; the attributed commercial funnel is `LOCAL_VERIFIED / NOT_DEPLOYED` until migration `0009_attributed_commercial_funnel.sql` and the matching application release are applied in that order. Migration `0006_operational_funnel.sql` remains the production aggregate baseline.
 Privacy rule: never send or store source URLs, transcript text, filenames, email, user id, raw IP, checkout URL, or free-form provider errors.
 
 ## Canonical funnel events
@@ -21,8 +21,12 @@ Privacy rule: never send or store source URLs, transcript text, filenames, email
 | `library_save` | Explicit save attempt completes | above + `outcome`, and for Batch `saved/failed/item_count` | Success only after API success |
 | `batch_started` | Pro Batch run begins | `page_path=/batch`, `platform`, `login_state`, `workflow_mode=batch`, `item_count`, `outcome=started` | Batch denominator |
 | `batch_completed` | Every submitted Batch row reaches a terminal state | above + `succeeded`, `failed`, `elapsed_ms`, `outcome` | `succeeded + failed = item_count` |
+| `batch_paused_for_upgrade` | A Free Batch hits an upgrade-eligible quota/duration boundary before all rows become terminal | above + `succeeded`, `failed`, `remaining`, `elapsed_ms`, `outcome=paused` | Never count as `batch_completed`; local draft remains recoverable |
 | `pricing_view` | Pricing section reaches 35% viewport | `page_path`, `login_state`, `workflow_mode=billing`, `outcome=viewed` | Once per tab |
 | `checkout_start` | Signed-in user starts Creem checkout creation | above + `plan`, `provider=creem`, `outcome=started` | Reconcile to local pending order requests |
+| `checkout_started` | Authenticated server accepts a valid monthly/annual checkout request | `provider=creem`, `login_state=signed_in`, `workflow_mode=billing`, bounded attribution | D1 server denominator before provider create/resume |
+| `limit_upgrade_click` | User accepts the inline upgrade recovery after a real quota/duration gate | `workflow_mode`, bounded `failure_reason`, `plan=monthly` | Intent only; original task is retained locally, not sent to analytics |
+| `paid_workflow_resumed` | Confirmed Pro user returns to the saved single or Batch task | `workflow_mode`, bounded `failure_reason` | Resume signal; not a payment or completed-task claim |
 | `purchase` | Success page confirms the matching signed Creem purchase | above + GA commerce fields | Reconcile exactly to completed production orders, excluding dashboard samples |
 | `cancellation_recovery_view` | A signed-in account with renewal canceled sees the recovery card | `page_path=/account`, `login_state=signed_in`, `plan_type`, `provider=creem`, `traffic_class` | Once per tab; does not imply the user read or acted on it |
 | `cancellation_reason_submitted` | A signed-in user saves a structured cancellation reason | above + bounded `reason`, `follow_up_consent` | Client event plus privacy-safe D1 aggregate; reconcile to an `account_or_billing` feedback row; no payment details or private transcript content |
@@ -53,6 +57,8 @@ The pre-login save draft is held only in the current tab's `sessionStorage`, exp
 | `failure_reason` | Bounded code such as `invalid_source`, `daily_limit`, `provider_unavailable`, `free_duration_limit`, `server_error` |
 | first-touch fields | Allowlisted UTM values plus referrer hostname only, stored for the current tab in sessionStorage |
 | `traffic_class` | `natural` by default; `release_qa` or `synthetic` only when the controlled `rt_traffic` query flag is supplied, then retained for the tab |
+| `source_class` | Closed first-touch bucket: `chatgpt`, `google`, `bing`, `direct`, `referral`, `other`; no referrer URL or query is written to D1 |
+| `landing_family` | Closed product family: `home`, `transcript`, `script_extractor`, `subtitle`, `translator`, `audio_extractor`, `batch`, `library`, `account`, `content`, `utility`, `other` |
 
 ## Formulas
 
@@ -69,9 +75,10 @@ The pre-login save draft is held only in the current tab's `sessionStorage`, exp
 ## Reconciliation sources
 
 1. GA4/Plausible: page, acquisition, UI adoption, and consent-aware funnel direction.
-2. D1 `operational_funnel`: privacy-safe server stages and failure counts; migration 0006 is present in production.
-3. D1 `operational_metrics`: resolver/ASR attempts, successes, and billable duration by provider.
-4. D1 billing tables and Creem: checkout/order/subscription truth.
-5. Benchmark raw rows: stopwatch, correction cost, evidence and export scores.
+2. D1 `operational_funnel`: backward-compatible privacy-safe server stages and failure counts; migration 0006 is present in production.
+3. D1 `operational_funnel_attributed`: the same server stages split only by bounded `traffic_class`, `source_class`, and `landing_family`; this source is unavailable until migration 0009 and the matching application release are deployed.
+4. D1 `operational_metrics`: resolver/ASR attempts, successes, and billable duration by provider.
+5. D1 billing tables and Creem: checkout/order/subscription truth.
+6. Benchmark raw rows: stopwatch, correction cost, evidence and export scores.
 
 Do not sum rolling and completed reporting windows. Do not treat GA4 absence as zero usage until the event is verified in DebugView/Realtime and Plausible.
