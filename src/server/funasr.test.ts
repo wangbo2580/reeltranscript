@@ -29,7 +29,7 @@ describe("ASR failure diagnostics (mocked, no paid calls)", () => {
     const error = await transcribe(env, "https://customer.example/private").catch(e => e);
     expect(error).toMatchObject({
       reason: "provider_http_rejected", phase: "submit", upstreamStatus: 404,
-      providerCode: "ModelNotFound",
+      providerCode: "ModelNotFound", providerHint: "other",
     });
     expect(error.message).not.toMatch(/secret|customer/);
   });
@@ -39,6 +39,18 @@ describe("ASR failure diagnostics (mocked, no paid calls)", () => {
     }, 404)));
     const error = await transcribe(env, "private").catch(e => e);
     expect(error).toMatchObject({ providerCode: undefined });
+  });
+  it.each([
+    ["The model is not available", "model"],
+    ["The file_urls parameter is invalid", "media_url"],
+    ["The workspace was not found", "workspace_or_endpoint"],
+  ])("classifies a provider message without storing its contents", async (message, hint) => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response({
+      code: "InvalidParameter", message: `${message}: https://customer.example/private`,
+    }, 404)));
+    const error = await transcribe(env, "private").catch(e => e);
+    expect(error).toMatchObject({ providerHint: hint });
+    expect(JSON.stringify(error)).not.toMatch(/customer|private/);
   });
   it("classifies network failures safely", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("secret URL")));

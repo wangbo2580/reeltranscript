@@ -460,6 +460,7 @@ export async function POST(req: Request): Promise<Response> {
         phase: err.phase,
         upstreamStatus: err.upstreamStatus,
         providerCode: err.providerCode,
+        providerHint: err.providerHint,
       });
       await observeFunnel("transcription_failed", "failed", err.reason);
       return errorJson(quotaProtected(`${err.message} Support reference: ${reference}.`), err.status, {

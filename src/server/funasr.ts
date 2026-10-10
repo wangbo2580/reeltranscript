@@ -25,6 +25,7 @@ export class TranscribeError extends Error {
     readonly phase: "configuration" | "submit" | "poll" | "result" = "result",
     readonly upstreamStatus?: number,
     readonly providerCode?: string,
+    readonly providerHint?: string,
   ) {
     super(message);
   }
@@ -51,6 +52,19 @@ function safeProviderCode(value: unknown): string | undefined {
   return code.length > 0 && code.length <= 80 && /^[a-z0-9._-]+$/i.test(code)
     ? code
     : undefined;
+}
+
+function safeProviderHint(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  // Classify the provider's free-form diagnostic without retaining any of its
+  // text. It can echo signed file URLs or other user-controlled material.
+  const message = value.toLowerCase();
+  if (/\b(model|fun-asr|asr model)\b/.test(message)) return "model";
+  if (/file_urls?|audio url|media url/.test(message)) return "media_url";
+  if (/\b(parameters?|payload|input)\b/.test(message)) return "request_shape";
+  if (/workspace|region|endpoint/.test(message)) return "workspace_or_endpoint";
+  if (/quota|billing|balance|credit/.test(message)) return "billing_or_quota";
+  return "other";
 }
 
 function providerTaskError(output: ProviderTaskOutput): TranscribeError {
@@ -112,13 +126,15 @@ async function providerFetch(url: string, phase: "submit" | "poll" | "result", i
     // only the bounded code; never log or surface the provider's raw message.
     const errorBody = (await res.json().catch(() => null)) as {
       code?: unknown;
+      message?: unknown;
       error?: { code?: unknown };
     } | null;
     const providerCode = safeProviderCode(errorBody?.code ?? errorBody?.error?.code);
+    const providerHint = safeProviderHint(errorBody?.message);
     const reason = res.status === 401 || res.status === 403 ? "provider_auth_error"
       : res.status === 429 ? "provider_rate_limited"
       : res.status >= 500 ? "provider_unavailable" : "provider_http_rejected";
-    throw new TranscribeError("The transcription service is temporarily unavailable. Please try again later; if this continues, contact support.", 503, reason, phase, res.status, providerCode);
+    throw new TranscribeError("The transcription service is temporarily unavailable. Please try again later; if this continues, contact support.", 503, reason, phase, res.status, providerCode, providerHint);
   }
   return res;
 }
