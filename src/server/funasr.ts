@@ -107,10 +107,18 @@ async function providerFetch(url: string, phase: "submit" | "poll" | "result", i
     );
   }
   if (!res.ok) {
+    // DashScope may return a useful machine-readable error code (for example,
+    // ModelNotFound) alongside a message containing customer media URLs. Keep
+    // only the bounded code; never log or surface the provider's raw message.
+    const errorBody = (await res.json().catch(() => null)) as {
+      code?: unknown;
+      error?: { code?: unknown };
+    } | null;
+    const providerCode = safeProviderCode(errorBody?.code ?? errorBody?.error?.code);
     const reason = res.status === 401 || res.status === 403 ? "provider_auth_error"
       : res.status === 429 ? "provider_rate_limited"
       : res.status >= 500 ? "provider_unavailable" : "provider_http_rejected";
-    throw new TranscribeError("The transcription service is temporarily unavailable. Please try again later; if this continues, contact support.", 503, reason, phase, res.status);
+    throw new TranscribeError("The transcription service is temporarily unavailable. Please try again later; if this continues, contact support.", 503, reason, phase, res.status, providerCode);
   }
   return res;
 }

@@ -21,6 +21,25 @@ describe("ASR failure diagnostics (mocked, no paid calls)", () => {
     expect(error.message).not.toMatch(/secret|customer/);
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
+  it("records only a bounded provider code from an HTTP error", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response({
+      code: "ModelNotFound",
+      message: "secret https://customer.example/private",
+    }, 404)));
+    const error = await transcribe(env, "https://customer.example/private").catch(e => e);
+    expect(error).toMatchObject({
+      reason: "provider_http_rejected", phase: "submit", upstreamStatus: 404,
+      providerCode: "ModelNotFound",
+    });
+    expect(error.message).not.toMatch(/secret|customer/);
+  });
+  it("drops unsafe provider codes from HTTP errors", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response({
+      code: "secret https://customer.example/private",
+    }, 404)));
+    const error = await transcribe(env, "private").catch(e => e);
+    expect(error).toMatchObject({ providerCode: undefined });
+  });
   it("classifies network failures safely", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("secret URL")));
     await expect(transcribe(env, "private")).rejects.toMatchObject({ reason: "network_error", phase: "submit" });
