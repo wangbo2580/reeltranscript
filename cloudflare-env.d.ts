@@ -15,7 +15,7 @@ interface __BaseEnv_CloudflareEnv {
 	UPLOAD_TTL_MINUTES: "30";
 	PRELAUNCH_OPEN_ACCESS: "false";
 	FUNASR_BASE_URL: "https://dashscope-intl.aliyuncs.com";
-	FUNASR_MODEL: "fun-asr-mtl-2025-08-25";
+	FUNASR_MODEL: "fun-asr";
 	CREEM_MODE: "test";
 	CREEM_PRODUCT_MONTHLY: "PLACEHOLDER_CREEM_MONTHLY";
 	CREEM_PRODUCT_ANNUAL: "PLACEHOLDER_CREEM_ANNUAL";
