@@ -8,6 +8,8 @@
 
 On 2026-10-10 UTC, the attributed natural funnel recorded 12 TikTok submissions, 3 completions, 8 `provider_http_rejected` transcription failures, and 1 source-unavailable resolver failure. These are events, not distinct affected users. The day was incomplete when inspected.
 
+At the 2026-10-11 00:06 Asia/Shanghai recheck, the still-incomplete 2026-10-10 UTC natural aggregate had grown to 15 submissions, 3 completions, 11 `provider_http_rejected` failures, and 1 resolver failure. The D1 table is day-granular, so this aggregate cannot distinguish pre- from post-deployment traffic. No natural post-fix recovery claim is supported yet.
+
 Four original, synthetic spoken-WAV production canaries reproduced `provider_http_rejected`. Cloudflare live logs showed `phase=submit`, upstream HTTP 404, provider code `InvalidParameter`, and a bounded `model` hint. This excludes the TikTok resolver and result-file expiry as causes of these canary failures. It does not prove the vendor globally retired the prior model; the current public documentation still lists it.
 
 The prior production binding was `fun-asr-mtl-2025-08-25`. Alibaba Cloud's current model information recommends upgraded `fun-asr`; its native asynchronous file API, timestamps, multilingual support, and published Singapore per-second price remain suitable for the existing 60-minute Pro contract. This was a minimal configuration switch, not an automatic quality upgrade claim.
