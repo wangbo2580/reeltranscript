@@ -48,6 +48,7 @@ type TranscriptResult = {
   language?: string;
   timestamps?: Array<{ start: number; end: number; text: string }>;
   durationSec?: number;
+  creditJobId?: string | null;
   telemetry?: {
     platform: "tiktok" | "instagram" | "facebook" | "upload";
     provider: "tikwm" | "rapidapi" | "upload" | "unknown";
@@ -404,6 +405,7 @@ export function TranscribeTool({
             body: JSON.stringify({
               segments: data.timestamps,
               targetLanguage,
+              creditJobId: data.creditJobId,
             }),
           });
           const translationBody = (await translationResponse.json().catch(() => null)) as
@@ -671,7 +673,11 @@ export function TranscribeTool({
         method: "POST",
         credentials: "include",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ timestamps: result.timestamps, filename: "transcript" }),
+        body: JSON.stringify({
+          timestamps: result.timestamps,
+          filename: "transcript",
+          creditJobId: result.creditJobId,
+        }),
       });
       if (!response.ok) {
         const body = (await response.json().catch(() => null)) as { error?: string } | null;
@@ -851,7 +857,7 @@ export function TranscribeTool({
                   </button>
                 </>
               ) : null}
-              {(auth.plan === "pro" || isSubtitle) && result.timestamps?.length ? (
+              {(auth.plan === "pro" || Boolean(result.creditJobId) || isSubtitle) && result.timestamps?.length ? (
                 <>
                   {(["srt", "vtt"] as const).map((format) => (
                     <button

@@ -13,7 +13,7 @@ import {
   serializeFunnelAttribution,
 } from "@/lib/funnel-attribution";
 
-type PaidPlan = "monthly" | "annual";
+type CheckoutPlan = "monthly" | "annual" | "credits_200";
 type AbandonmentReason =
   | "tax_or_total"
   | "payment_method"
@@ -26,7 +26,7 @@ type AbandonmentReason =
 
 type Recovery = {
   requestId: string;
-  plan: PaidPlan;
+  plan: CheckoutPlan;
   abandonedAt: string;
 };
 
@@ -66,7 +66,7 @@ export function CheckoutRecoveryPrompt() {
             authenticated?: boolean;
             plan?: "free" | "pro";
           };
-          if (!active || !auth.authenticated || auth.plan === "pro") return;
+          if (!active || !auth.authenticated) return;
 
           const recent = hasRecentCheckoutDeparture();
           const response = await fetch(
@@ -80,7 +80,11 @@ export function CheckoutRecoveryPrompt() {
           if (response.status === 401) return;
           if (!response.ok) throw new Error("Recovery status is unavailable.");
           const body = (await response.json()) as { recovery?: Recovery | null };
-          if (!active || !body.recovery) return;
+          if (
+            !active ||
+            !body.recovery ||
+            (auth.plan === "pro" && body.recovery.plan !== "credits_200")
+          ) return;
           setRecovery(body.recovery);
           trackEvent("checkout_recovery_prompt_view", {
             plan: body.recovery.plan,
@@ -183,7 +187,7 @@ export function CheckoutRecoveryPrompt() {
                 Secure checkout
               </p>
               <h2 className="mt-1 text-lg font-extrabold tracking-[-0.02em] text-ink">
-                Your {recovery.plan} Pro checkout is still available
+                Your {recovery.plan === "credits_200" ? "200-minute pack" : `${recovery.plan} Pro`} checkout is still available
               </h2>
               <p className="mt-2 text-sm leading-6 text-muted">
                 Continue the same Creem checkout, or tell us what got in the way. No payment details are collected here.

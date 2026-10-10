@@ -4,6 +4,7 @@ import {
   attachProviderCheckout,
   checkoutMatchesLocalPending,
   createPendingCheckout,
+  findLatestPendingCheckout,
   markStaleCheckoutEngagement,
   parseCheckoutAbandonmentReason,
   recordCheckoutAbandonmentReason,
@@ -90,6 +91,7 @@ test("pending checkout reservation is conditional so concurrent clicks cannot cr
   });
   assert.match(requestId ?? "", /^rt_[0-9a-f-]{36}$/i);
   assert.match(statement, /WHERE NOT EXISTS/);
+  assert.match(statement, /AND plan = \?5 AND status = 'pending'/);
   assert.deepEqual(bindings.slice(2), [
     "user-a",
     "prod",
@@ -117,6 +119,29 @@ test("pending checkout reservation is conditional so concurrent clicks cannot cr
     }),
     null,
   );
+});
+
+test("a pending subscription does not block a different one-time pack checkout", async () => {
+  let statement = "";
+  let bindings: unknown[] = [];
+  const env = {
+    CREEM_MODE: "prod",
+    DB: {
+      prepare: (sql: string) => {
+        statement = sql;
+        return {
+          bind: (...values: unknown[]) => {
+            bindings = values;
+            return { first: async () => null };
+          },
+        };
+      },
+    },
+  } as unknown as AppEnv;
+
+  assert.equal(await findLatestPendingCheckout(env, "user-a", "credits_200"), null);
+  assert.match(statement, /\?3 IS NULL OR plan = \?3/);
+  assert.deepEqual(bindings, ["user-a", "prod", "credits_200"]);
 });
 
 test("checkout URL and abandonment feedback writes stay server-bound", async () => {

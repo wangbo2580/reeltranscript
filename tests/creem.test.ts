@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  checkoutPlanFromProduct,
+  createCreemCheckout,
   fallbackPeriodEnd,
   isProductionDashboardTestEvent,
   planFromProduct,
@@ -28,10 +30,30 @@ test("verifies Creem webhook signatures against the raw body", async () => {
   assert.equal(await verifyCreemWebhook(`${body} `, await signature(body, secret), secret), false);
 });
 
+test("rejects malformed API keys before an outbound request", async () => {
+  const env = { CREEM_API_KEY: "creem_test_valid\nsecret" } as AppEnv;
+  await assert.rejects(
+    createCreemCheckout(env, {
+      productId: "prod_test",
+      requestId: "req_test",
+      userId: "user_test",
+      email: null,
+      plan: "credits_200",
+    }),
+    /CREEM_API_KEY is not configured correctly/,
+  );
+});
+
 test("maps configured product ids and calculates plan periods", () => {
-  const env = { CREEM_PRODUCT_MONTHLY: "prod_month", CREEM_PRODUCT_ANNUAL: "prod_year" } as AppEnv;
+  const env = {
+    CREEM_PRODUCT_MONTHLY: "prod_month",
+    CREEM_PRODUCT_ANNUAL: "prod_year",
+    CREEM_PRODUCT_CREDITS: "prod_credits",
+  } as AppEnv;
   assert.equal(planFromProduct(env, "prod_month"), "monthly");
   assert.equal(planFromProduct(env, "prod_year"), "annual");
+  assert.equal(checkoutPlanFromProduct(env, "prod_credits"), "credits_200");
+  assert.equal(checkoutPlanFromProduct(env, "prod_unknown"), null);
   assert.equal(fallbackPeriodEnd("annual", new Date("2026-01-01T00:00:00.000Z")), "2027-01-01T00:00:00.000Z");
 });
 

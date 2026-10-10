@@ -14,7 +14,7 @@ type State = "working" | "success" | "pending" | "error";
 
 export function SuccessClient() {
   const [state, setState] = useState<State>("working");
-  const [message, setMessage] = useState("Confirming your Creem subscription…");
+  const [message, setMessage] = useState("Confirming your Creem payment…");
   const [resumeHref, setResumeHref] = useState<string | null>(null);
 
   useEffect(() => {
@@ -23,16 +23,23 @@ export function SuccessClient() {
 
     async function confirm() {
       const checkoutId = new URLSearchParams(window.location.search).get("checkout_id");
-      if (checkoutId) {
-        await fetch("/api/billing/reconcile", {
-          method: "POST",
-          credentials: "include",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ checkoutId }),
-        }).catch(() => {});
-      }
+      const purchase = new URLSearchParams(window.location.search).get("purchase");
+      const creditPurchase = purchase === "credits_200";
 
       for (let attempt = 0; attempt < 12; attempt += 1) {
+        let creditReconciled = false;
+        if (checkoutId) {
+          const reconcileResponse = await fetch("/api/billing/reconcile", {
+            method: "POST",
+            credentials: "include",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ checkoutId }),
+          }).catch(() => null);
+          const reconcilePayload = reconcileResponse
+            ? ((await reconcileResponse.json().catch(() => null)) as { reconciled?: boolean } | null)
+            : null;
+          creditReconciled = Boolean(reconcileResponse?.ok && reconcilePayload?.reconciled);
+        }
         const response = await fetch("/api/billing/status", {
           credentials: "include",
           cache: "no-store",
@@ -43,7 +50,7 @@ export function SuccessClient() {
               billing?: { status?: string; plan?: "monthly" | "annual" | null };
             }
           | null;
-        if (payload?.pro) {
+        if ((creditPurchase && creditReconciled) || (!creditPurchase && payload?.pro)) {
           if (!cancelled) {
             setState("success");
             clearRecentCheckoutDeparture();
@@ -53,16 +60,20 @@ export function SuccessClient() {
               : null;
             setResumeHref(pendingHref);
             setMessage(
-              pendingHref
-                ? "Pro is active. Returning you to the task you brought to checkout…"
-                : "Pro is active. Your account and billing portal are ready.",
+              creditPurchase
+                ? pendingHref
+                  ? "Your 200 minute credits are ready. Returning you to your task…"
+                  : "Your 200 minute credits are ready to use."
+                : pendingHref
+                  ? "Pro is active. Returning you to the task you brought to checkout…"
+                  : "Pro is active. Your account and billing portal are ready.",
             );
-            trackEvent("subscription_confirmed", { provider: "creem" });
+            if (!creditPurchase) trackEvent("subscription_confirmed", { provider: "creem" });
             trackEventOncePerSession("checkout_completed", { provider: "creem" });
-            trackEventOncePerSession("subscription_active", { provider: "creem" });
+            if (!creditPurchase) trackEventOncePerSession("subscription_active", { provider: "creem" });
             if (checkoutId) {
-              const plan = payload.billing?.plan ?? "monthly";
-              const value = plan === "annual" ? 59 : 8;
+              const plan = creditPurchase ? "credits_200" : (payload?.billing?.plan ?? "monthly");
+              const value = plan === "annual" ? 59 : plan === "credits_200" ? 4.99 : 8;
               trackEventOncePerSessionWithKey("purchase", checkoutId, {
                 transaction_id: checkoutId,
                 provider: "creem",
@@ -75,9 +86,11 @@ export function SuccessClient() {
                 value,
                 items: [
                   {
-                    item_id: `reeltranscript_pro_${plan}`,
-                    item_name: `ReelTranscript Pro ${plan === "monthly" ? "Monthly" : "Annual"}`,
-                    item_category: "subscription",
+                    item_id: plan === "credits_200" ? "reeltranscript_credits_200" : `reeltranscript_pro_${plan}`,
+                    item_name: plan === "credits_200"
+                      ? "ReelTranscript 200-minute pack"
+                      : `ReelTranscript Pro ${plan === "monthly" ? "Monthly" : "Annual"}`,
+                    item_category: plan === "credits_200" ? "one_time_credits" : "subscription",
                     price: value,
                     quantity: 1,
                   },
@@ -110,7 +123,7 @@ export function SuccessClient() {
     void confirm().catch(() => {
       if (!cancelled) {
         setState("error");
-        setMessage("We couldn't confirm the subscription. Check Account or contact support.");
+        setMessage("We couldn't confirm the payment. Check Account or contact support.");
         trackEvent("checkout_confirmation_error", { provider: "creem" });
       }
     });
@@ -127,7 +140,7 @@ export function SuccessClient() {
           {state === "success" ? "Payment complete" : "Secure checkout"}
         </div>
         <h1 className="text-3xl font-bold tracking-[-0.04em] text-ink">
-          {state === "success" ? "Welcome to Pro" : "Finishing up"}
+          {state === "success" ? "Payment confirmed" : "Finishing up"}
         </h1>
         <p className="mt-4 leading-7 text-muted">{message}</p>
         <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">

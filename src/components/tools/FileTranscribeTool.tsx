@@ -12,6 +12,7 @@ type TranscriptResult = {
   language?: string;
   timestamps?: Array<{ start: number; end: number; text: string }>;
   durationSec?: number;
+  creditJobId?: string | null;
 };
 
 type Status = "idle" | "reading" | "uploading" | "transcribing" | "error" | "done";
@@ -194,7 +195,11 @@ export function FileTranscribeTool() {
         method: "POST",
         credentials: "include",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ timestamps: result.timestamps, filename: "transcript" }),
+        body: JSON.stringify({
+          timestamps: result.timestamps,
+          filename: "transcript",
+          creditJobId: result.creditJobId,
+        }),
       });
       if (!response.ok) {
         const body = (await response.json().catch(() => null)) as { error?: string } | null;
@@ -281,7 +286,7 @@ export function FileTranscribeTool() {
               >
                 Download .txt
               </button>
-              {auth.plan === "pro" && result.timestamps?.length ? (
+              {(auth.plan === "pro" || Boolean(result.creditJobId)) && result.timestamps?.length ? (
                 <button
                   type="button"
                   disabled={downloadingSrt}

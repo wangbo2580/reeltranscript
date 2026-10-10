@@ -13,7 +13,7 @@ import {
   markStaleCheckoutEngagement,
   reconcileCheckout,
   updateCheckoutUrl,
-  type PaidPlan,
+  type CheckoutPlan,
 } from "@/server/billing";
 import { createCreemCheckout, getCreemCheckout } from "@/server/creem";
 import { getEnv } from "@/server/env";
@@ -54,10 +54,10 @@ function recordCheckoutMetric(
 async function resolveExistingCheckout(
   env: ReturnType<typeof getEnv>,
   userId: string,
-  requestedPlan: PaidPlan,
+  requestedPlan: CheckoutPlan,
 ): Promise<Response | null> {
   for (let attempt = 0; attempt < MAX_PENDING_CHECKOUTS_TO_INSPECT; attempt += 1) {
-    const existing = await findLatestPendingCheckout(env, userId);
+    const existing = await findLatestPendingCheckout(env, userId, requestedPlan);
     if (!existing) return null;
 
     if (!existing.checkoutId) {
@@ -124,7 +124,7 @@ async function resolveExistingCheckout(
       }
       return json({
         completed: true,
-        redirectUrl: `/pro/success?checkout_id=${encodeURIComponent(existing.checkoutId)}`,
+        redirectUrl: `/pro/success?purchase=${encodeURIComponent(existing.plan)}&checkout_id=${encodeURIComponent(existing.checkoutId)}`,
       });
     }
     if (!checkoutMatchesLocalPending(checkout, userId, existing, env.CREEM_MODE)) {
@@ -188,24 +188,36 @@ export async function POST(req: Request): Promise<Response> {
   const env = getEnv();
   const user = await currentUser(req, env);
   if (!user) return errorJson("Please sign in to upgrade.", 401);
-  if (isPro(user) || (await hasActivePurchase(env, user.id))) {
+  const body = (await req.json().catch(() => null)) as { plan?: string } | null;
+  if (
+    body?.plan !== "monthly" &&
+    body?.plan !== "annual" &&
+    body?.plan !== "credits_200"
+  ) {
+    return errorJson("Unknown plan.", 400);
+  }
+  const plan: CheckoutPlan = body.plan;
+  if (plan !== "credits_200" && (isPro(user) || (await hasActivePurchase(env, user.id)))) {
     return errorJson("This account already has Pro or a payment being confirmed.", 409, {
       code: "already_paid_or_confirming",
     });
   }
-
-  const body = (await req.json().catch(() => null)) as { plan?: string } | null;
-  if (body?.plan !== "monthly" && body?.plan !== "annual") {
-    return errorJson("Unknown plan.", 400);
-  }
-  const plan: PaidPlan = body.plan;
   const attribution = parseFunnelAttributionHeader(
     req.headers.get(FUNNEL_ATTRIBUTION_HEADER),
   );
   const productId =
-    plan === "monthly" ? env.CREEM_PRODUCT_MONTHLY : env.CREEM_PRODUCT_ANNUAL;
-  if (!productId || productId.startsWith("PLACEHOLDER")) {
-    return errorJson("Subscriptions are not configured yet.", 503);
+    plan === "monthly"
+      ? env.CREEM_PRODUCT_MONTHLY
+      : plan === "annual"
+        ? env.CREEM_PRODUCT_ANNUAL
+        : env.CREEM_PRODUCT_CREDITS;
+  if (!productId || productId.startsWith("PLACEHOLDER") || productId.startsWith("PENDING_")) {
+    return errorJson(
+      plan === "credits_200"
+        ? "The one-time credit pack is being connected. Please check back soon."
+        : "Subscriptions are not configured yet.",
+      503,
+    );
   }
   await recordMetricSafely(
     recordFunnelEvent(env, {

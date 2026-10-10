@@ -19,6 +19,12 @@ import {
   planFromProduct,
   verifyCreemWebhook,
 } from "@/server/creem";
+import {
+  CREDIT_PACK_PLAN,
+  grantCreditPack,
+  revokeCreditGrantByProviderOrder,
+  revokeCreditGrantByProviderTransaction,
+} from "@/server/credits";
 import { getEnv, type AppEnv } from "@/server/env";
 import { json } from "@/server/http";
 
@@ -168,10 +174,30 @@ async function processEvent(env: AppEnv, event: CreemEvent): Promise<void> {
     const subscription = record(subscriptionValue);
     const subscriptionId = objectId(subscriptionValue);
     const customerId = objectId(object.customer) ?? objectId(order.customer) ?? objectId(subscription.customer);
+    const local = await env.DB.prepare(
+      `SELECT user_id, plan, product_id, mode
+         FROM orders WHERE request_id = ?1 AND provider = 'creem' LIMIT 1`,
+    )
+      .bind(requestId)
+      .first<{ user_id: string; plan: string; product_id: string; mode: string }>();
+    if (!local) return;
+    const checkoutMetadata = metadataOf(object);
+    const checkoutProductId =
+      productIdOf(subscription) ?? objectId(object.product) ?? objectId(order.product);
+    const checkoutMode = stringValue(object.mode);
+    if (
+      stringValue(checkoutMetadata.userId) !== local.user_id ||
+      stringValue(checkoutMetadata.plan) !== local.plan ||
+      checkoutProductId !== local.product_id ||
+      (checkoutMode !== null && checkoutMode !== local.mode)
+    ) {
+      throw new Error("Creem checkout does not match the local order contract");
+    }
     const matchedCheckout = await recordCheckoutCompleted(env, {
       requestId,
       checkoutId: stringValue(object.id),
       orderId: stringValue(order.id),
+      transactionId: objectId(order.transaction),
       subscriptionId,
       customerId,
       ...checkoutOrderFinancials(object.order),
@@ -180,8 +206,20 @@ async function processEvent(env: AppEnv, event: CreemEvent): Promise<void> {
     // a server-created local request. Acknowledge them without granting access;
     // retrying cannot create the missing local order and would only add noise.
     if (!matchedCheckout) return;
+    if (local.plan === CREDIT_PACK_PLAN) {
+      const providerOrderId = stringValue(order.id);
+      if (!providerOrderId || checkoutProductId !== env.CREEM_PRODUCT_CREDITS) {
+        throw new Error("Creem credit checkout is missing the allowlisted product or order");
+      }
+      await grantCreditPack(env, {
+        userId: local.user_id,
+        requestId,
+        productId: checkoutProductId,
+        providerOrderId,
+      });
+      return;
+    }
     if (subscriptionId) {
-      const checkoutMetadata = metadataOf(object);
       const userId = await findBillingUserId(env, {
         metadataUserId: stringValue(checkoutMetadata.userId),
         subscriptionId,
@@ -247,6 +285,16 @@ async function processEvent(env: AppEnv, event: CreemEvent): Promise<void> {
     const subscription = record(object.subscription);
     if (stringValue(subscription.id) && paidAmount > 0 && refundAmount >= paidAmount) {
       await syncSubscriptionEvent(env, event, subscription, "refunded");
+      return;
+    }
+    const providerTransactionId = stringValue(transaction.id);
+    const providerOrderId = objectId(transaction.order) ?? stringValue(transaction.order_id) ?? objectId(object.order);
+    if (paidAmount > 0 && refundAmount >= paidAmount) {
+      if (providerTransactionId) {
+        await revokeCreditGrantByProviderTransaction(env, providerTransactionId, "refund");
+      } else if (providerOrderId) {
+        await revokeCreditGrantByProviderOrder(env, providerOrderId, "refund");
+      }
     }
     return;
   }
@@ -255,6 +303,15 @@ async function processEvent(env: AppEnv, event: CreemEvent): Promise<void> {
     const subscription = record(object.subscription);
     if (stringValue(subscription.id)) {
       await syncSubscriptionEvent(env, event, subscription, "disputed");
+      return;
+    }
+    const transaction = record(object.transaction);
+    const providerTransactionId = stringValue(transaction.id);
+    const providerOrderId = objectId(transaction.order) ?? stringValue(transaction.order_id) ?? objectId(object.order);
+    if (providerTransactionId) {
+      await revokeCreditGrantByProviderTransaction(env, providerTransactionId, "dispute");
+    } else if (providerOrderId) {
+      await revokeCreditGrantByProviderOrder(env, providerOrderId, "dispute");
     }
   }
 }

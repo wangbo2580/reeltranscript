@@ -12,12 +12,14 @@ const local: LocalCheckoutForReconcile = {
   request_id: "rt_server_created",
   plan: "monthly",
   product_id: "prod_monthly",
+  mode: "prod",
 };
 
 function checkout(overrides: Record<string, unknown> = {}) {
   return {
     id: "checkout_123",
     status: "completed",
+    mode: local.mode,
     request_id: local.request_id,
     metadata: { userId: "user-a", plan: local.plan },
     subscription: {
@@ -31,6 +33,35 @@ function checkout(overrides: Record<string, unknown> = {}) {
 
 test("reconcile accepts only a completed server-matched Creem checkout", () => {
   assert.equal(checkoutMatchesLocalPurchase(checkout(), "user-a", local), true);
+});
+
+test("reconcile accepts a completed one-time checkout without a subscription", () => {
+  const creditLocal: LocalCheckoutForReconcile = {
+    request_id: "rt_credit",
+    plan: "credits_200",
+    product_id: "prod_credits",
+    mode: "prod",
+  };
+  assert.equal(
+    checkoutMatchesLocalPurchase(
+      {
+        id: "checkout_credit",
+        status: "completed",
+        mode: "prod",
+        request_id: creditLocal.request_id,
+        metadata: { userId: "user-a", plan: creditLocal.plan },
+        product: { id: creditLocal.product_id },
+        order: { id: "order_credit" },
+      },
+      "user-a",
+      creditLocal,
+    ),
+    true,
+  );
+});
+
+test("reconcile rejects a checkout from the wrong Creem environment", () => {
+  assert.equal(checkoutMatchesLocalPurchase(checkout({ mode: "test" }), "user-a", local), false);
 });
 
 test("reconcile rejects a checkout belonging to another user", () => {

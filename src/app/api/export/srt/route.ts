@@ -2,23 +2,27 @@ import { getEnv } from "@/server/env";
 import { errorJson } from "@/server/http";
 import { currentUser, isPro } from "@/server/auth";
 import { normalizeSegments, segmentsToSrt } from "@/server/srt";
+import { canAccessCreditJob } from "@/server/credits";
 
 export const dynamic = "force-dynamic";
 
-// Pro-only. Export uses the timestamps already returned to the client. Saving a
+// Pro or credit-funded job. Export uses timestamps already returned to the client. Saving a
 // transcript to the cloud Library remains a separate, explicit user action.
 export async function POST(req: Request): Promise<Response> {
   const env = getEnv();
 
-  const user = await currentUser(req, env);
-  if (!user || !isPro(user)) {
-    return errorJson("SRT export is a Pro feature. Sign in and upgrade to unlock it.", 402);
-  }
-
   const body = (await req.json().catch(() => null)) as {
     timestamps?: unknown;
     filename?: string;
+    creditJobId?: string;
   } | null;
+  const user = await currentUser(req, env);
+  const creditAccess = Boolean(
+    user && (await canAccessCreditJob(env, user.id, body?.creditJobId)),
+  );
+  if (!user || (!isPro(user) && !creditAccess)) {
+    return errorJson("SRT export requires Pro or a credit-funded transcript.", 402);
+  }
   const segments = normalizeSegments(body?.timestamps);
   if (segments.length === 0) {
     return errorJson("No timestamps to export.", 400);

@@ -25,6 +25,14 @@ import {
   type MetricPlatform,
   type MetricProvider,
 } from "@/server/metrics";
+import {
+  billableCreditMinutes,
+  consumeCreditReservation,
+  getCreditSummary,
+  releaseCreditReservation,
+  reserveCreditMinutes,
+  type CreditReservation,
+} from "@/server/credits";
 
 export const dynamic = "force-dynamic";
 
@@ -89,6 +97,15 @@ export async function POST(req: Request): Promise<Response> {
     );
   await observeFunnel("transcript_submit", "started");
 
+  if (workflowMode === "batch" && !pro) {
+    await observeFunnel("transcription_failed", "failed", "batch_pro_required");
+    return errorJson("Batch processing is included with Pro, not one-time minute credits.", 402, {
+      stage: "quota",
+      reason: "batch_pro_required",
+      upgradeEligible: true,
+    });
+  }
+
   if (fileKey) {
     const ownerHash = await uploadOwnerHash(env, { userId: user?.id, ip });
     if (!(await isOwnedLiveUpload(env, fileKey, ownerHash))) {
@@ -99,6 +116,9 @@ export async function POST(req: Request): Promise<Response> {
   // 3. Reserve a slot
   let proReservation: ProReservation | null = null;
   let reservedProSeconds = 0;
+  let creditReservation: CreditReservation | null = null;
+  let creditRequired = false;
+  let freeReserved = false;
   if (pro) {
     proReservation = await reserveProMonthly(env, user!.id);
     if (!proReservation) {
@@ -111,26 +131,50 @@ export async function POST(req: Request): Promise<Response> {
   } else {
     const decision = await reserveFreeSlot(env, ip);
     if (!decision.ok) {
+      if (decision.reason === "daily" && user) {
+        const credits = await getCreditSummary(env, user.id);
+        if (credits.availableMinutes > 0) {
+          creditRequired = true;
+        } else {
+          await observeFunnel("transcription_failed", "failed", "daily_limit");
+          return errorJson(
+            `You've hit today's free limit (${decision.dailyLimit} per day). Buy a one-time minute pack or upgrade to Pro.`,
+            429,
+            {
+              stage: "quota",
+              reason: "daily_limit",
+              upgradeEligible: true,
+              creditPackEligible: true,
+            },
+          );
+        }
+      } else {
       const msg =
         decision.reason === "abuse"
           ? "Too many requests. Please slow down and try again shortly."
-          : `You've hit today's free limit (${decision.dailyLimit} per day). Upgrade to Pro for 300 transcripts and 900 minutes per month.`;
+          : `You've hit today's free limit (${decision.dailyLimit} per day). Buy a one-time minute pack or upgrade to Pro.`;
       const reason = decision.reason === "abuse" ? "rate_limit" : "daily_limit";
       await observeFunnel("transcription_failed", "failed", reason);
       return errorJson(msg, 429, {
         stage: "quota",
         reason,
         upgradeEligible: reason === "daily_limit",
+        creditPackEligible: reason === "daily_limit",
       });
+      }
+    } else {
+      freeReserved = true;
     }
   }
 
   let refunded = false;
   const refund = async () => {
     if (refunded) return;
-    if (pro && proReservation) {
+    if (creditReservation) {
+      await releaseCreditReservation(env, creditReservation);
+    } else if (pro && proReservation) {
       await refundProMonthly(env, user!.id, proReservation, reservedProSeconds);
-    } else {
+    } else if (freeReserved) {
       await refundDaily(env, ip);
     }
     refunded = true;
@@ -185,14 +229,46 @@ export async function POST(req: Request): Promise<Response> {
         });
       }
       if (!pro && knownDuration > freeMax) {
+        if (user) {
+          creditRequired = true;
+        } else {
+          await refund();
+          await cleanup();
+          await observeFunnel("transcription_failed", "failed", "free_duration_limit");
+          return errorJson(
+            quotaProtected("Over 5 min — sign in for a minute pack or upgrade to Pro."),
+            400,
+            {
+              stage: "duration_gate",
+              reason: "free_duration_limit",
+              upgradeEligible: true,
+              creditPackEligible: true,
+            },
+          );
+        }
+      }
+    }
+
+    if (!pro && creditRequired) {
+      const requestedMinutes = billableCreditMinutes(knownDuration ?? hardMax);
+      creditReservation = await reserveCreditMinutes(env, user!.id, requestedMinutes);
+      if (!creditReservation) {
         await refund();
         await cleanup();
-        await observeFunnel("transcription_failed", "failed", "free_duration_limit");
-        return errorJson(quotaProtected("Over 5 min — Pro required for longer files."), 400, {
-          stage: "duration_gate",
-          reason: "free_duration_limit",
-          upgradeEligible: true,
-        });
+        await observeFunnel("transcription_failed", "failed", "credit_balance_insufficient");
+        return errorJson(
+          quotaProtected(`You need ${requestedMinutes} minute credits for this transcript.`),
+          402,
+          {
+            stage: "quota",
+            reason: "credit_balance_insufficient",
+            creditPackEligible: true,
+          },
+        );
+      }
+      if (freeReserved) {
+        await refundDaily(env, ip);
+        freeReserved = false;
       }
     }
 
@@ -237,7 +313,7 @@ export async function POST(req: Request): Promise<Response> {
     // 8. Authoritative post-ASR gate. Use the largest provider/segment signal
     // so a short client-reported duration cannot bypass the cost caps.
     const verdict = classifyDuration({
-      pro,
+      pro: pro || Boolean(creditReservation) || Boolean(user && workflowMode === "single"),
       reportedSec: result.durationSec,
       segments: result.segments,
       freeMax,
@@ -258,6 +334,31 @@ export async function POST(req: Request): Promise<Response> {
         reason,
         upgradeEligible: !pro && verdict.reason === "free_max",
       });
+    }
+
+    if (!pro && !creditReservation && verdict.durationSec > freeMax) {
+      const requestedMinutes = billableCreditMinutes(verdict.durationSec);
+      creditReservation = user
+        ? await reserveCreditMinutes(env, user.id, requestedMinutes)
+        : null;
+      if (!creditReservation) {
+        await refund();
+        await cleanup();
+        await observeFunnel("transcription_failed", "failed", "credit_balance_insufficient");
+        return errorJson(
+          quotaProtected(`This transcript needs ${requestedMinutes} minute credits.`),
+          402,
+          {
+            stage: "quota",
+            reason: "credit_balance_insufficient",
+            creditPackEligible: true,
+          },
+        );
+      }
+      if (freeReserved) {
+        await refundDaily(env, ip);
+        freeReserved = false;
+      }
     }
 
     if (pro && proReservation) {
@@ -293,6 +394,24 @@ export async function POST(req: Request): Promise<Response> {
       }
     }
 
+
+    let creditJobId: string | null = null;
+    if (creditReservation) {
+      const actualMinutes = billableCreditMinutes(verdict.durationSec);
+      const consumed = await consumeCreditReservation(env, creditReservation, actualMinutes);
+      if (!consumed) {
+        await refund();
+        await cleanup();
+        await observeFunnel("transcription_failed", "failed", "credit_balance_insufficient");
+        return errorJson(
+          quotaProtected("Your minute balance changed before this transcript could be finalized."),
+          409,
+          { stage: "quota", reason: "credit_balance_insufficient", creditPackEligible: true },
+        );
+      }
+      creditJobId = consumed.creditJobId;
+    }
+
     await recordMetricSafely(
       recordTranscriptionSuccess(
         env,
@@ -316,6 +435,7 @@ export async function POST(req: Request): Promise<Response> {
       language: result.language,
       timestamps: result.segments,
       durationSec: verdict.durationSec,
+      creditJobId,
       telemetry: {
         platform: metricPlatform,
         provider: metricProvider,

@@ -1,8 +1,17 @@
 import type { AppEnv } from "./env";
-import type { PaidPlan } from "./billing";
+import type { CheckoutPlan, PaidPlan } from "./billing";
 
 function apiBase(env: AppEnv): string {
   return env.CREEM_MODE === "prod" ? "https://api.creem.io" : "https://test-api.creem.io";
+}
+
+function apiKey(env: AppEnv): string {
+  const value = env.CREEM_API_KEY;
+  // Fail closed before constructing Headers: runtimes may echo an invalid header value.
+  if (!value || !/^[\x21-\x7e]+$/.test(value)) {
+    throw new Error("CREEM_API_KEY is not configured correctly");
+  }
+  return value;
 }
 
 function externalHttpsUrl(value: string, label: string): string {
@@ -20,10 +29,10 @@ async function creemRequest<T>(
   path: string,
   body: Record<string, unknown>,
 ): Promise<T> {
-  if (!env.CREEM_API_KEY) throw new Error("CREEM_API_KEY is not configured");
+  const key = apiKey(env);
   const response = await fetch(`${apiBase(env)}${path}`, {
     method: "POST",
-    headers: { "content-type": "application/json", "x-api-key": env.CREEM_API_KEY },
+    headers: { "content-type": "application/json", "x-api-key": key },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(12_000),
   });
@@ -54,12 +63,12 @@ export async function getCreemCheckout(
   env: AppEnv,
   checkoutId: string,
 ): Promise<CreemCheckout> {
-  if (!env.CREEM_API_KEY) throw new Error("CREEM_API_KEY is not configured");
+  const key = apiKey(env);
   const response = await fetch(
     `${apiBase(env)}/v1/checkouts?checkout_id=${encodeURIComponent(checkoutId)}`,
     {
       method: "GET",
-      headers: { "x-api-key": env.CREEM_API_KEY },
+      headers: { "x-api-key": key },
       signal: AbortSignal.timeout(12_000),
     },
   );
@@ -84,7 +93,7 @@ export async function createCreemCheckout(
     requestId: string;
     userId: string;
     email: string | null;
-    plan: PaidPlan;
+    plan: CheckoutPlan;
   },
 ): Promise<{ checkoutId: string; checkoutUrl: string }> {
   const payload = await creemRequest<{ id: string; checkout_url: string }>(
@@ -93,7 +102,7 @@ export async function createCreemCheckout(
     {
       product_id: input.productId,
       request_id: input.requestId,
-      success_url: `${env.APP_ORIGIN}/pro/success`,
+      success_url: `${env.APP_ORIGIN}/pro/success?purchase=${encodeURIComponent(input.plan)}`,
       ...(input.email ? { customer: { email: input.email } } : {}),
       metadata: { userId: input.userId, plan: input.plan },
     },
@@ -151,6 +160,13 @@ export async function verifyCreemWebhook(
 export function planFromProduct(env: AppEnv, productId: string | null): PaidPlan | null {
   if (productId && productId === env.CREEM_PRODUCT_MONTHLY) return "monthly";
   if (productId && productId === env.CREEM_PRODUCT_ANNUAL) return "annual";
+  return null;
+}
+
+export function checkoutPlanFromProduct(env: AppEnv, productId: string | null): CheckoutPlan | null {
+  const subscriptionPlan = planFromProduct(env, productId);
+  if (subscriptionPlan) return subscriptionPlan;
+  if (productId && productId === env.CREEM_PRODUCT_CREDITS) return "credits_200";
   return null;
 }
 

@@ -204,13 +204,15 @@ TikTok, Instagram, Facebook, and other platform names are trademarks of their re
 
 The free tier provides **3 transcriptions per day** per IP address, with a maximum video length of **5 minutes**. Free-tier exports are available in .txt format only. We reserve the right to adjust free-tier limits at any time by updating these Terms.
 
-## 7. Pro Subscription
+## 7. Paid Plans and Minute Credits
 
-Paid subscriptions are sold and billed by **Creem as Merchant of Record**. Creem handles checkout, payment processing, invoices, and applicable indirect taxes. We receive only the identifiers and status information needed to provide your subscription.
+Paid subscriptions and one-time minute packs are sold and billed by **Creem as Merchant of Record**. Creem handles checkout, payment processing, invoices, and applicable indirect taxes. We receive only the identifiers and status information needed to provide your paid access.
 
 ### 7.1 Plans
 
 We offer monthly and annual subscription plans as described on our Pricing page. Plan features and limits are as specified on the Pricing page at the time of purchase.
+
+We also offer a non-renewing 200-minute pack. It is billed per started transcription minute, expires 12 months after purchase, and applies to single-video transcription only. A credit-funded transcript includes one translation and SRT/VTT export. It does not include Batch 10 or a recurring Pro allowance.
 
 ### 7.2 Automatic Renewal
 
@@ -224,7 +226,7 @@ We may change subscription prices with at least 30 days' notice. Continued use a
 
 ## 8. Refunds
 
-Please see our separate **Refund Policy** at reeltranscript.com/refund for full details. In summary: first-time monthly or annual subscribers may request a full refund within **7 days** of purchase if the service has not been substantially used; subscription renewals are generally not refundable.
+Please see our separate **Refund Policy** at reeltranscript.com/refund for full details. In summary: first-time monthly or annual subscribers may request a full refund within **7 days** of purchase if the service has not been substantially used; an unused minute pack may be eligible within the same window; subscription renewals and used minute credits are generally not refundable except where required by law.
 
 ## 9. Disclaimers
 
@@ -261,7 +263,7 @@ Questions about these Terms? **Email:** contact@reeltranscript.com`;
 export const REFUND_MD = `# Refund Policy
 
 **Effective Date:** June 20, 2026
-**Last Updated:** July 14, 2026
+**Last Updated:** October 9, 2026
 
 This policy applies to purchases made through **reeltranscript.com**. **Creem acts as Merchant of Record** and processes checkout, payment, applicable indirect taxes, invoices, refunds, and subscription billing.
 
@@ -282,21 +284,27 @@ The following are not eligible for refunds:
 - Requests submitted more than 7 days after purchase.
 - Requests made as part of a dispute or chargeback process already in progress.
 
-## 2. Subscription Cancellation
+## 2. One-time Minute Packs
+
+An unused 200-minute pack may be eligible for a full refund if requested within **7 days** of purchase. Once any minute credit has been used, the pack is generally non-refundable, except where required by applicable consumer law or where the Service failed to provide the purchased functionality.
+
+Approved refunds and payment disputes revoke all unused credits from that purchase. Minute packs do not renew and therefore do not need to be canceled. Credits expire 12 months after purchase.
+
+## 3. Subscription Cancellation
 
 You may cancel your subscription at any time from **Account → Manage subscription**, which opens Creem's secure Customer Portal, or by emailing **contact@reeltranscript.com**.
 
 Upon cancellation, your subscription will remain active until the end of your current billing period, you will not be charged again after cancellation, and you will not receive a prorated refund for the unused portion of your current billing period.
 
-## 3. Chargebacks
+## 4. Chargebacks
 
 If you have an issue with a charge, please contact us at **contact@reeltranscript.com** before initiating a chargeback. We are happy to resolve issues directly and will respond within 2 business days. Initiating a chargeback without first contacting us may result in your account being suspended and eligibility for future service being revoked.
 
-## 4. Taxes
+## 5. Taxes
 
 Creem calculates and displays applicable sales tax, VAT, or GST at checkout as Merchant of Record before you confirm your purchase.
 
-## 5. Contact
+## 6. Contact
 
 For refund requests or billing questions:
 

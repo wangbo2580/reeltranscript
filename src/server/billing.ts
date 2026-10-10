@@ -1,8 +1,14 @@
 import type { AppEnv } from "./env";
 import { fallbackPeriodEnd, type CreemCheckout } from "./creem";
 import type { FunnelAttribution } from "@/lib/funnel-attribution";
+import {
+  CREDIT_PACK_PLAN,
+  grantCreditPack,
+  type CreditPackPlan,
+} from "@/server/credits";
 
 export type PaidPlan = "monthly" | "annual";
+export type CheckoutPlan = PaidPlan | CreditPackPlan;
 export type BillingStatus =
   | "pending"
   | "active"
@@ -32,7 +38,7 @@ export type PendingCheckout = {
   requestId: string;
   checkoutId: string | null;
   checkoutUrl: string | null;
-  plan: PaidPlan;
+  plan: CheckoutPlan;
   productId: string;
   createdAt: string;
   engagementStatus: "open" | "abandoned";
@@ -41,7 +47,7 @@ export type PendingCheckout = {
 
 export type CheckoutRecoveryPrompt = {
   requestId: string;
-  plan: PaidPlan;
+  plan: CheckoutPlan;
   abandonedAt: string;
 };
 
@@ -76,6 +82,7 @@ export async function hasActivePurchase(env: AppEnv, userId: string): Promise<bo
     `SELECT 1 FROM orders
       WHERE user_id = ?1
         AND provider = 'creem'
+        AND plan IN ('monthly', 'annual')
         AND status = 'completed'
         AND created_at > datetime('now', '-2 hours')
      UNION ALL
@@ -123,20 +130,22 @@ export async function markStaleCheckoutEngagement(
 export async function findLatestPendingCheckout(
   env: AppEnv,
   userId: string,
+  plan?: CheckoutPlan,
 ): Promise<PendingCheckout | null> {
   const row = await env.DB.prepare(
     `SELECT request_id, provider_checkout_id, provider_checkout_url, plan, product_id,
             created_at, checkout_engagement_status, traffic_class, source_class, landing_family
        FROM orders
       WHERE user_id = ?1 AND provider = 'creem' AND mode = ?2 AND status = 'pending'
+        AND (?3 IS NULL OR plan = ?3)
       ORDER BY created_at DESC LIMIT 1`,
   )
-    .bind(userId, env.CREEM_MODE)
+    .bind(userId, env.CREEM_MODE, plan ?? null)
     .first<{
       request_id: string;
       provider_checkout_id: string | null;
       provider_checkout_url: string | null;
-      plan: PaidPlan;
+      plan: CheckoutPlan;
       product_id: string;
       created_at: string;
       checkout_engagement_status: "open" | "abandoned";
@@ -166,7 +175,7 @@ export async function createPendingCheckout(
   env: AppEnv,
   input: {
     userId: string;
-    plan: PaidPlan;
+    plan: CheckoutPlan;
     productId: string;
     attribution: FunnelAttribution;
   },
@@ -182,7 +191,8 @@ export async function createPendingCheckout(
              'open', CURRENT_TIMESTAMP, ?7, ?8, ?9, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
       WHERE NOT EXISTS (
         SELECT 1 FROM orders
-         WHERE user_id = ?3 AND provider = 'creem' AND mode = ?4 AND status = 'pending'
+         WHERE user_id = ?3 AND provider = 'creem' AND mode = ?4
+           AND plan = ?5 AND status = 'pending'
       )`,
   )
     .bind(
@@ -299,7 +309,7 @@ export async function getCheckoutRecoveryPrompt(
     .bind(userId, env.CREEM_MODE, includeOpen ? 1 : 0)
     .first<{
       request_id: string;
-      plan: PaidPlan;
+      plan: CheckoutPlan;
       abandoned_at: string | null;
     }>();
   return row
@@ -356,6 +366,7 @@ export async function recordCheckoutCompleted(
     requestId: string;
     checkoutId: string | null;
     orderId: string | null;
+    transactionId?: string | null;
     subscriptionId: string | null;
     customerId: string | null;
     amount?: number | null;
@@ -376,10 +387,11 @@ export async function recordCheckoutCompleted(
     `UPDATE orders
         SET provider_checkout_id = COALESCE(?2, provider_checkout_id),
             provider_order_id = COALESCE(?3, provider_order_id),
-            provider_subscription_id = COALESCE(?4, provider_subscription_id),
-            provider_customer_id = COALESCE(?5, provider_customer_id),
-            amount = COALESCE(?6, amount),
-            currency = COALESCE(?7, currency),
+            provider_transaction_id = COALESCE(?4, provider_transaction_id),
+            provider_subscription_id = COALESCE(?5, provider_subscription_id),
+            provider_customer_id = COALESCE(?6, provider_customer_id),
+            amount = COALESCE(?7, amount),
+            currency = COALESCE(?8, currency),
             status = 'completed', checkout_engagement_status = 'converted',
             provider_checkout_url = NULL,
             checkout_last_activity_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
@@ -389,6 +401,7 @@ export async function recordCheckoutCompleted(
       input.requestId,
       input.checkoutId,
       input.orderId,
+      input.transactionId ?? null,
       input.subscriptionId,
       input.customerId,
       amount,
@@ -582,6 +595,7 @@ export async function getBillingSummary(env: AppEnv, userId: string): Promise<Bi
   const pending = await env.DB.prepare(
     `SELECT plan, provider_customer_id FROM orders
       WHERE user_id = ?1 AND provider = 'creem' AND status IN ('pending','completed')
+        AND plan IN ('monthly', 'annual')
       ORDER BY updated_at DESC LIMIT 1`,
   )
     .bind(userId)
@@ -688,8 +702,9 @@ function checkoutProductId(checkout: CreemCheckout): string | null {
 
 export type LocalCheckoutForReconcile = {
   request_id: string;
-  plan: PaidPlan;
+  plan: CheckoutPlan;
   product_id: string;
+  mode: string;
 };
 
 export function checkoutMatchesLocalPending(
@@ -720,7 +735,7 @@ export function checkoutMatchesLocalPurchase(
   currentUserId: string,
   local: LocalCheckoutForReconcile,
 ): boolean {
-  if (!checkout.id || checkout.status !== "completed") return false;
+  if (!checkout.id || checkout.status !== "completed" || checkout.mode !== local.mode) return false;
   const metadata = record(checkout.metadata);
   const subscription = record(checkout.subscription);
   const subscriptionStatus = stringValue(subscription.status);
@@ -728,7 +743,7 @@ export function checkoutMatchesLocalPurchase(
     stringValue(metadata.userId) === currentUserId &&
     stringValue(metadata.plan) === local.plan &&
     checkout.request_id === local.request_id &&
-    objectId(checkout.subscription) !== null &&
+    (local.plan === CREDIT_PACK_PLAN || objectId(checkout.subscription) !== null) &&
     checkoutProductId(checkout) === local.product_id &&
     (!subscriptionStatus ||
       subscriptionStatus === "active" ||
@@ -750,20 +765,42 @@ export async function reconcileCheckout(
   if (!checkoutId || checkout.status !== "completed") return false;
 
   const local = await env.DB.prepare(
-    `SELECT request_id, plan, product_id
+    `SELECT request_id, plan, product_id, mode
        FROM orders
       WHERE provider_checkout_id = ?1 AND user_id = ?2
       LIMIT 1`,
   )
     .bind(checkoutId, currentUserId)
-    .first<{ request_id: string; plan: PaidPlan; product_id: string }>();
+    .first<LocalCheckoutForReconcile>();
   if (!local) return false;
 
   if (!checkoutMatchesLocalPurchase(checkout, currentUserId, local)) return false;
   const subscription = record(checkout.subscription);
   const subscriptionId = objectId(checkout.subscription);
   const productId = checkoutProductId(checkout);
-  if (!subscriptionId || !productId) return false;
+  if (!productId) return false;
+  const orderId = objectId(checkout.order);
+  if (local.plan === CREDIT_PACK_PLAN) {
+    if (productId !== env.CREEM_PRODUCT_CREDITS || !orderId) return false;
+    await recordCheckoutCompleted(env, {
+      requestId: local.request_id,
+      checkoutId,
+      orderId,
+      transactionId: objectId(record(checkout.order).transaction),
+      subscriptionId: null,
+      customerId:
+        objectId(checkout.customer) ?? objectId(record(checkout.order).customer),
+      ...checkoutOrderFinancials(checkout.order),
+    });
+    await grantCreditPack(env, {
+      userId: currentUserId,
+      requestId: local.request_id,
+      productId,
+      providerOrderId: orderId,
+    });
+    return true;
+  }
+  if (!subscriptionId) return false;
   const subscriptionStatus = stringValue(subscription.status);
 
   const customerId =
@@ -777,6 +814,7 @@ export async function reconcileCheckout(
     requestId: local.request_id,
     checkoutId,
     orderId: objectId(checkout.order),
+    transactionId: objectId(record(checkout.order).transaction),
     subscriptionId,
     customerId,
     ...checkoutOrderFinancials(checkout.order),

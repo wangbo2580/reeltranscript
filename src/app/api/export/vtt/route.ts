@@ -2,20 +2,24 @@ import { currentUser, isPro } from "@/server/auth";
 import { getEnv } from "@/server/env";
 import { errorJson } from "@/server/http";
 import { normalizeSegments, segmentsToVtt } from "@/server/srt";
+import { canAccessCreditJob } from "@/server/credits";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request): Promise<Response> {
   const env = getEnv();
-  const user = await currentUser(req, env);
-  if (!user || !isPro(user)) {
-    return errorJson("VTT export is a Pro feature. Sign in and upgrade to unlock it.", 402);
-  }
-
   const body = (await req.json().catch(() => null)) as {
     timestamps?: unknown;
     filename?: string;
+    creditJobId?: string;
   } | null;
+  const user = await currentUser(req, env);
+  const creditAccess = Boolean(
+    user && (await canAccessCreditJob(env, user.id, body?.creditJobId)),
+  );
+  if (!user || (!isPro(user) && !creditAccess)) {
+    return errorJson("VTT export requires Pro or a credit-funded transcript.", 402);
+  }
   const segments = normalizeSegments(body?.timestamps);
   if (segments.length === 0) {
     return errorJson("No timestamps to export.", 400);

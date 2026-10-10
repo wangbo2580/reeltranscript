@@ -1,0 +1,56 @@
+/**
+ * Isolated, temporary Creem Test Mode checkout verification.
+ * Never attach reeltranscript.com routes or production D1/R2 bindings here.
+ * Turn PRELAUNCH_OPEN_ACCESS off after the Test Mode checkout is verified.
+ */
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "reeltranscript-creem-test",
+	"main": ".open-next/worker.js",
+	"compatibility_date": "2026-06-16",
+	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+	"workers_dev": true,
+	"assets": {
+		"binding": "ASSETS",
+		"directory": ".open-next/assets"
+	},
+	"images": { "binding": "IMAGES" },
+	"services": [
+		{ "binding": "WORKER_SELF_REFERENCE", "service": "reeltranscript-creem-test" }
+	],
+	"observability": { "enabled": true },
+	"secrets": {
+		"required": ["CREEM_API_KEY", "CREEM_WEBHOOK_SECRET", "RATE_LIMIT_SECRET", "SESSION_SECRET"]
+	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "reeltranscript-creem-test",
+			"database_id": "6ff2a73b-1705-4f62-ad8f-11f2dbc2db2d"
+		}
+	],
+	"r2_buckets": [
+		{ "binding": "UPLOADS", "bucket_name": "reeltranscript-creem-test-uploads" }
+	],
+	"vars": {
+		"APP_ORIGIN": "https://reeltranscript-creem-test.wbo861496.workers.dev",
+		"FREE_DAILY_LIMIT": "3",
+		"FREE_MAX_DURATION_SEC": "300",
+		"HARD_MAX_DURATION_SEC": "3600",
+		"ABUSE_HOURLY_LIMIT": "20",
+		"UPLOAD_HOURLY_LIMIT": "12",
+		"UPLOAD_TTL_MINUTES": "30",
+		"PRELAUNCH_OPEN_ACCESS": "false",
+		"FUNASR_BASE_URL": "https://dashscope-intl.aliyuncs.com",
+		"FUNASR_MODEL": "fun-asr-mtl-2025-08-25",
+		"TRANSLATION_MODEL": "qwen-mt-flash",
+		"FREE_TRANSLATION_DAILY_LIMIT": "1",
+		"TRANSLATION_HOURLY_LIMIT": "6",
+		"CREEM_MODE": "test",
+		"CREEM_PRODUCT_MONTHLY": "PLACEHOLDER_CREEM_MONTHLY_TEST",
+		"CREEM_PRODUCT_ANNUAL": "PLACEHOLDER_CREEM_ANNUAL_TEST",
+		"CREEM_PRODUCT_CREDITS": "prod_6XZmYlwLScekbTLDm3A72q",
+		"RAPIDAPI_MONTHLY_QUOTA": "0",
+		"RAPIDAPI_CYCLE_DAY": "28"
+	}
+}

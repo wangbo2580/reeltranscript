@@ -2,6 +2,7 @@ import { currentUser } from "@/server/auth";
 import { getBillingSummary } from "@/server/billing";
 import { getEnv } from "@/server/env";
 import { errorJson } from "@/server/http";
+import { getCreditSummary } from "@/server/credits";
 
 export const dynamic = "force-dynamic";
 
@@ -49,8 +50,21 @@ export async function GET(req: Request): Promise<Response> {
   const user = await currentUser(req, env);
   if (!user) return errorJson("Please sign in to export your data.", 401);
 
-  const [billing, usage, library, feedback, checkoutFeedback] = await Promise.all([
+  const [billing, credits, creditGrants, usage, library, feedback, checkoutFeedback] = await Promise.all([
     getBillingSummary(env, user.id),
+    getCreditSummary(env, user.id),
+    env.DB.prepare(
+      `SELECT purchased_minutes, remaining_minutes, status, expires_at, created_at
+         FROM credit_grants WHERE user_id = ?1 ORDER BY created_at DESC`,
+    )
+      .bind(user.id)
+      .all<{
+        purchased_minutes: number;
+        remaining_minutes: number;
+        status: string;
+        expires_at: string;
+        created_at: string;
+      }>(),
     env.DB.prepare(
       `SELECT month, count, duration_seconds
          FROM user_usage WHERE user_id = ?1 ORDER BY month DESC`,
@@ -100,6 +114,17 @@ export async function GET(req: Request): Promise<Response> {
       status: billing.status,
       currentPeriodEnd: billing.currentPeriodEnd,
       cancelAtPeriodEnd: billing.cancelAtPeriodEnd,
+    },
+    credits: {
+      availableMinutes: credits.availableMinutes,
+      nextExpiryAt: credits.nextExpiryAt,
+      grants: creditGrants.results.map((grant) => ({
+        purchasedMinutes: grant.purchased_minutes,
+        remainingMinutes: grant.remaining_minutes,
+        status: grant.status,
+        expiresAt: grant.expires_at,
+        purchasedAt: grant.created_at,
+      })),
     },
     usage: usage.results,
     library: library.results.map((item) => ({

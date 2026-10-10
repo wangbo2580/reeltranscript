@@ -14,6 +14,11 @@ type Billing = {
   customerId: string | null;
 };
 
+type Credits = {
+  availableMinutes: number;
+  nextExpiryAt: string | null;
+};
+
 type Usage =
   | {
       plan: "pro";
@@ -37,6 +42,7 @@ export function AccountClient() {
   const auth = useAuth();
   const [billing, setBilling] = useState<Billing | null>(null);
   const [usage, setUsage] = useState<Usage | null>(null);
+  const [credits, setCredits] = useState<Credits | null>(null);
   const [loadingBilling, setLoadingBilling] = useState(true);
   const [portalLoading, setPortalLoading] = useState(false);
   const [dataAction, setDataAction] = useState<"export" | "clear" | null>(null);
@@ -56,7 +62,7 @@ export function AccountClient() {
           throw new Error("Could not load account usage.");
         }
         const [billingPayload, usagePayload] = await Promise.all([
-          billingResponse.json() as Promise<{ billing?: Billing }>,
+          billingResponse.json() as Promise<{ billing?: Billing; credits?: Credits }>,
           usageResponse.json() as Promise<Usage>,
         ]);
         return { billingPayload, usagePayload };
@@ -65,6 +71,7 @@ export function AccountClient() {
         if (!active) return;
         const nextBilling = billingPayload.billing ?? null;
         setBilling(nextBilling);
+        setCredits(billingPayload.credits ?? null);
         setUsage(usagePayload);
         if (nextBilling?.status === "active") {
           trackEventOncePerSession("subscription_active", { provider: "creem", location: "account" });
@@ -178,6 +185,11 @@ export function AccountClient() {
         new Date(billing.currentPeriodEnd),
       )
     : null;
+  const creditExpiry = credits?.nextExpiryAt
+    ? new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(
+        new Date(credits.nextExpiryAt),
+      )
+    : null;
   return (
     <section className="mx-auto max-w-2xl">
       <h1 className="text-3xl font-bold tracking-[-0.03em] text-ink">Account & billing</h1>
@@ -235,6 +247,35 @@ export function AccountClient() {
           onOpenPortal={() => void openPortal("cancellation_recovery")}
         />
       ) : null}
+
+      <div className="mt-6 rounded-2xl border border-line bg-surface p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.08em] text-irislight">
+              One-time minute credits
+            </p>
+            <p className="mt-2 text-2xl font-bold text-ink">
+              {credits?.availableMinutes ?? 0} minutes
+            </p>
+            <p className="mt-1 text-sm text-muted">
+              {creditExpiry
+                ? `Next credit expiry: ${creditExpiry}`
+                : "No active minute pack."}
+            </p>
+          </div>
+          <Link
+            href="/?checkout=credits_200#pricing"
+            onClick={() => trackEvent("pricing_cta_click", { plan: "credits_200", location: "account" })}
+            className="rounded-lg border border-iris/50 px-4 py-2 text-sm font-semibold text-irislight"
+          >
+            Buy 200 minutes · $4.99
+          </Link>
+        </div>
+        <p className="mt-4 border-t border-linesub pt-4 text-xs leading-5 text-muted">
+          One minute credit is charged per started transcription minute. Credit-funded single
+          transcripts include one translation and SRT/VTT export; Batch 10 remains a Pro feature.
+        </p>
+      </div>
 
       {usage ? (
         <div className="mt-6 rounded-2xl border border-line bg-surface p-6">

@@ -94,6 +94,8 @@
 		"CREEM_MODE": "prod",
 		"CREEM_PRODUCT_MONTHLY": "prod_7400EzkPi2zSlWGMRN8G0g",
 		"CREEM_PRODUCT_ANNUAL": "prod_4cEhCfn3mKkTLtpzM93gOk",
+		// Set after the $4.99 / 200-minute one-time product is verified in Creem Test Mode.
+		"CREEM_PRODUCT_CREDITS": "prod_78MHNyVSNJQnH788lYqoJp",
 		// RapidAPI social-download-all-in-one plan size. $2 = 6000/mo, $5 = 22000, $10 = 60000.
 		// Raise this when the plan is upgraded, or set "0" to disable load shedding.
 		"RAPIDAPI_MONTHLY_QUOTA": "6000",

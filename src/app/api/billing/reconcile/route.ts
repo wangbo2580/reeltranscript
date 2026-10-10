@@ -3,6 +3,7 @@ import { reconcileCheckout } from "@/server/billing";
 import { getCreemCheckout } from "@/server/creem";
 import { getEnv } from "@/server/env";
 import { errorJson, json } from "@/server/http";
+import { getCreditSummary } from "@/server/credits";
 
 export const dynamic = "force-dynamic";
 
@@ -15,15 +16,20 @@ export async function POST(req: Request): Promise<Response> {
 
   const body = (await req.json().catch(() => null)) as { checkoutId?: string } | null;
   const checkoutId = typeof body?.checkoutId === "string" ? body.checkoutId.trim() : "";
+  let reconciled = false;
   if (CHECKOUT_ID_RE.test(checkoutId)) {
     try {
       const checkout = await getCreemCheckout(env, checkoutId);
-      await reconcileCheckout(env, checkout, user.id);
+      reconciled = await reconcileCheckout(env, checkout, user.id);
     } catch (error) {
       console.error("creem reconcile error", error);
     }
   }
 
   const fresh = await currentUser(req, env);
-  return json({ plan: fresh && isPro(fresh) ? "pro" : "free" });
+  return json({
+    plan: fresh && isPro(fresh) ? "pro" : "free",
+    reconciled,
+    credits: await getCreditSummary(env, user.id),
+  });
 }

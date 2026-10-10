@@ -92,7 +92,7 @@ export const PLATFORMS = [
 export type PlanCta = { label: string; note: string };
 
 export type Plan = {
-  id: "free" | "pro";
+  id: "free" | "credits" | "pro";
   name: string;
   badge?: string;
   price: string;
@@ -121,6 +121,27 @@ export const PRICING: Plan[] = [
       ".txt download (copy-paste ready)",
       "No account required",
     ],
+  },
+  {
+    id: "credits",
+    name: "Minute Pack",
+    badge: "No subscription",
+    price: "$4.99",
+    priceNote: "One-time payment · 200 minutes",
+    cta: {
+      label: "Buy 200 minutes — $4.99",
+      note: "Secure checkout by Creem · Tax may be added based on location",
+    },
+    features: [
+      "200 transcription minutes, billed per started minute",
+      "Videos up to 60 minutes",
+      "One translation per credit-funded transcript",
+      "TXT, SRT & VTT export",
+      "Credits valid for 12 months",
+      "No recurring charge",
+    ],
+    smallPrint:
+      "For occasional single-video work. Batch 10 and recurring monthly allowances remain Pro features.",
   },
   {
     id: "pro",
