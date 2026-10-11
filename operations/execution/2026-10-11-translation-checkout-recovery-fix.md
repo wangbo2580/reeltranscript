@@ -1,6 +1,6 @@
 # Translation and checkout recovery fix — 2026-10-11
 
-Status: `LOCAL_VERIFIED / NOT_DEPLOYED / REAL_PAYMENT_NOT_TESTED`
+Status: `LOCAL_VERIFIED / PRODUCTION_DEPLOYED / PUBLIC_SMOKE_PASSED / AUTHENTICATED_PAYMENT_E2E_NOT_TESTED`
 
 ## Scope
 
@@ -19,4 +19,6 @@ Status: `LOCAL_VERIFIED / NOT_DEPLOYED / REAL_PAYMENT_NOT_TESTED`
 
 ## Release and evidence boundary
 
-This change has not been committed, pushed, deployed, or exercised with a real Creem checkout. Before marking production fixed, deploy the code and have the owner run a controlled payment test for both monthly subscription and the one-time credit pack. Verify checkout return, server reconciliation, entitlement/credit balance, same-video task resume, and funnel events. Do not infer payment success from the browser redirect alone.
+Code and tests were committed as `c44fcf0` and pushed to `origin/main` and the working branch. Cloudflare direct deploy created Worker version `73c10599-71be-4895-8af5-5f0e83f5dba0`. A second Wrangler-origin version `8659192c-a6bd-44ba-a0cf-f9837f1a7685` appeared 12 seconds later and was serving older frontend bundles; its trigger was not established. The intended `73c10599` version was explicitly redeployed at 100% traffic. A cache-busted public read then showed the new homepage bundle `page-959759efcfbbb7b9.js`, the new success-page bundle `page-0c9413fc97dd834f.js`, and HTTP 200 for the new asset. Public `/`, `/tiktok-translator`, and `/account` returned 200. Anonymous Checkout and Reconcile, plus unsigned Webhook, returned 401. The production Worker still had the required encrypted secret *names* bound; no values were read.
+
+No authenticated Checkout was created for this release, no real charge was attempted, and the browser return / server reconciliation / credit balance / workflow resume path remains unverified in production. The owner should run a controlled payment test for both monthly subscription and the one-time credit pack, then verify checkout return, entitlement/credit balance, same-video task resume, and funnel events. Do not infer payment success from the browser redirect alone. Check Cloudflare deployments if another version appears after `73c10599`; the source of the conflicting upload remains unknown.
