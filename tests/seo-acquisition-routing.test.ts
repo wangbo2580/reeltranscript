@@ -74,6 +74,17 @@ test("the three new utility pages solve distinct tasks and link into the product
   }
 });
 
+test("the broad subtitle converter routes VTT-to-text intent to its dedicated working tool", () => {
+  const converter = FUNNEL_TOOLS.find((candidate) => candidate.slug === "subtitle-converter");
+  assert.ok(converter);
+  assert.equal(converter.relatedSlugs?.[0], "vtt-to-txt");
+  assert.ok(converter.relatedSlugs?.includes("srt-to-txt"));
+  const entry = sitemap().find(
+    (item) => item.url === "https://reeltranscript.com/tools/subtitle-converter",
+  );
+  assert.equal(entry?.lastModified, "2026-10-11");
+});
+
 test("the API demand-capture page is indexable without claiming the API is already live", () => {
   const apiEntry = sitemap().find(
     (item) => item.url === "https://reeltranscript.com/tiktok-transcript-api",

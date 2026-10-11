@@ -97,7 +97,11 @@ test("the second subtitle batch has seven distinct, substantive, indexable tools
     assert.ok(entry, `${tool!.slug} is missing from the sitemap`);
     assert.equal(
       entry.lastModified,
-      updatedForRepairLinks.has(tool!.slug) ? "2026-09-28" : "2026-09-14",
+      tool!.slug === "subtitle-converter"
+        ? "2026-10-11"
+        : updatedForRepairLinks.has(tool!.slug)
+          ? "2026-09-28"
+          : "2026-09-14",
     );
   }
 });

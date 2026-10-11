@@ -42,7 +42,7 @@ const TOOL_LAST_MODIFIED: Partial<Record<(typeof LAUNCH_TOOLS)[number], string>>
   "vtt-to-word": "2026-09-14",
   "srt-to-pdf": "2026-09-14",
   "vtt-to-pdf": "2026-09-14",
-  "subtitle-converter": "2026-09-28",
+  "subtitle-converter": "2026-10-11",
   "srt-to-txt": "2026-09-28",
   "vtt-to-srt": "2026-09-28",
   "srt-editor": "2026-09-28",

@@ -2,9 +2,10 @@
 # Collected 2026-07-29 from Google `site:instagram.com/reel` + `site:instagram.com/p`
 # (public, indexed posts only). Lines starting with # are ignored.
 #
-# Usage:  node scripts/resolver-smoke.mjs --file scripts/urls-instagram.txt
-# Needs:  RAPIDAPI_KEY set on the Worker, and PRELAUNCH_OPEN_ACCESS temporarily on
-#         (Free tier is 3/day per IP — you cannot finish 46 URLs without it).
+# Usage: node scripts/resolver-smoke.mjs --file scripts/urls-instagram.txt
+# Default is a zero-network fixture check. Live ASR probes require an isolated
+# test origin, explicit request cap, and a separate quota/entitlement review.
+# Never enable PRELAUNCH_OPEN_ACCESS on the production origin for this test.
 
 ## --- /reel/ standard form (30) ---
 https://www.instagram.com/reel/Dayy0zzJoFv

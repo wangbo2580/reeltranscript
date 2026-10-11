@@ -312,7 +312,7 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
       { n: "3", t: "Review and save", d: "Edit the output before downloading" },
     ],
     bridge: BRIDGE_TO_TRANSCRIBE,
-    relatedSlugs: ["remove-timestamps-from-transcript", "merge-srt-files", "srt-time-shifter", "srt-editor"],
+    relatedSlugs: ["vtt-to-txt", "srt-to-txt", "remove-timestamps-from-transcript", "merge-srt-files", "srt-time-shifter", "srt-editor"],
     sections: [
       { heading: "One converter for the common subtitle handoffs", body: "Use timed SRT or VTT when a video player needs cue timing. Use TXT, Word, or PDF when a person needs readable dialogue. The converter parses the source once and lets you choose the appropriate output without sending the file to a server." },
       { heading: "Available outputs", items: ["SRT with numbered cues and comma-separated milliseconds", "WebVTT with its required header and dot-separated milliseconds", "Plain UTF-8 TXT without timing", "Editable Word DOCX", "Browser-native print or Save as PDF"] },
