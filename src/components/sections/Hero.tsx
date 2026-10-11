@@ -32,7 +32,8 @@ export function Hero() {
 
         <p className="mx-auto mb-8 max-w-[700px] text-[17px] leading-[1.7] text-muted sm:text-lg">
           Turn a public TikTok into clean, editable text with timestamps when available. Copy the
-          transcript, download TXT, SRT, or VTT, then optionally audit the message or compare videos.
+          transcript or download TXT for free. Timed SRT/VTT exports are available with a minute pack
+          or Pro; you can also audit the message or compare videos.
         </p>
 
         <div className="mx-auto max-w-[1080px]">

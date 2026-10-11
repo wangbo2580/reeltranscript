@@ -38,6 +38,7 @@ import {
   type PendingLibrarySave,
 } from "@/lib/pending-library-save";
 import {
+  canResumePaidSingleWorkflow,
   clearPendingWorkflow,
   loadPendingWorkflow,
   rememberPendingWorkflow,
@@ -61,6 +62,7 @@ type TranscriptError = {
   stage?: "resolver" | "transcription" | "duration_gate" | "quota" | "translation";
   reason?: string;
   upgradeEligible?: boolean;
+  creditPackEligible?: boolean;
 };
 
 type TranslationResult = {
@@ -137,7 +139,11 @@ export function TranscribeTool({
   const [translationStatus, setTranslationStatus] = useState<Status>("idle");
   const [translationError, setTranslationError] = useState("");
   const [translationResult, setTranslationResult] = useState<TranslationResult | null>(null);
-  const [upgradeRecovery, setUpgradeRecovery] = useState<{ reason: string } | null>(null);
+  const [upgradeRecovery, setUpgradeRecovery] = useState<{
+    reason: string;
+    proEligible: boolean;
+    creditPackEligible: boolean;
+  } | null>(null);
   const resumedSave = useRef(false);
   const resumedPaidWorkflow = useRef(false);
   const resumedSourceUrl = useRef<string | null>(null);
@@ -221,31 +227,52 @@ export function TranscribeTool({
   }, [auth.authenticated, auth.loading, track]);
 
   useEffect(() => {
-    if (auth.loading || auth.plan !== "pro" || resumedPaidWorkflow.current) return;
+    if (auth.loading || !auth.authenticated || resumedPaidWorkflow.current) return;
     const requested = new URLSearchParams(window.location.search).get("resume_workflow");
     if (requested !== "single") return;
     const pending = loadPendingWorkflow(pathname);
     if (!pending || pending.kind !== "single" || !pending.sourceUrl) return;
 
-    resumedPaidWorkflow.current = true;
-    resumedSourceUrl.current = pending.sourceUrl;
-    trackEvent("paid_workflow_resumed", {
-      workflow_mode: "single",
-      failure_reason: pending.failureReason,
-      surface: track,
-    });
-    clearPendingWorkflow();
+    let active = true;
+    let timer: number | undefined;
+    void (async () => {
+      let availableCreditMinutes = 0;
+      if (auth.plan !== "pro") {
+        const response = await fetch("/api/billing/status", {
+          credentials: "include",
+          cache: "no-store",
+        }).catch(() => null);
+        if (!response?.ok) return;
+        const billing = (await response.json().catch(() => null)) as
+          | { credits?: { availableMinutes?: number } }
+          | null;
+        availableCreditMinutes = billing?.credits?.availableMinutes ?? 0;
+      }
+      if (!active || !canResumePaidSingleWorkflow(auth.plan, availableCreditMinutes)) return;
+      resumedPaidWorkflow.current = true;
+      resumedSourceUrl.current = pending.sourceUrl ?? null;
+      trackEvent("paid_workflow_resumed", {
+        workflow_mode: "single",
+        failure_reason: pending.failureReason,
+        surface: track,
+        plan: auth.plan === "pro" ? (auth.planKind ?? "monthly") : "credits_200",
+      });
+      clearPendingWorkflow();
 
-    const cleanUrl = new URL(window.location.href);
-    cleanUrl.searchParams.delete("resume_workflow");
-    window.history.replaceState(null, "", `${cleanUrl.pathname}${cleanUrl.search}${cleanUrl.hash}`);
-    const timer = window.setTimeout(() => {
-      setUrl(pending.sourceUrl ?? "");
-      setSaveMessage("Pro is active — retrying the video you brought to checkout.");
-      formRef.current?.requestSubmit();
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, [auth.loading, auth.plan, pathname, track]);
+      const cleanUrl = new URL(window.location.href);
+      cleanUrl.searchParams.delete("resume_workflow");
+      window.history.replaceState(null, "", `${cleanUrl.pathname}${cleanUrl.search}${cleanUrl.hash}`);
+      timer = window.setTimeout(() => {
+        setUrl(pending.sourceUrl ?? "");
+        setSaveMessage("Payment is confirmed — retrying the video you brought to checkout.");
+        formRef.current?.requestSubmit();
+      }, 0);
+    })();
+    return () => {
+      active = false;
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [auth.authenticated, auth.loading, auth.plan, auth.planKind, pathname, track]);
 
   function resetView() {
     setViewMode(defaultViewMode);
@@ -327,8 +354,12 @@ export function TranscribeTool({
             : "Transcription failed. Please try another link.");
         setStatus("error");
         setError(message);
-        if (body?.upgradeEligible && body.reason) {
-          setUpgradeRecovery({ reason: body.reason });
+        if ((body?.upgradeEligible || body?.creditPackEligible) && body.reason) {
+          setUpgradeRecovery({
+            reason: body.reason,
+            proEligible: Boolean(body.upgradeEligible),
+            creditPackEligible: Boolean(body.creditPackEligible),
+          });
         }
         const eventName = body?.stage === "resolver" ? "resolver_failed" : "transcription_failed";
         trackEvent(eventName, {
@@ -376,73 +407,7 @@ export function TranscribeTool({
       });
       if (showHistory) setHistory(nextHistory);
 
-      if (isTranslator) {
-        if (!data.timestamps?.length) {
-          setTranslationStatus("error");
-          setTranslationError("This transcript did not include reliable timestamps for aligned translation.");
-          trackEvent("translation_failed", {
-            ...eventContext,
-            surface: track,
-            target_language: targetLanguage,
-            outcome: "failed",
-            failure_reason: "timestamps_unavailable",
-          });
-          return;
-        }
-        setTranslationStatus("loading");
-        trackEvent("translation_started", {
-          ...eventContext,
-          surface: track,
-          target_language: targetLanguage,
-          outcome: "started",
-        });
-        const translationStartedAt = performance.now();
-        try {
-          const translationResponse = await fetch("/api/translate", {
-            method: "POST",
-            credentials: "include",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({
-              segments: data.timestamps,
-              targetLanguage,
-              creditJobId: data.creditJobId,
-            }),
-          });
-          const translationBody = (await translationResponse.json().catch(() => null)) as
-            | (TranslationResult & TranscriptError)
-            | null;
-          if (!translationResponse.ok || !translationBody?.translatedSegments?.length) {
-            throw new Error(
-              translationBody?.error || "Translation did not return aligned subtitle segments.",
-            );
-          }
-          setTranslationResult(translationBody);
-          setTranslationStatus("done");
-          trackEvent("translation_completed", {
-            ...eventContext,
-            surface: track,
-            provider: translationBody.provider,
-            target_language: targetLanguage,
-            segment_count: translationBody.translatedSegments.length,
-            elapsed_ms: Math.round(performance.now() - translationStartedAt),
-            outcome: "succeeded",
-          });
-        } catch (translationCause) {
-          const message =
-            translationCause instanceof Error
-              ? translationCause.message
-              : "Translation failed. Please try again.";
-          setTranslationStatus("error");
-          setTranslationError(message);
-          trackEvent("translation_failed", {
-            ...eventContext,
-            surface: track,
-            target_language: targetLanguage,
-            outcome: "failed",
-            failure_reason: failureCategory(message),
-          });
-        }
-      }
+      if (isTranslator) await translateCurrentResult(data, targetLanguage);
     } catch {
       setStatus("error");
       const message = "Couldn't reach the transcription service. Please try again in a moment.";
@@ -455,9 +420,82 @@ export function TranscribeTool({
     }
   }
 
-  function continueToUpgrade() {
+  async function translateCurrentResult(
+    data: TranscriptResult,
+    requestedLanguage: TranslationLanguage,
+  ) {
+    const eventContext = {
+      platform: data.telemetry?.platform ?? "unknown",
+      provider: data.telemetry?.provider ?? "unknown",
+      surface: track,
+      workflow_mode: "single",
+    } as const;
+    if (!data.timestamps?.length) {
+      setTranslationStatus("error");
+      setTranslationError("This transcript did not include reliable timestamps for aligned translation.");
+      trackEvent("translation_failed", {
+        ...eventContext,
+        target_language: requestedLanguage,
+        outcome: "failed",
+        failure_reason: "timestamps_unavailable",
+      });
+      return;
+    }
+    setTranslationStatus("loading");
+    setTranslationError("");
+    trackEvent("translation_started", {
+      ...eventContext,
+      target_language: requestedLanguage,
+      outcome: "started",
+    });
+    const translationStartedAt = performance.now();
+    try {
+      const translationResponse = await fetch("/api/translate", {
+        method: "POST",
+        credentials: "include",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          segments: data.timestamps,
+          targetLanguage: requestedLanguage,
+          creditJobId: data.creditJobId,
+        }),
+      });
+      const translationBody = (await translationResponse.json().catch(() => null)) as
+        | (TranslationResult & TranscriptError)
+        | null;
+      if (!translationResponse.ok || !translationBody?.translatedSegments?.length) {
+        throw new Error(translationBody?.error || "Translation did not return aligned subtitle segments.");
+      }
+      setTranslationResult(translationBody);
+      setTranslationStatus("done");
+      trackEvent("translation_completed", {
+        ...eventContext,
+        provider: translationBody.provider,
+        target_language: requestedLanguage,
+        segment_count: translationBody.translatedSegments.length,
+        elapsed_ms: Math.round(performance.now() - translationStartedAt),
+        outcome: "succeeded",
+      });
+    } catch (translationCause) {
+      const message = translationCause instanceof Error
+        ? translationCause.message
+        : "Translation failed. Please try again.";
+      setTranslationStatus("error");
+      setTranslationError(message);
+      trackEvent("translation_failed", {
+        ...eventContext,
+        target_language: requestedLanguage,
+        outcome: "failed",
+        failure_reason: failureCategory(message),
+      });
+    }
+  }
+
+  function continueToUpgrade(plan: "monthly" | "credits_200") {
     const parsedUrl = parseSocialUrl(url);
     if (!parsedUrl || !upgradeRecovery) return;
+    if (plan === "monthly" && !upgradeRecovery.proEligible) return;
+    if (plan === "credits_200" && !upgradeRecovery.creditPackEligible) return;
     rememberPendingWorkflow({
       kind: "single",
       returnPath: pathname,
@@ -469,9 +507,9 @@ export function TranscribeTool({
       surface: track,
       workflow_mode: "single",
       failure_reason: upgradeRecovery.reason,
-      plan: "monthly",
+      plan,
     });
-    router.push("/?checkout=monthly#pricing");
+    router.push(`/?checkout=${plan}#pricing`);
   }
 
   function viewHistory(item: HistoryItem) {
@@ -794,18 +832,26 @@ export function TranscribeTool({
           <p className="text-sm text-red-400">{error}</p>
           {upgradeRecovery ? (
             <div className="mt-3 rounded-xl border border-irislight/35 bg-iris/[0.08] p-4 text-left">
-              <p className="text-sm font-semibold text-ink">Keep this video and continue with Pro</p>
+              <p className="text-sm font-semibold text-ink">Keep this video and continue after payment</p>
               <p className="mt-1 text-xs leading-5 text-muted">
-                We will keep this public video URL in this browser tab, open secure Creem checkout,
-                and retry the same task after Pro is confirmed.
+                This task has not completed and will not use paid minutes. We keep the public video URL
+                in this browser tab and retry it only after payment is confirmed. One-time credits cover
+                single videos; Pro also includes batch work.
               </p>
-              <button
-                type="button"
-                onClick={continueToUpgrade}
-                className="mt-3 inline-flex min-h-10 items-center justify-center rounded-lg bg-iris px-4 text-sm font-semibold text-white transition hover:bg-irisdeep"
-              >
-                Continue with Pro — {PRICE.proMonthlyPerMo}
-              </button>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {upgradeRecovery.creditPackEligible ? (
+                  <button type="button" onClick={() => continueToUpgrade("credits_200")}
+                    className="inline-flex min-h-10 items-center justify-center rounded-lg bg-iris px-4 text-sm font-semibold text-white transition hover:bg-irisdeep">
+                    One-time 200 minutes — {PRICE.creditPack}
+                  </button>
+                ) : null}
+                {upgradeRecovery.proEligible ? (
+                  <button type="button" onClick={() => continueToUpgrade("monthly")}
+                    className="inline-flex min-h-10 items-center justify-center rounded-lg border border-iris/50 px-4 text-sm font-semibold text-irislight transition hover:bg-iris/[0.08]">
+                    Pro subscription — {PRICE.proMonthlyPerMo}
+                  </button>
+                ) : null}
+              </div>
             </div>
           ) : null}
         </div>
@@ -948,32 +994,6 @@ export function TranscribeTool({
             </p>
           ) : null}
 
-          {isTranslator && translationStatus === "loading" ? (
-            <div className="mb-4 rounded-xl border border-iris/25 bg-iris/[0.06] p-4 text-sm text-muted" role="status">
-              Translating each timed segment to {targetLanguage}…
-            </div>
-          ) : null}
-
-          {isTranslator && translationStatus === "error" ? (
-            <p className="mb-4 text-sm text-red-400" role="alert">
-              {translationError}
-            </p>
-          ) : null}
-
-          {isTranslator && translationResult ? (
-            <TranslationPanel
-              key={`${sourceUrl}:${translationResult.targetLanguage}`}
-              initialSegments={translationResult.translatedSegments}
-              targetLanguage={translationResult.targetLanguage}
-              analyticsProps={{
-                platform: "tiktok",
-                provider: translationResult.provider,
-                surface: track,
-                workflow_mode: "single",
-              }}
-            />
-          ) : null}
-
           {isExtractor ? (
             <>
               {analysisBlock}
@@ -992,6 +1012,54 @@ export function TranscribeTool({
               {analysisBlock}
             </>
           )}
+
+          {!isTranslator && result.telemetry?.platform === "tiktok" && result.timestamps?.length ? (
+            <section className="mt-5 rounded-xl border border-iris/30 bg-iris/[0.06] p-4" aria-label="Continue to translation">
+              <h2 className="text-sm font-semibold text-ink">Continue with the same transcript</h2>
+              <p className="mt-1 text-xs leading-5 text-muted">
+                Translate these timed words without transcribing the video again. Review both
+                languages before copying or exporting subtitles. Free translation: one video per day.
+              </p>
+              {translationStatus !== "done" ? (
+                <div className="mt-3 flex flex-wrap items-end gap-2">
+                  <label className="min-w-40 text-xs font-medium text-muted">
+                    Translate to
+                    <select value={targetLanguage} onChange={(event) => setTargetLanguage(event.target.value as TranslationLanguage)}
+                      className="mt-1 block min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-sm text-body">
+                      {TRANSLATION_LANGUAGES.map((language) => <option key={language} value={language}>{language}</option>)}
+                    </select>
+                  </label>
+                  <button type="button" disabled={translationStatus === "loading"}
+                    onClick={() => void translateCurrentResult(result, targetLanguage)}
+                    className="min-h-10 rounded-lg bg-iris px-4 text-sm font-semibold text-white disabled:opacity-60">
+                    {translationStatus === "loading" ? "Translating…" : "Translate this result"}
+                  </button>
+                </div>
+              ) : null}
+            </section>
+          ) : null}
+
+          {translationStatus === "loading" ? (
+            <div className="mt-4 rounded-xl border border-iris/25 bg-iris/[0.06] p-4 text-sm text-muted" role="status">
+              Translating each timed segment to {targetLanguage}…
+            </div>
+          ) : null}
+          {translationStatus === "error" ? <p className="mt-4 text-sm text-red-400" role="alert">{translationError}</p> : null}
+          {translationResult ? (
+            <div className="mt-4">
+              <TranslationPanel
+                key={`${sourceUrl}:${translationResult.targetLanguage}`}
+                initialSegments={translationResult.translatedSegments}
+                targetLanguage={translationResult.targetLanguage}
+                analyticsProps={{
+                  platform: "tiktok",
+                  provider: translationResult.provider,
+                  surface: track,
+                  workflow_mode: "single",
+                }}
+              />
+            </div>
+          ) : null}
 
           {!isTranslator ? <ResearchPack key={sourceUrl + result.transcript} sources={[{ url: sourceUrl, status: "done", transcript: result.transcript, timestamps: result.timestamps, analysis }]} surface="single" /> : null}
 

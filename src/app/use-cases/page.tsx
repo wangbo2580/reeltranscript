@@ -19,12 +19,12 @@ export default function UseCasesPage() {
       <main className="mx-auto max-w-5xl px-6 py-16 sm:py-24">
         <SectionLabel>Workflows</SectionLabel>
         <h1 className="h-display mb-3 mt-3 max-w-3xl text-[2rem] font-extrabold tracking-[-0.03em] text-ink sm:text-[2.4rem]">
-          Put TikTok transcripts to work
+          Creator video research and review workflows
         </h1>
         <p className="mb-10 max-w-3xl text-[15px] leading-7 text-muted">
-          Start with a public source and a reviewable transcript, then choose the workflow that
-          matches the job: extraction, AI analysis, competitive research, ad review, repurposing,
-          batch comparison, or evidence collection.
+          Pick the outcome you need after gathering public creator videos: a source-linked audit,
+          an ad-review brief, a comparison, or a repurposing handoff. Each workflow starts with
+          reviewable evidence instead of an unsupported performance claim.
         </p>
         <nav aria-label="Choose a transcript product" className="mb-10 grid gap-3 rounded-2xl border border-iris/25 bg-overlay p-5 sm:grid-cols-3">
           <Link href="/" className="rounded-xl border border-line bg-surface p-4 transition-colors hover:border-iris">

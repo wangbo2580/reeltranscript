@@ -28,6 +28,23 @@ export function TranslationPanel({ initialSegments, targetLanguage, analyticsPro
   const [segments, setSegments] = useState(initialSegments);
   const [copied, setCopied] = useState(false);
   const dirtySegments = useRef(new Set<number>());
+  const dirtySourceSegments = useRef(new Set<number>());
+
+  function updateSourceSegment(index: number, sourceText: string) {
+    setSegments((current) => current.map((segment, segmentIndex) =>
+      segmentIndex === index ? { ...segment, sourceText, text: sourceText } : segment,
+    ));
+    dirtySourceSegments.current.add(index);
+  }
+
+  function recordSourceCorrection(index: number) {
+    if (!dirtySourceSegments.current.delete(index)) return;
+    trackEvent("source_transcript_corrected", {
+      ...analyticsProps,
+      target_language: targetLanguage,
+      outcome: "edited",
+    });
+  }
 
   function updateSegment(index: number, translatedText: string) {
     setSegments((current) =>
@@ -81,7 +98,7 @@ export function TranslationPanel({ initialSegments, targetLanguage, analyticsPro
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold text-ink">Bilingual segments · {targetLanguage}</h2>
-          <p className="mt-1 text-xs text-muted">Edit the translation before downloading or publishing.</p>
+          <p className="mt-1 text-xs text-muted">Correct the source and translation before downloading or publishing.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button
@@ -120,7 +137,17 @@ export function TranslationPanel({ initialSegments, targetLanguage, analyticsPro
             <div className="mb-2 font-mono text-[11px] text-irislight">
               {formatTimestamp(segment.start)}
             </div>
-            <p className="mb-2 text-sm leading-6 text-muted">{segment.sourceText}</p>
+            <label className="sr-only" htmlFor={`source-segment-${index}`}>
+              Correct source segment at {formatTimestamp(segment.start)}
+            </label>
+            <textarea
+              id={`source-segment-${index}`}
+              value={segment.sourceText}
+              onChange={(event) => updateSourceSegment(index, event.target.value)}
+              onBlur={() => recordSourceCorrection(index)}
+              rows={Math.max(2, Math.ceil(segment.sourceText.length / 70))}
+              className="mb-2 w-full resize-y rounded-md border border-line bg-canvas/60 px-3 py-2 text-sm leading-6 text-muted outline-none focus:border-iris"
+            />
             <label className="sr-only" htmlFor={`translation-segment-${index}`}>
               Edit translated segment at {formatTimestamp(segment.start)}
             </label>
@@ -136,7 +163,10 @@ export function TranslationPanel({ initialSegments, targetLanguage, analyticsPro
         ))}
       </ol>
       <p className="mt-3 text-[11px] leading-5 text-muted">
-        AI translation can miss slang, names, claims, and local context. Review before publishing.
+        Editing the source does not automatically retranslate it. Check the matching translation too;
+        bilingual exports use your edited text. Download an export to keep these edits; Library
+        currently saves the original transcript, not this edited bilingual draft. AI can miss slang,
+        names, claims, and local context.
       </p>
     </section>
   );

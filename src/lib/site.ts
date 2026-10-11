@@ -23,6 +23,7 @@ export const PUBLIC_FEATURES = {
 // table below is the structured version). Keep both in sync — never hardcode a
 // price string in a component.
 export const PRICE = {
+  creditPack: "$4.99",
   proMonthly: "$8",
   proMonthlyPerMo: "$8/mo",
   proAnnual: "$59",

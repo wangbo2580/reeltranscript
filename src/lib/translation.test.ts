@@ -26,5 +26,7 @@ describe("translation helpers", () => {
     expect(translatedPlainText(translated)).toBe("Hello");
     expect(translatedSubtitle(translated, "srt", false)).toContain("\nHello\n");
     expect(translatedSubtitle(translated, "vtt", true)).toContain("Hola\nHello");
+    const corrected = [{ ...translated[0], sourceText: "Hola, amiga", translatedText: "Hello, friend" }];
+    expect(translatedSubtitle(corrected, "srt", true)).toContain("Hola, amiga\nHello, friend");
   });
 });

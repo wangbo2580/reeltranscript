@@ -103,3 +103,10 @@ export function pendingWorkflowResumeHref(workflow: PendingWorkflow): string {
   const hash = workflow.kind === "single" ? "transcript-tool" : "batch-workspace";
   return `${workflow.returnPath}?${params.toString()}#${hash}`;
 }
+
+export function canResumePaidSingleWorkflow(
+  plan: "free" | "pro" | undefined,
+  availableCreditMinutes: number,
+): boolean {
+  return plan === "pro" || (Number.isFinite(availableCreditMinutes) && availableCreditMinutes > 0);
+}

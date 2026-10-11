@@ -333,6 +333,7 @@ export async function POST(req: Request): Promise<Response> {
         stage: "duration_gate",
         reason,
         upgradeEligible: !pro && verdict.reason === "free_max",
+        creditPackEligible: !pro && verdict.reason === "free_max",
       });
     }
 

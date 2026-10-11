@@ -4,8 +4,14 @@ import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { SectionLabel } from "@/components/ui/SectionLabel";
 import { BLOG_POSTS, SEO_CARDS } from "@/lib/seo-pages";
+import { SEARCH_INTENTS } from "@/lib/search-intents";
 
-const BLOG_TOOL_CARDS = SEO_CARDS.slice(0, 4);
+const BLOG_TOOL_CARDS = [
+  SEO_CARDS.find((card) => card.href === SEARCH_INTENTS.transcriptGenerator.owner),
+  SEO_CARDS.find((card) => card.href === SEARCH_INTENTS.scriptExtractor.owner),
+  SEO_CARDS.find((card) => card.href === "/tiktok-subtitle-downloader"),
+  SEO_CARDS.find((card) => card.href === "/tiktok-translator"),
+].filter((card): card is (typeof SEO_CARDS)[number] => Boolean(card));
 const BLOG_TITLE = "TikTok Transcription Guides — Workflows & Fixes";
 const BLOG_DESCRIPTION =
   "Step-by-step guides for transcribing TikTok videos, fixing failed links, creating subtitles, translating speech, and reviewing scripts.";

@@ -10,7 +10,7 @@ const FEATURES = [
   {
     title: "Useful Export Formats",
     pro: false,
-    body: "Copy the transcript or download TXT. Pro adds SRT and VTT subtitle exports for captioning and editing workflows.",
+    body: "Copy the transcript or download TXT for free. A minute pack or Pro unlocks SRT and VTT exports for captioning and editing workflows.",
   },
   {
     title: "Client-ready Audit Export",

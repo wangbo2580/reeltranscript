@@ -4,6 +4,7 @@ import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { SectionLabel } from "@/components/ui/SectionLabel";
 import { FUNNEL_TOOLS } from "@/lib/funnel-tools";
+import { SEARCH_INTENTS } from "@/lib/search-intents";
 
 const LAUNCH_TOOL_SLUGS = new Set([
   "srt-to-txt",
@@ -60,12 +61,34 @@ export default function ToolsIndexPage() {
               Free Video &amp; Subtitle <span className="text-irislight">Tools</span>
             </h1>
             <p className="mx-auto max-w-[480px] text-[17px] leading-[1.7] text-muted">
-              Quick, private, in-browser utilities for creators — or use the free{" "}
+              Convert and repair subtitle files in your browser, or use AI transcription for audio files and public video links. Start with the free{" "}
               <Link href="/" className="text-irislight underline decoration-iris/35 underline-offset-4">
                 TikTok transcript generator
               </Link>{" "}
-              to turn a public video link into editable text with AI.
+              to turn a public TikTok link into editable text.
             </p>
+          </div>
+        </section>
+
+        <section className="px-6 pb-12" aria-labelledby="video-link-workflows">
+          <div className="mx-auto max-w-[900px] rounded-2xl border border-iris/25 bg-overlay p-5 sm:p-6">
+            <h2 id="video-link-workflows" className="text-lg font-bold text-ink">
+              Have a public TikTok link instead of a file?
+            </h2>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
+              The utilities below work with audio, video, or subtitle files. For a public TikTok URL, choose the
+              result you actually need; you can review the words before continuing to an audit.
+            </p>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <Link href={SEARCH_INTENTS.transcriptGenerator.owner} className="rounded-xl border border-line bg-surface p-4 transition-colors hover:border-iris">
+                <span className="block text-sm font-bold text-ink">Get the spoken words</span>
+                <span className="mt-1 block text-xs leading-5 text-muted">Open the TikTok transcript generator for editable text and timestamps when available.</span>
+              </Link>
+              <Link href={SEARCH_INTENTS.scriptExtractor.owner} className="rounded-xl border border-line bg-surface p-4 transition-colors hover:border-iris">
+                <span className="block text-sm font-bold text-ink">Inspect the spoken script</span>
+                <span className="mt-1 block text-xs leading-5 text-muted">Use the TikTok script extractor to review Hook, Problem, Proof, and CTA against the source.</span>
+              </Link>
+            </div>
           </div>
         </section>
 

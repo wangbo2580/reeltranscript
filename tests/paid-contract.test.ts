@@ -15,6 +15,7 @@ test("paid contract remains backward compatible while acquisition expands", () =
 
   assert.equal(PRICE.proMonthly, "$8");
   assert.equal(PRICE.proAnnual, "$59");
+  assert.equal(PRICE.creditPack, "$4.99");
   assert.equal(pro.price, "$8");
   assert.match(pro.priceNote, /\$59\/year/);
   assert.ok(pro.features.some((feature) => feature.includes("300 transcripts")));

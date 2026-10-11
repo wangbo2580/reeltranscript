@@ -1,10 +1,18 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  canResumePaidSingleWorkflow,
   parsePendingWorkflow,
   pendingWorkflowResumeHref,
   PENDING_WORKFLOW_TTL_MS,
 } from "../src/lib/pending-workflow";
+
+test("single-video checkout recovery accepts confirmed minute credits as well as Pro", () => {
+  assert.equal(canResumePaidSingleWorkflow("pro", 0), true);
+  assert.equal(canResumePaidSingleWorkflow("free", 200), true);
+  assert.equal(canResumePaidSingleWorkflow("free", 0), false);
+  assert.equal(canResumePaidSingleWorkflow(undefined, Number.NaN), false);
+});
 
 test("accepts a fresh single-video workflow bound to the expected local path", () => {
   const now = Date.now();
