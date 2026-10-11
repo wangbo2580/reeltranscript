@@ -13,6 +13,10 @@ type Props = {
   initialSegments: TranslatedSegment[];
   targetLanguage: string;
   analyticsProps: EventProps;
+  onSave?: (segments: TranslatedSegment[]) => Promise<void>;
+  onSignInSave?: (segments: TranslatedSegment[]) => void;
+  signInHref?: string;
+  initiallySaved?: boolean;
 };
 
 function downloadText(text: string, filename: string, type: string) {
@@ -24,17 +28,26 @@ function downloadText(text: string, filename: string, type: string) {
   URL.revokeObjectURL(href);
 }
 
-export function TranslationPanel({ initialSegments, targetLanguage, analyticsProps }: Props) {
+export function TranslationPanel({
+  initialSegments, targetLanguage, analyticsProps, onSave, onSignInSave, signInHref, initiallySaved = false,
+}: Props) {
   const [segments, setSegments] = useState(initialSegments);
   const [copied, setCopied] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved">("idle");
+  const [dirty, setDirty] = useState(false);
+  const [saveError, setSaveError] = useState("");
   const dirtySegments = useRef(new Set<number>());
   const dirtySourceSegments = useRef(new Set<number>());
+  const isSaved = saveStatus === "saved" || (initiallySaved && !dirty);
 
   function updateSourceSegment(index: number, sourceText: string) {
     setSegments((current) => current.map((segment, segmentIndex) =>
       segmentIndex === index ? { ...segment, sourceText, text: sourceText } : segment,
     ));
     dirtySourceSegments.current.add(index);
+    setDirty(true);
+    setSaveStatus("idle");
+    setSaveError("");
   }
 
   function recordSourceCorrection(index: number) {
@@ -53,6 +66,34 @@ export function TranslationPanel({ initialSegments, targetLanguage, analyticsPro
       ),
     );
     dirtySegments.current.add(index);
+    setDirty(true);
+    setSaveStatus("idle");
+    setSaveError("");
+  }
+
+  async function saveDraft() {
+    if (!onSave || saveStatus === "saving") return;
+    setSaveStatus("saving");
+    setSaveError("");
+    try {
+      await onSave(segments);
+      setSaveStatus("saved");
+      setDirty(false);
+      trackEvent("library_translation_save", {
+        ...analyticsProps,
+        target_language: targetLanguage,
+        outcome: "succeeded",
+      });
+    } catch (cause) {
+      setSaveStatus("idle");
+      setSaveError(cause instanceof Error ? cause.message : "Could not save your bilingual draft.");
+      trackEvent("library_translation_save", {
+        ...analyticsProps,
+        target_language: targetLanguage,
+        outcome: "failed",
+        failure_reason: "save_failed",
+      });
+    }
   }
 
   function recordCorrection(index: number) {
@@ -101,6 +142,24 @@ export function TranslationPanel({ initialSegments, targetLanguage, analyticsPro
           <p className="mt-1 text-xs text-muted">Correct the source and translation before downloading or publishing.</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {onSave ? (
+            <button
+              type="button"
+              disabled={saveStatus === "saving" || isSaved}
+              onClick={() => void saveDraft()}
+              className="rounded-lg bg-iris px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-60"
+            >
+              {saveStatus === "saving" ? "Saving…" : isSaved ? "Saved to Library ✓" : "Save bilingual draft"}
+            </button>
+          ) : signInHref && onSignInSave ? (
+            <a
+              href={signInHref}
+              onClick={() => onSignInSave(segments)}
+              className="rounded-lg bg-iris px-3 py-1.5 text-xs font-semibold text-white"
+            >
+              Sign in & save bilingual draft
+            </a>
+          ) : null}
           <button
             type="button"
             onClick={() => void copyTranslation()}
@@ -131,6 +190,7 @@ export function TranslationPanel({ initialSegments, targetLanguage, analyticsPro
           </button>
         </div>
       </div>
+      {saveError ? <p className="mb-3 text-xs text-red-400" role="alert">{saveError}</p> : null}
       <ol className="max-h-[34rem] space-y-3 overflow-y-auto pr-1">
         {segments.map((segment, index) => (
           <li key={`${segment.start}-${index}`} className="rounded-lg border border-linesub bg-surface/70 p-3">
@@ -145,6 +205,7 @@ export function TranslationPanel({ initialSegments, targetLanguage, analyticsPro
               value={segment.sourceText}
               onChange={(event) => updateSourceSegment(index, event.target.value)}
               onBlur={() => recordSourceCorrection(index)}
+              disabled={saveStatus === "saving"}
               rows={Math.max(2, Math.ceil(segment.sourceText.length / 70))}
               className="mb-2 w-full resize-y rounded-md border border-line bg-canvas/60 px-3 py-2 text-sm leading-6 text-muted outline-none focus:border-iris"
             />
@@ -156,6 +217,7 @@ export function TranslationPanel({ initialSegments, targetLanguage, analyticsPro
               value={segment.translatedText}
               onChange={(event) => updateSegment(index, event.target.value)}
               onBlur={() => recordCorrection(index)}
+              disabled={saveStatus === "saving"}
               rows={Math.max(2, Math.ceil(segment.translatedText.length / 70))}
               className="w-full resize-y rounded-md border border-line bg-canvas/80 px-3 py-2 text-sm leading-6 text-body outline-none focus:border-iris"
             />
@@ -164,8 +226,9 @@ export function TranslationPanel({ initialSegments, targetLanguage, analyticsPro
       </ol>
       <p className="mt-3 text-[11px] leading-5 text-muted">
         Editing the source does not automatically retranslate it. Check the matching translation too;
-        bilingual exports use your edited text. Download an export to keep these edits; Library
-        currently saves the original transcript, not this edited bilingual draft. AI can miss slang,
+        bilingual exports use your edited text. Cloud saving is explicit; the source transcript and
+        each language draft are separate saved records within the same Library item. Download an
+        export if you want a local copy. AI can miss slang,
         names, claims, and local context.
       </p>
     </section>

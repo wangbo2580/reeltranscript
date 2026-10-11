@@ -1,4 +1,5 @@
 import type { ScriptAnalysis } from "@/lib/script-analysis";
+import { parseSavedTranslationDraft, type SavedTranslationDraft } from "@/lib/saved-translation";
 
 export type PendingLibrarySave = {
   version: 1;
@@ -10,6 +11,7 @@ export type PendingLibrarySave = {
   language?: string;
   timestamps?: Array<{ start: number; end: number; text: string }>;
   analysis: ScriptAnalysis;
+  translationDraft?: SavedTranslationDraft;
 };
 
 const STORAGE_KEY = "rt_pending_library_save_v1";
@@ -42,6 +44,11 @@ export function parsePendingLibrarySave(
       !value.analysis
     ) {
       return null;
+    }
+    if (value.translationDraft !== undefined) {
+      const parsed = parseSavedTranslationDraft(value.translationDraft);
+      if (!parsed) return null;
+      value.translationDraft = parsed;
     }
     return value as PendingLibrarySave;
   } catch {

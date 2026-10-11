@@ -3,6 +3,7 @@ import { getEnv } from "@/server/env";
 import { errorJson, json } from "@/server/http";
 import type { ScriptAnalysis } from "@/lib/script-analysis";
 import type { Segment } from "@/server/srt";
+import type { TranslationLanguage } from "@/lib/translation";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,12 @@ type LibraryRow = {
   analysis_json: string | null;
   tags_json: string | null;
   created_at: string;
+  updated_at: string;
+};
+
+type DraftRow = {
+  saved_transcript_id: string;
+  target_language: TranslationLanguage;
   updated_at: string;
 };
 
@@ -84,15 +91,40 @@ export async function GET(req: Request): Promise<Response> {
     statement.all<LibraryRow>(),
     countStatement.first<{ total: number }>(),
   ]);
+  const draftsByItem = new Map<string, Array<{
+    targetLanguage: TranslationLanguage;
+    updatedAt: string;
+  }>>();
+  if (result.results.length > 0) {
+    const ids = result.results.map((row) => row.id);
+    const placeholders = ids.map((_, index) => `?${index + 1}`).join(", ");
+    const drafts = await env.DB.prepare(
+      `SELECT saved_transcript_id, target_language, updated_at
+         FROM saved_translation_drafts
+        WHERE saved_transcript_id IN (${placeholders})
+        ORDER BY updated_at DESC`,
+    ).bind(...ids).all<DraftRow>();
+    for (const draft of drafts.results) {
+      const list = draftsByItem.get(draft.saved_transcript_id) ?? [];
+      list.push({
+        targetLanguage: draft.target_language,
+        updatedAt: draft.updated_at,
+      });
+      draftsByItem.set(draft.saved_transcript_id, list);
+    }
+  }
   const total = count?.total ?? 0;
   return json({
-    items: result.results.map(serializeRow),
+    items: result.results.map((row) => ({
+      ...serializeRow(row),
+      translationDrafts: draftsByItem.get(row.id) ?? [],
+    })),
     query,
     page,
     pageSize,
     total,
     hasMore: offset + result.results.length < total,
-  });
+  }, 200, { "cache-control": "private, no-store" });
 }
 
 export async function POST(req: Request): Promise<Response> {

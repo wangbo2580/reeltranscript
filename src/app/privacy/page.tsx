@@ -5,7 +5,7 @@ import { PRIVACY_MD } from "@/content/legal";
 export const metadata: Metadata = {
   title: "Privacy Policy",
   description:
-    "How ReelTranscript processes source media, handles rate limits, and stores transcripts only after an explicit Save to Library action.",
+    "How ReelTranscript processes source media, handles rate limits, and stores transcripts or bilingual edits only after an explicit Library save.",
   alternates: { canonical: "/privacy" },
 };
 

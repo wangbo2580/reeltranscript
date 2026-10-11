@@ -20,7 +20,7 @@ There are three realistic ways to turn a TikTok into text, and they are good at 
 
 | Method | Best for | Real cost | Gives you a file? |
 |---|---|---|---|
-| Transcript tool | Any public video, exportable text | Free for a few a day | Yes, .txt (and .srt on Pro) |
+| Transcript tool | Public TikTok video, exportable text | Free for a few a day | TXT; the [subtitle downloader](/tiktok-subtitle-downloader) also offers single-video SRT/VTT |
 | TikTok auto-captions | Your own recent uploads | Free | No |
 | Typing it yourself | One short quote | Your time | Only what you type |
 
@@ -250,7 +250,7 @@ For research the bottleneck is rarely a single transcript, it is doing thirty of
 
 ## Free and Pro
 
-Free covers three transcripts a day with a five-minute cap per video, exported as .txt, with no account and no card — enough to test it on real videos rather than a demo. Pro is $8/month or $59/year and raises that to 300 transcripts and 900 transcription minutes a month, supports videos up to 60 minutes, allows up to 10 links per batch, keeps an unlimited Library, and unlocks .srt export when the transcription step returns reliable timestamps for that clip. See [pricing](/#pricing).
+Free covers three transcripts a day with a five-minute cap per video and TXT export, with no account and no card — enough to test it on real videos rather than a demo. The dedicated [TikTok Subtitle Downloader](/tiktok-subtitle-downloader) also offers a single-video SRT or VTT file when the result has timestamps. Pro is $8/month or $59/year and raises usage to 300 transcripts and 900 transcription minutes a month, supports videos up to 60 minutes, allows up to 10 links per batch, and keeps an unlimited Library. See [pricing](/#pricing).
 
 ## One thing worth repeating
 

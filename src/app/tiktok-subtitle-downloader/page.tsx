@@ -29,7 +29,7 @@ const FAQ = [
   },
   {
     q: "Is the TikTok subtitle downloader free?",
-    a: "The free tier includes up to three short transcriptions per day and one-file subtitle downloads from this page. Pro adds longer videos, higher monthly limits, batch projects, and Library storage.",
+    a: "The free tier includes up to three short transcriptions per day and single-video SRT or VTT downloads from this page when timestamps are available. Signed-in Free users can save up to 20 Library transcripts; Pro adds longer videos, higher monthly limits, batch projects, and unlimited Library storage.",
   },
 ];
 
@@ -91,6 +91,15 @@ export default function TikTokSubtitleDownloaderPage() {
           <li>WebVTT for web players and browser-based video workflows</li>
           <li>TXT for scripts, notes, search, and repurposing</li>
         </ul>
+
+        <h2>Keep the subtitle track editable</h2>
+        <p>
+          Choose SRT for a numbered cue file with timestamps most video editors accept. Choose
+          VTT for a WebVTT track used by browser players. If you only need the words for notes or
+          a script, choose TXT. Review the result against the audio before publishing, especially
+          for names and music-heavy clips. These are new AI captions, not a download of the
+          creator&apos;s original caption track.
+        </p>
 
         <h2>Frequently asked questions</h2>
         {FAQ.map((item) => (

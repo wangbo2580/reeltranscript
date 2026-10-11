@@ -42,3 +42,26 @@ test("pending Library save accepts only a fresh draft for the current path", () 
     null,
   );
 });
+
+test("pending bilingual save validates edited segments before OAuth resumption", () => {
+  const now = Date.now();
+  const pending = {
+    version: 1,
+    createdAt: now,
+    returnPath: "/tiktok-translator",
+    sourceUrl: "https://www.tiktok.com/@creator/video/123",
+    platform: "tiktok",
+    transcript: "Hello",
+    analysis,
+    translationDraft: {
+      targetLanguage: "Spanish",
+      segments: [{ start: 0, end: 2, text: "stale", sourceText: "Hello", translatedText: "Hola" }],
+    },
+  };
+  const parsed = parsePendingLibrarySave(JSON.stringify(pending), "/tiktok-translator", now);
+  assert.equal(parsed?.translationDraft?.segments[0].text, "Hello");
+  assert.equal(parsePendingLibrarySave(JSON.stringify({
+    ...pending,
+    translationDraft: { ...pending.translationDraft, targetLanguage: "Unsupported" },
+  }), "/tiktok-translator", now), null);
+});

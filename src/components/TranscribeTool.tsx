@@ -28,6 +28,7 @@ import {
   type TranslatedSegment,
   type TranslationLanguage,
 } from "@/lib/translation";
+import type { SavedTranslationDraft } from "@/lib/saved-translation";
 import { TranslationPanel } from "@/components/results/TranslationPanel";
 import { TranscriptFeedback } from "@/components/feedback/TranscriptFeedback";
 import { ResearchPack } from "@/components/results/ResearchPack";
@@ -90,6 +91,19 @@ async function postLibrarySave(payload: Pick<
   return body ?? {};
 }
 
+async function putTranslationDraft(id: string, draft: SavedTranslationDraft): Promise<void> {
+  const response = await fetch(`/api/library/${encodeURIComponent(id)}/translation`, {
+    method: "PUT",
+    credentials: "include",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(draft),
+  });
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as { error?: string } | null;
+    throw new Error(body?.error || "Could not save your bilingual draft.");
+  }
+}
+
 function downloadBlob(blob: Blob, filename: string) {
   const href = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -139,6 +153,7 @@ export function TranscribeTool({
   const [translationStatus, setTranslationStatus] = useState<Status>("idle");
   const [translationError, setTranslationError] = useState("");
   const [translationResult, setTranslationResult] = useState<TranslationResult | null>(null);
+  const [savedTranslationLanguage, setSavedTranslationLanguage] = useState<TranslationLanguage | null>(null);
   const [upgradeRecovery, setUpgradeRecovery] = useState<{
     reason: string;
     proEligible: boolean;
@@ -195,13 +210,28 @@ export function TranscribeTool({
       setSourceUrl(pending.sourceUrl);
       setAnalysis(pending.analysis);
       setStatus("done");
+      if (pending.translationDraft) {
+        setTranslationResult({
+          translatedSegments: pending.translationDraft.segments,
+          targetLanguage: pending.translationDraft.targetLanguage,
+          provider: "qwen_mt",
+        });
+        setTranslationStatus("done");
+      }
       setSaving(true);
       setSaveMessage("Finishing the save you requested…");
       try {
         const body = await postLibrarySave(pending);
+        if (pending.translationDraft) {
+          if (!body.id) throw new Error("The transcript was saved, but its Library ID was not returned. The bilingual draft was not saved.");
+          await putTranslationDraft(body.id, pending.translationDraft);
+          setSavedTranslationLanguage(pending.translationDraft.targetLanguage);
+        }
         clearPendingLibrarySave();
         setSavedLibraryId(body.id ?? "saved");
-        setSaveMessage(body.duplicate ? "Already saved in your Library." : "Saved to your Library.");
+        setSaveMessage(pending.translationDraft
+          ? "Transcript and edited bilingual draft saved to your Library."
+          : body.duplicate ? "Already saved in your Library." : "Saved to your Library.");
         trackEvent("library_save", {
           platform: pending.platform,
           surface: track,
@@ -302,6 +332,7 @@ export function TranscribeTool({
     setTranslationStatus("idle");
     setTranslationError("");
     setTranslationResult(null);
+    setSavedTranslationLanguage(null);
     resetView();
 
     const parsedUrl = parseSocialUrl(submittedUrl);
@@ -442,6 +473,7 @@ export function TranscribeTool({
       return;
     }
     setTranslationStatus("loading");
+    setSavedTranslationLanguage(null);
     setTranslationError("");
     trackEvent("translation_started", {
       ...eventContext,
@@ -524,6 +556,9 @@ export function TranscribeTool({
     setError("");
     setSaveMessage("");
     setSavedLibraryId(null);
+    setTranslationResult(null);
+    setTranslationStatus("idle");
+    setSavedTranslationLanguage(null);
     resetView();
     trackEvent("analysis_viewed", {
       platform: detectPlatform(item.url),
@@ -570,7 +605,35 @@ export function TranscribeTool({
     }
   }
 
-  function rememberSaveBeforeSignIn() {
+  async function handleSaveTranslation(draft: SavedTranslationDraft) {
+    if (!result || !sourceUrl || !analysis || !auth.authenticated) {
+      throw new Error("Sign in and finish a transcript before saving a bilingual draft.");
+    }
+    let libraryId = savedLibraryId;
+    if (!libraryId || libraryId === "saved") {
+      const body = await postLibrarySave({
+        sourceUrl,
+        platform: detectPlatform(sourceUrl),
+        transcript: result.transcript,
+        language: result.language,
+        timestamps: result.timestamps,
+        analysis,
+      });
+      if (!body.id) throw new Error("The transcript was saved, but its Library ID was not returned. The bilingual draft was not saved.");
+      libraryId = body.id;
+      setSavedLibraryId(libraryId);
+    }
+    try {
+      await putTranslationDraft(libraryId, draft);
+      setSavedTranslationLanguage(draft.targetLanguage);
+      setSaveMessage("Transcript and edited bilingual draft saved to your Library.");
+    } catch (cause) {
+      setSaveMessage("Source transcript saved; bilingual draft could not be saved yet.");
+      throw cause;
+    }
+  }
+
+  function rememberSaveBeforeSignIn(translationDraft?: SavedTranslationDraft) {
     if (!result || !sourceUrl || !analysis) return;
     rememberPendingLibrarySave({
       returnPath: pathname,
@@ -580,6 +643,7 @@ export function TranscribeTool({
       language: result.language,
       timestamps: result.timestamps,
       analysis,
+      translationDraft,
     });
     trackEvent("library_save_intent", {
       platform: detectPlatform(sourceUrl),
@@ -602,6 +666,7 @@ export function TranscribeTool({
     setTranslationStatus("idle");
     setTranslationError("");
     setTranslationResult(null);
+    setSavedTranslationLanguage(null);
     resetView();
     window.requestAnimationFrame(() => {
       const input = document.getElementById(`${idPrefix}-video-url`);
@@ -940,7 +1005,7 @@ export function TranscribeTool({
                 </p>
                 <p className="mt-1 text-xs leading-5 text-muted">
                   {auth.authenticated
-                    ? "Save it to your private Library, then reopen, correct, copy, or export it without transcribing again."
+                    ? "Save the source transcript here. Edited bilingual drafts have their own Save button below."
                     : "Sign in only after the result is ready. Your explicit save request will continue after Google sign-in."}
                 </p>
               </div>
@@ -957,7 +1022,7 @@ export function TranscribeTool({
                 ) : (
                   <a
                     href={`/api/auth/login?returnTo=${encodeURIComponent(`${pathname}#transcript-result`)}`}
-                    onClick={rememberSaveBeforeSignIn}
+                    onClick={() => rememberSaveBeforeSignIn()}
                     className="rounded-lg bg-iris px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-irisdeep"
                   >
                     Sign in & save
@@ -1051,6 +1116,22 @@ export function TranscribeTool({
                 key={`${sourceUrl}:${translationResult.targetLanguage}`}
                 initialSegments={translationResult.translatedSegments}
                 targetLanguage={translationResult.targetLanguage}
+                initiallySaved={savedTranslationLanguage === translationResult.targetLanguage}
+                onSave={auth.authenticated
+                  ? (segments) => handleSaveTranslation({
+                      targetLanguage: translationResult.targetLanguage,
+                      segments,
+                    })
+                  : undefined}
+                signInHref={auth.authenticated
+                  ? undefined
+                  : `/api/auth/login?returnTo=${encodeURIComponent(`${pathname}#transcript-result`)}`}
+                onSignInSave={auth.authenticated
+                  ? undefined
+                  : (segments) => rememberSaveBeforeSignIn({
+                      targetLanguage: translationResult.targetLanguage,
+                      segments,
+                    })}
                 analyticsProps={{
                   platform: "tiktok",
                   provider: translationResult.provider,
@@ -1081,7 +1162,7 @@ export function TranscribeTool({
             ) : (
               <a
                 href={`/api/auth/login?returnTo=${encodeURIComponent(`${pathname}#transcript-result`)}`}
-                onClick={rememberSaveBeforeSignIn}
+                onClick={() => rememberSaveBeforeSignIn()}
                 className="rounded-lg border border-iris/50 bg-iris/[0.08] px-3.5 py-2 text-xs font-semibold text-irislight"
               >
                 Sign in & save

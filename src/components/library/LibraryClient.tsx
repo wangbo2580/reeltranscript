@@ -1,12 +1,20 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { analyzeTranscript, type ScriptAnalysis } from "@/lib/script-analysis";
 import { ScriptAnalysisPanel } from "@/components/results/ScriptAnalysisPanel";
 import { TranscriptBody, type TranscriptViewMode } from "@/components/results/TranscriptBody";
+import { TranslationPanel } from "@/components/results/TranslationPanel";
 import { useAuth } from "@/lib/useAuth";
 import { trackEvent, trackEventOncePerSession } from "@/lib/analytics";
+import type { TranslatedSegment, TranslationLanguage } from "@/lib/translation";
+
+type LibraryTranslationDraft = {
+  targetLanguage: TranslationLanguage;
+  segments?: TranslatedSegment[];
+  updatedAt: string;
+};
 
 type LibraryItem = {
   id: string;
@@ -18,6 +26,7 @@ type LibraryItem = {
   timestamps: Array<{ start: number; end: number; text: string }>;
   analysis: ScriptAnalysis | null;
   tags: string[];
+  translationDrafts: LibraryTranslationDraft[];
   createdAt: string;
 };
 
@@ -49,6 +58,9 @@ export function LibraryClient() {
   const [viewMode, setViewMode] = useState<TranscriptViewMode>("plain");
   const [highlightedSegment, setHighlightedSegment] = useState<number | null>(null);
   const [copied, setCopied] = useState(false);
+  const [draftsLoading, setDraftsLoading] = useState(false);
+  const [draftsError, setDraftsError] = useState("");
+  const draftRequest = useRef(0);
 
   const load = useCallback(async (search = "", requestedPage = 1, append = false) => {
     setLoading(true);
@@ -71,9 +83,9 @@ export function LibraryClient() {
       };
       setItems((current) => (append ? [...current, ...body.items] : body.items));
       if (!append) {
-        setSelected((current) =>
-          current ? body.items.find((item) => item.id === current.id) ?? null : null,
-        );
+        draftRequest.current += 1;
+        setSelected(null);
+        setDraftsLoading(false);
       }
       setTotal(body.total);
       setPage(body.page);
@@ -112,16 +124,81 @@ export function LibraryClient() {
     }
     setItems((current) => current.filter((entry) => entry.id !== item.id));
     setTotal((current) => Math.max(0, current - 1));
-    if (selected?.id === item.id) setSelected(null);
+    if (selected?.id === item.id) {
+      draftRequest.current += 1;
+      setSelected(null);
+    }
+  }
+
+  async function updateTranslationDraft(item: LibraryItem, draft: LibraryTranslationDraft, segments: TranslatedSegment[]) {
+    const response = await fetch(`/api/library/${item.id}/translation`, {
+      method: "PUT",
+      credentials: "include",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ targetLanguage: draft.targetLanguage, segments }),
+    });
+    if (!response.ok) {
+      const body = (await response.json().catch(() => null)) as { error?: string } | null;
+      throw new Error(body?.error || "Could not save your bilingual draft.");
+    }
+    const updatedDraft = { ...draft, segments, updatedAt: new Date().toISOString() };
+    const update = (current: LibraryItem) => ({
+      ...current,
+      translationDrafts: current.translationDrafts.map((entry) =>
+        entry.targetLanguage === draft.targetLanguage ? updatedDraft : entry),
+    });
+    setSelected((current) => current?.id === item.id ? update(current) : current);
+    setItems((current) => current.map((entry) => entry.id === item.id ? update(entry) : entry));
+  }
+
+  async function deleteTranslationDraft(item: LibraryItem, draft: LibraryTranslationDraft) {
+    if (!window.confirm(`Delete the ${draft.targetLanguage} bilingual draft? The source transcript will remain.`)) return;
+    const response = await fetch(
+      `/api/library/${item.id}/translation?targetLanguage=${encodeURIComponent(draft.targetLanguage)}`,
+      { method: "DELETE", credentials: "include" },
+    );
+    if (!response.ok) {
+      setError("Could not delete this bilingual draft.");
+      return;
+    }
+    const update = (current: LibraryItem) => ({
+      ...current,
+      translationDrafts: current.translationDrafts.filter((entry) => entry.targetLanguage !== draft.targetLanguage),
+    });
+    setSelected((current) => current?.id === item.id ? update(current) : current);
+    setItems((current) => current.map((entry) => entry.id === item.id ? update(entry) : entry));
   }
 
   function selectItem(item: LibraryItem) {
+    const requestId = ++draftRequest.current;
     setSelected(item);
+    setDraftsError("");
+    setDraftsLoading(item.translationDrafts.length > 0);
     setViewMode("plain");
     setHighlightedSegment(null);
     setDraftTitle(item.title ?? "");
     setDraftTags(item.tags.join(", "));
     setDraftTranscript(item.transcript);
+    if (item.translationDrafts.length > 0) {
+      void (async () => {
+        try {
+          const response = await fetch(`/api/library/${item.id}/translation`, { credentials: "include" });
+          if (!response.ok) throw new Error("Could not load saved bilingual drafts.");
+          const body = await response.json() as { drafts: LibraryTranslationDraft[] };
+          if (requestId === draftRequest.current) {
+            setSelected((current) => current?.id === item.id
+              ? { ...current, translationDrafts: body.drafts }
+              : current);
+          }
+        } catch (cause) {
+          if (requestId === draftRequest.current) {
+            setDraftsError(cause instanceof Error ? cause.message : "Could not load saved bilingual drafts.");
+          }
+        } finally {
+          if (requestId === draftRequest.current) setDraftsLoading(false);
+        }
+      })();
+    }
     trackEvent("analysis_viewed", {
       platform: item.platform,
       surface: "library",
@@ -281,6 +358,7 @@ export function LibraryClient() {
                 </span>
                 <span className="mt-1 block text-[11px] text-faint">
                   {item.platform} · {new Date(item.createdAt).toLocaleDateString()}
+                  {item.translationDrafts.length ? ` · ${item.translationDrafts.length} bilingual draft${item.translationDrafts.length === 1 ? "" : "s"}` : ""}
                 </span>
               </button>
             </li>
@@ -378,6 +456,44 @@ export function LibraryClient() {
                   workflow_mode: "single",
                 }}
               />
+              {selected.translationDrafts.length ? (
+                <div className="mt-5 space-y-5" aria-label="Saved bilingual drafts">
+                  {draftsLoading ? <p className="text-xs text-muted" role="status">Loading bilingual drafts…</p> : null}
+                  {draftsError ? <p className="text-xs text-red-400" role="alert">{draftsError}</p> : null}
+                  {selected.translationDrafts.map((draft) => (
+                    <div key={`${selected.id}:${draft.targetLanguage}`}>
+                      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-xs text-muted">
+                          Saved {draft.targetLanguage} draft · updated {new Date(draft.updatedAt).toLocaleDateString()}
+                        </p>
+                        <button
+                          type="button"
+                          disabled={draftsLoading || !draft.segments}
+                          onClick={() => void deleteTranslationDraft(selected, draft)}
+                          className="rounded-lg border border-red-400/30 px-3 py-1.5 text-xs font-medium text-red-300 disabled:opacity-50"
+                        >
+                          Delete this draft
+                        </button>
+                      </div>
+                      {draft.segments ? <TranslationPanel
+                        initialSegments={draft.segments}
+                        targetLanguage={draft.targetLanguage}
+                        initiallySaved
+                        onSave={(segments) => updateTranslationDraft(selected, draft, segments)}
+                        analyticsProps={{
+                          platform: selected.platform,
+                          provider: "unknown",
+                          surface: "library",
+                          workflow_mode: "single",
+                        }}
+                      /> : null}
+                    </div>
+                  ))}
+                  <p className="text-xs leading-5 text-muted">
+                    These are independent edited snapshots. Changing the source transcript below does not rewrite a saved bilingual draft.
+                  </p>
+                </div>
+              ) : null}
             </div>
             <form
               onSubmit={(event) => {

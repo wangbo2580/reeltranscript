@@ -64,7 +64,7 @@ function getRoutePriority(route: string): number {
 // Do not use the current request time: that would make every crawl look like an update.
 const LAST_MODIFIED: Partial<Record<(typeof STATIC_ROUTES)[number], string>> = {
   "/": "2026-10-11",
-  "/tiktok-subtitle-downloader": "2026-09-03",
+  "/tiktok-subtitle-downloader": "2026-10-11",
   "/tiktok-translator": "2026-09-03",
   "/tiktok-script-extractor": "2026-09-15",
   "/tiktok-transcript-api": "2026-09-28",
@@ -73,8 +73,8 @@ const LAST_MODIFIED: Partial<Record<(typeof STATIC_ROUTES)[number], string>> = {
   "/tiktok-transcript-with-timestamps": "2026-09-18",
   "/tiktok-transcript-generator-alternatives": "2026-09-18",
   "/blog": "2026-10-11",
-  "/blog/how-to-get-tiktok-transcript": "2026-09-03",
-  "/blog/transcribe-tiktok-video": "2026-09-15",
+  "/blog/how-to-get-tiktok-transcript": "2026-10-11",
+  "/blog/transcribe-tiktok-video": "2026-10-11",
   "/use-cases": "2026-10-11",
   ...Object.fromEntries(
     STATIC_ROUTES.filter((route) => route.startsWith("/use-cases/")).map((route) => [route, "2026-09-14"]),

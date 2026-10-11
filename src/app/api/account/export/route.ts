@@ -7,6 +7,7 @@ import { getCreditSummary } from "@/server/credits";
 export const dynamic = "force-dynamic";
 
 type ExportedTranscript = {
+  id: string;
   source_url: string;
   platform: string;
   title: string | null;
@@ -15,6 +16,14 @@ type ExportedTranscript = {
   timestamps_json: string | null;
   analysis_json: string | null;
   tags_json: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+type ExportedTranslationDraft = {
+  saved_transcript_id: string;
+  target_language: string;
+  segments_json: string;
   created_at: string;
   updated_at: string;
 };
@@ -50,7 +59,7 @@ export async function GET(req: Request): Promise<Response> {
   const user = await currentUser(req, env);
   if (!user) return errorJson("Please sign in to export your data.", 401);
 
-  const [billing, credits, creditGrants, usage, library, feedback, checkoutFeedback] = await Promise.all([
+  const [billing, credits, creditGrants, usage, library, translationDrafts, feedback, checkoutFeedback] = await Promise.all([
     getBillingSummary(env, user.id),
     getCreditSummary(env, user.id),
     env.DB.prepare(
@@ -72,12 +81,21 @@ export async function GET(req: Request): Promise<Response> {
       .bind(user.id)
       .all<{ month: string; count: number; duration_seconds: number }>(),
     env.DB.prepare(
-      `SELECT source_url, platform, title, transcript, language, timestamps_json,
+      `SELECT id, source_url, platform, title, transcript, language, timestamps_json,
               analysis_json, tags_json, created_at, updated_at
          FROM saved_transcripts WHERE user_id = ?1 ORDER BY created_at DESC`,
     )
       .bind(user.id)
       .all<ExportedTranscript>(),
+    env.DB.prepare(
+      `SELECT draft.saved_transcript_id, draft.target_language, draft.segments_json,
+              draft.created_at, draft.updated_at
+         FROM saved_translation_drafts AS draft
+         JOIN saved_transcripts AS transcript ON transcript.id = draft.saved_transcript_id
+        WHERE transcript.user_id = ?1 ORDER BY draft.created_at DESC`,
+    )
+      .bind(user.id)
+      .all<ExportedTranslationDraft>(),
     env.DB.prepare(
       `SELECT category, sentiment, reason, message, reply_email, follow_up_consent,
               follow_up_status, usage_frequency, value_signal, source, page_path,
@@ -99,6 +117,13 @@ export async function GET(req: Request): Promise<Response> {
         abandonment_feedback_at: string;
       }>(),
   ]);
+
+  const draftsByTranscript = new Map<string, ExportedTranslationDraft[]>();
+  for (const draft of translationDrafts.results) {
+    const drafts = draftsByTranscript.get(draft.saved_transcript_id) ?? [];
+    drafts.push(draft);
+    draftsByTranscript.set(draft.saved_transcript_id, drafts);
+  }
 
   const payload = {
     exportedAt: new Date().toISOString(),
@@ -138,6 +163,13 @@ export async function GET(req: Request): Promise<Response> {
       tags: parseJson(item.tags_json),
       createdAt: item.created_at,
       updatedAt: item.updated_at,
+      translationDrafts: (draftsByTranscript.get(item.id) ?? [])
+        .map((draft) => ({
+          targetLanguage: draft.target_language,
+          segments: parseJson(draft.segments_json),
+          createdAt: draft.created_at,
+          updatedAt: draft.updated_at,
+        })),
     })),
     feedback: feedback.results.map((item) => ({
       category: item.category,

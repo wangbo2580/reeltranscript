@@ -34,7 +34,7 @@ Contact for privacy matters: **privacy@reeltranscript.com**
 
 **Batch Draft Recovery (Optional)** — The Batch workspace keeps its current input and completed rows in your browser local storage for up to 24 hours so an accidental refresh does not erase your work. You can remove the draft at any time with **Clear draft**. It is not uploaded to our database unless you explicitly choose **Save completed to Library**.
 
-**Saved Library Content (Optional)** — Signed-in users may explicitly save a transcript, its source URL, language, timestamps, structure draft, and tags to their private Library. Saving is optional and is never performed automatically.
+**Saved Library Content (Optional)** — Signed-in users may explicitly save a transcript, its source URL, language, timestamps, structure draft, and tags to their private Library. If you separately choose **Save bilingual draft**, we also store your edited source and translated segments for that language under the saved transcript. Saving either result is optional and is never performed automatically. You can delete an individual bilingual draft or its parent Library item.
 
 **Google Account Details (Signed-in Users)** — If you sign in, Google shares your stable account identifier, email address, and display name with us. We use them to create your account and link paid access to it.
 
@@ -45,7 +45,7 @@ Contact for privacy matters: **privacy@reeltranscript.com**
 ### 2.3 What We Do NOT Collect
 
 - We do not retain source video or audio after processing; uploaded audio may be held temporarily as described above.
-- We do not store transcription results unless a signed-in user explicitly chooses Save to Library.
+- We do not store transcription or edited translation results in our database unless a signed-in user explicitly chooses to save them to Library.
 - We do not require account registration for the first free use. Google sign-in is required for Library storage and paid plans.
 - We do not collect payment card details. Google may provide a display name when you sign in, and Creem handles checkout and billing information as Merchant of Record.
 
@@ -89,7 +89,7 @@ We do not sell your personal data to any third party.
 | Recent device history | Browser local storage | Up to 20 items, until cleared by you or browser storage is removed |
 | Batch workspace draft | Browser local storage | Up to 24 hours, or until you choose Clear draft |
 | Video URLs | Cloudflare D1 only when saved with a Library item | Until you delete the item or account |
-| Transcription results and structure drafts | Cloudflare D1 only after explicit Save to Library | Until you delete the item or account |
+| Transcription results, structure drafts, and saved bilingual edits | Cloudflare D1 only after an explicit Library save | Until you delete the draft, item, or account |
 | Product and checkout feedback | Cloudflare D1 | Up to 18 months, or earlier when no longer needed or deletion is requested |
 
 ## 6. Your Rights
@@ -202,7 +202,7 @@ TikTok, Instagram, Facebook, and other platform names are trademarks of their re
 
 ## 6. Free Tier Usage
 
-The free tier provides **3 transcriptions per day** per IP address, with a maximum video length of **5 minutes**. Free-tier exports are available in .txt format only. We reserve the right to adjust free-tier limits at any time by updating these Terms.
+The free tier provides **3 transcriptions per day** per IP address, with a maximum video length of **5 minutes**. General transcript exports include TXT. The dedicated TikTok Subtitle Downloader also provides a single-video SRT or VTT download when timed captions are available. Other export routes may require a minute pack or Pro. We reserve the right to adjust free-tier limits at any time by updating these Terms.
 
 ## 7. Paid Plans and Minute Credits
 
