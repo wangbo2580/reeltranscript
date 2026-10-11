@@ -9,6 +9,7 @@ import { recordFunnelEvent, recordMetricSafely } from "@/server/metrics";
 import { normalizeSegments } from "@/server/srt";
 import { translateSegments, TranslationError } from "@/server/translate";
 import { isTranslationLanguage } from "@/lib/translation";
+import { parseFunnelAttribution } from "@/lib/funnel-attribution";
 import {
   canAccessCreditJob,
   claimCreditTranslation,
@@ -23,66 +24,12 @@ export async function POST(req: Request): Promise<Response> {
     segments?: unknown;
     targetLanguage?: unknown;
     creditJobId?: unknown;
+    attribution?: unknown;
   } | null;
-  const segments = normalizeSegments(body?.segments);
-  if (segments.length === 0 || segments.length > 400) {
-    return errorJson("Timed transcript segments are required for translation.", 400, {
-      stage: "translation",
-      reason: "invalid_segments",
-    });
-  }
-  if (!isTranslationLanguage(body?.targetLanguage)) {
-    return errorJson("Choose a supported target language.", 400, {
-      stage: "translation",
-      reason: "invalid_target_language",
-    });
-  }
-
   const user = await currentUser(req, env);
   const pro = user ? isPro(user) : false;
-  const creditJobId = typeof body?.creditJobId === "string" ? body.creditJobId : null;
-  const creditTranslation = Boolean(
-    user && !pro && (await canAccessCreditJob(env, user.id, creditJobId)),
-  );
-  const paidTranslation = pro || creditTranslation;
-  const ip = clientIp(req);
-  const totalChars = segments.reduce((sum, segment) => sum + segment.text.length, 0);
-  const maxChars = paidTranslation ? 80_000 : 15_000;
-  if (totalChars > maxChars) {
-    return errorJson(
-      paidTranslation
-        ? "This transcript is too large to translate in one request."
-        : "Free translation supports short videos. Upgrade for longer transcripts.",
-      413,
-      { stage: "translation", reason: "translation_size_limit" },
-    );
-  }
-
-  let creditClaimed = false;
-  if (creditTranslation && user && creditJobId) {
-    creditClaimed = await claimCreditTranslation(env, user.id, creditJobId);
-    if (!creditClaimed) {
-      return errorJson("The included translation for this credit-funded transcript was already used.", 409, {
-        stage: "translation",
-        reason: "credit_translation_used",
-      });
-    }
-  }
-  const decision = await reserveTranslationSlot(env, ip, paidTranslation);
-  if (!decision.ok) {
-    if (creditClaimed && user && creditJobId) {
-      await releaseCreditTranslationClaim(env, user.id, creditJobId);
-    }
-    return errorJson(
-      decision.reason === "daily"
-        ? `Free translation is limited to ${decision.dailyLimit} video per day. Pro removes the daily translation limit.`
-        : "Too many translation requests. Please slow down and try again shortly.",
-      429,
-      { stage: "translation", reason: decision.reason === "daily" ? "daily_limit" : "rate_limit" },
-    );
-  }
-
   const loginState = user ? "signed_in" : "anonymous";
+  const attribution = parseFunnelAttribution(body?.attribution);
   const observe = (
     event: "translation_started" | "translation_completed" | "translation_failed",
     outcome: "started" | "succeeded" | "failed",
@@ -99,9 +46,70 @@ export async function POST(req: Request): Promise<Response> {
         outcome,
         reason,
         durationMs,
+        attribution,
       }),
       `funnel:${event}:tiktok:qwen_mt:single`,
     );
+  const segments = normalizeSegments(body?.segments);
+  if (segments.length === 0 || segments.length > 400) {
+    await observe("translation_failed", "failed", "invalid_segments");
+    return errorJson("Timed transcript segments are required for translation.", 400, {
+      stage: "translation",
+      reason: "invalid_segments",
+    });
+  }
+  if (!isTranslationLanguage(body?.targetLanguage)) {
+    await observe("translation_failed", "failed", "invalid_target_language");
+    return errorJson("Choose a supported target language.", 400, {
+      stage: "translation",
+      reason: "invalid_target_language",
+    });
+  }
+  const creditJobId = typeof body?.creditJobId === "string" ? body.creditJobId : null;
+  const creditTranslation = Boolean(
+    user && !pro && (await canAccessCreditJob(env, user.id, creditJobId)),
+  );
+  const paidTranslation = pro || creditTranslation;
+  const ip = clientIp(req);
+  const totalChars = segments.reduce((sum, segment) => sum + segment.text.length, 0);
+  const maxChars = paidTranslation ? 80_000 : 15_000;
+  if (totalChars > maxChars) {
+    await observe("translation_failed", "failed", "translation_size_limit");
+    return errorJson(
+      paidTranslation
+        ? "This transcript is too large to translate in one request."
+        : "Free translation supports short videos. Upgrade for longer transcripts.",
+      413,
+      { stage: "translation", reason: "translation_size_limit", upgradeEligible: !paidTranslation },
+    );
+  }
+
+  let creditClaimed = false;
+  if (creditTranslation && user && creditJobId) {
+    creditClaimed = await claimCreditTranslation(env, user.id, creditJobId);
+    if (!creditClaimed) {
+      await observe("translation_failed", "failed", "credit_translation_used");
+      return errorJson("The included translation for this credit-funded transcript was already used.", 409, {
+        stage: "translation",
+        reason: "credit_translation_used",
+      });
+    }
+  }
+  const decision = await reserveTranslationSlot(env, ip, paidTranslation);
+  if (!decision.ok) {
+    if (creditClaimed && user && creditJobId) {
+      await releaseCreditTranslationClaim(env, user.id, creditJobId);
+    }
+    const reason = decision.reason === "daily" ? "daily_limit" : "rate_limit";
+    await observe("translation_failed", "failed", reason);
+    return errorJson(
+      decision.reason === "daily"
+        ? `Free translation is limited to ${decision.dailyLimit} video per day. Pro removes the daily translation limit.`
+        : "Too many translation requests. Please slow down and try again shortly.",
+      429,
+      { stage: "translation", reason, upgradeEligible: reason === "daily_limit" },
+    );
+  }
 
   const startedAt = Date.now();
   await observe("translation_started", "started");
@@ -120,10 +128,15 @@ export async function POST(req: Request): Promise<Response> {
       await releaseCreditTranslationClaim(env, user.id, creditJobId);
     }
     const status = error instanceof TranslationError ? error.status : 500;
+    const reason = status === 429
+      ? "provider_rate_limit"
+      : status >= 500
+        ? "provider_unavailable"
+        : "translation_rejected";
     await observe(
       "translation_failed",
       "failed",
-      status === 429 ? "provider_rate_limit" : status >= 500 ? "provider_unavailable" : "translation_rejected",
+      reason,
       Date.now() - startedAt,
     );
     return errorJson(
@@ -137,7 +150,7 @@ export async function POST(req: Request): Promise<Response> {
           : "This failed translation was not counted against today's free translation limit."
       }`,
       status,
-      { stage: "translation", reason: status >= 500 ? "provider_unavailable" : "translation_rejected" },
+      { stage: "translation", reason },
     );
   }
 }

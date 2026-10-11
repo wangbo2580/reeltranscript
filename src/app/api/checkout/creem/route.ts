@@ -87,7 +87,7 @@ async function resolveExistingCheckout(
           "cached_provider_url",
           existing.attribution,
         );
-        return json({ checkoutUrl: existing.checkoutUrl, plan: existing.plan, resumed: true });
+        return json({ checkoutUrl: existing.checkoutUrl, checkoutId: existing.checkoutId, plan: existing.plan, resumed: true });
       }
       console.error("creem checkout recovery lookup failed", {
         reason: error instanceof Error ? error.message : "unknown",
@@ -171,7 +171,7 @@ async function resolveExistingCheckout(
       "none",
       existing.attribution,
     );
-    return json({ checkoutUrl, plan: existing.plan, resumed: true });
+    return json({ checkoutUrl, checkoutId: existing.checkoutId, plan: existing.plan, resumed: true });
   }
 
   await recordCheckoutMetric(env, "checkout_failed", "failed", "pending_history_limit");
@@ -274,7 +274,7 @@ export async function POST(req: Request): Promise<Response> {
     });
     await attachProviderCheckout(env, requestId, checkout.checkoutId, checkout.checkoutUrl);
     await recordCheckoutMetric(env, "checkout_created", "succeeded", "none", attribution);
-    return json({ checkoutUrl: checkout.checkoutUrl, plan, resumed: false });
+    return json({ checkoutUrl: checkout.checkoutUrl, checkoutId: checkout.checkoutId, plan, resumed: false });
   } catch (error) {
     await markCheckoutFailed(env, requestId);
     await recordCheckoutMetric(env, "checkout_failed", "failed", "provider_create", attribution);

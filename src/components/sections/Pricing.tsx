@@ -10,7 +10,7 @@ import {
 } from "@/lib/analytics";
 import { useAuth } from "@/lib/useAuth";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { markRecentCheckoutDeparture } from "@/lib/checkout-session";
+import { markRecentCheckoutDeparture, rememberPendingCreemCheckout } from "@/lib/checkout-session";
 import { loadPendingWorkflow } from "@/lib/pending-workflow";
 import {
   FUNNEL_ATTRIBUTION_HEADER,
@@ -96,6 +96,7 @@ export function Pricing() {
       responseStatus = response.status;
       const body = (await response.json().catch(() => null)) as {
         checkoutUrl?: string;
+        checkoutId?: string;
         redirectUrl?: string;
         completed?: boolean;
         resumed?: boolean;
@@ -125,6 +126,7 @@ export function Pricing() {
         provider: "creem",
       });
       trackEvent("checkout_redirect", { plan, provider: "creem" });
+      if (body.checkoutId) rememberPendingCreemCheckout(body.checkoutId, body.plan ?? plan);
       markRecentCheckoutDeparture();
       window.location.href = body.checkoutUrl;
     } catch (error) {

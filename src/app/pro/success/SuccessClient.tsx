@@ -8,7 +8,12 @@ import {
   trackEventOncePerSessionWithKey,
 } from "@/lib/analytics";
 import { loadPendingWorkflow, pendingWorkflowResumeHref } from "@/lib/pending-workflow";
-import { clearRecentCheckoutDeparture } from "@/lib/checkout-session";
+import {
+  clearPendingCreemCheckout,
+  clearRecentCheckoutDeparture,
+  isConfirmedPurchaseReconcile,
+  loadPendingCreemCheckout,
+} from "@/lib/checkout-session";
 
 type State = "working" | "success" | "pending" | "error";
 
@@ -22,13 +27,22 @@ export function SuccessClient() {
     let redirectTimer: number | undefined;
 
     async function confirm() {
-      const checkoutId = new URLSearchParams(window.location.search).get("checkout_id");
-      const purchase = new URLSearchParams(window.location.search).get("purchase");
-      const creditPurchase = purchase === "credits_200";
+      const params = new URLSearchParams(window.location.search);
+      const purchase = params.get("purchase");
+      const plan = purchase === "monthly" || purchase === "annual" || purchase === "credits_200"
+        ? purchase
+        : null;
+      const returnedCheckoutId = params.get("checkout_id");
+      const checkoutId = returnedCheckoutId && /^[A-Za-z0-9_-]{6,128}$/.test(returnedCheckoutId)
+        ? returnedCheckoutId
+        : plan
+          ? loadPendingCreemCheckout(plan)?.checkoutId ?? null
+          : null;
+      const creditPurchase = plan === "credits_200";
 
       for (let attempt = 0; attempt < 12; attempt += 1) {
-        let creditReconciled = false;
-        if (checkoutId) {
+        let purchaseReconciled = false;
+        if (checkoutId && plan) {
           const reconcileResponse = await fetch("/api/billing/reconcile", {
             method: "POST",
             credentials: "include",
@@ -36,9 +50,9 @@ export function SuccessClient() {
             body: JSON.stringify({ checkoutId }),
           }).catch(() => null);
           const reconcilePayload = reconcileResponse
-            ? ((await reconcileResponse.json().catch(() => null)) as { reconciled?: boolean } | null)
+            ? ((await reconcileResponse.json().catch(() => null)) as { reconciled?: boolean; reconciledPlan?: string | null } | null)
             : null;
-          creditReconciled = Boolean(reconcileResponse?.ok && reconcilePayload?.reconciled);
+          purchaseReconciled = isConfirmedPurchaseReconcile(Boolean(reconcileResponse?.ok), reconcilePayload, plan);
         }
         const response = await fetch("/api/billing/status", {
           credentials: "include",
@@ -50,10 +64,11 @@ export function SuccessClient() {
               billing?: { status?: string; plan?: "monthly" | "annual" | null };
             }
           | null;
-        if ((creditPurchase && creditReconciled) || (!creditPurchase && payload?.pro)) {
+        if (purchaseReconciled && (creditPurchase || payload?.pro)) {
           if (!cancelled) {
             setState("success");
             clearRecentCheckoutDeparture();
+            clearPendingCreemCheckout();
             const pendingWorkflow = loadPendingWorkflow();
             const pendingHref = pendingWorkflow
               ? pendingWorkflowResumeHref(pendingWorkflow)

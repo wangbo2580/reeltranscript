@@ -102,7 +102,7 @@ export async function createCreemCheckout(
     {
       product_id: input.productId,
       request_id: input.requestId,
-      success_url: `${env.APP_ORIGIN}/pro/success?purchase=${encodeURIComponent(input.plan)}`,
+      success_url: `${env.APP_ORIGIN}/pro/success?purchase=${encodeURIComponent(input.plan)}&checkout_id={checkout_id}`,
       ...(input.email ? { customer: { email: input.email } } : {}),
       metadata: { userId: input.userId, plan: input.plan },
     },

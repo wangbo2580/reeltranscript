@@ -44,6 +44,32 @@ test("rejects malformed API keys before an outbound request", async () => {
   );
 });
 
+test("requests a checkout-bound success URL without trusting the redirect for entitlement", async () => {
+  const originalFetch = globalThis.fetch;
+  let requestBody: Record<string, unknown> | null = null;
+  globalThis.fetch = async (_url, init) => {
+    requestBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
+    return new Response(JSON.stringify({ id: "ch_test_123", checkout_url: "https://checkout.creem.io/ch_test_123" }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
+  };
+  try {
+    const env = { APP_ORIGIN: "https://reeltranscript.com", CREEM_MODE: "test", CREEM_API_KEY: "creem_test_key" } as AppEnv;
+    const result = await createCreemCheckout(env, {
+      productId: "prod_test",
+      requestId: "req_test",
+      userId: "user_test",
+      email: null,
+      plan: "credits_200",
+    });
+    assert.equal(result.checkoutId, "ch_test_123");
+    assert.equal(requestBody?.success_url, "https://reeltranscript.com/pro/success?purchase=credits_200&checkout_id={checkout_id}");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("maps configured product ids and calculates plan periods", () => {
   const env = {
     CREEM_PRODUCT_MONTHLY: "prod_month",

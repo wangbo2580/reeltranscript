@@ -152,6 +152,7 @@ export function TranscribeTool({
   const [targetLanguage, setTargetLanguage] = useState<TranslationLanguage>(defaultTargetLanguage);
   const [translationStatus, setTranslationStatus] = useState<Status>("idle");
   const [translationError, setTranslationError] = useState("");
+  const [translationFailureReason, setTranslationFailureReason] = useState<string | null>(null);
   const [translationResult, setTranslationResult] = useState<TranslationResult | null>(null);
   const [savedTranslationLanguage, setSavedTranslationLanguage] = useState<TranslationLanguage | null>(null);
   const [upgradeRecovery, setUpgradeRecovery] = useState<{
@@ -331,6 +332,7 @@ export function TranscribeTool({
     setSavedLibraryId(null);
     setTranslationStatus("idle");
     setTranslationError("");
+    setTranslationFailureReason(null);
     setTranslationResult(null);
     setSavedTranslationLanguage(null);
     resetView();
@@ -464,6 +466,7 @@ export function TranscribeTool({
     if (!data.timestamps?.length) {
       setTranslationStatus("error");
       setTranslationError("This transcript did not include reliable timestamps for aligned translation.");
+      setTranslationFailureReason("timestamps_unavailable");
       trackEvent("translation_failed", {
         ...eventContext,
         target_language: requestedLanguage,
@@ -475,12 +478,15 @@ export function TranscribeTool({
     setTranslationStatus("loading");
     setSavedTranslationLanguage(null);
     setTranslationError("");
+    setTranslationFailureReason(null);
     trackEvent("translation_started", {
       ...eventContext,
       target_language: requestedLanguage,
       outcome: "started",
     });
     const translationStartedAt = performance.now();
+    let responseStatus: number | undefined;
+    let responseReason: string | undefined;
     try {
       const translationResponse = await fetch("/api/translate", {
         method: "POST",
@@ -490,12 +496,15 @@ export function TranscribeTool({
           segments: data.timestamps,
           targetLanguage: requestedLanguage,
           creditJobId: data.creditJobId,
+          attribution: currentFunnelAttribution(pathname),
         }),
       });
+      responseStatus = translationResponse.status;
       const translationBody = (await translationResponse.json().catch(() => null)) as
         | (TranslationResult & TranscriptError)
         | null;
       if (!translationResponse.ok || !translationBody?.translatedSegments?.length) {
+        responseReason = translationBody?.reason ?? (translationResponse.ok ? "empty_translation" : undefined);
         throw new Error(translationBody?.error || "Translation did not return aligned subtitle segments.");
       }
       setTranslationResult(translationBody);
@@ -509,18 +518,45 @@ export function TranscribeTool({
         outcome: "succeeded",
       });
     } catch (translationCause) {
-      const message = translationCause instanceof Error
+      const message = translationCause instanceof TypeError
+        ? "Couldn't reach the translation service. Please try again."
+        : translationCause instanceof Error
         ? translationCause.message
         : "Translation failed. Please try again.";
+      const reason = responseReason ?? (translationCause instanceof TypeError
+        ? "network"
+        : failureCategory(message, responseStatus));
       setTranslationStatus("error");
       setTranslationError(message);
+      setTranslationFailureReason(reason);
       trackEvent("translation_failed", {
         ...eventContext,
         target_language: requestedLanguage,
         outcome: "failed",
-        failure_reason: failureCategory(message),
+        failure_reason: reason,
+        http_status: responseStatus,
       });
     }
+  }
+
+  function continueTranslationToPro() {
+    if (!sourceUrl || !translationFailureReason) return;
+    const parsedUrl = parseSocialUrl(sourceUrl);
+    if (!parsedUrl) return;
+    rememberPendingWorkflow({
+      kind: "single",
+      returnPath: pathname,
+      sourceUrl: parsedUrl.url,
+      failureReason: translationFailureReason,
+    });
+    trackEvent("limit_upgrade_click", {
+      platform: parsedUrl.platform,
+      surface: track,
+      workflow_mode: "single",
+      failure_reason: translationFailureReason,
+      plan: "monthly",
+    });
+    router.push("/?checkout=monthly#pricing");
   }
 
   function continueToUpgrade(plan: "monthly" | "credits_200") {
@@ -558,6 +594,7 @@ export function TranscribeTool({
     setSavedLibraryId(null);
     setTranslationResult(null);
     setTranslationStatus("idle");
+    setTranslationFailureReason(null);
     setSavedTranslationLanguage(null);
     resetView();
     trackEvent("analysis_viewed", {
@@ -1109,7 +1146,33 @@ export function TranscribeTool({
               Translating each timed segment to {targetLanguage}…
             </div>
           ) : null}
-          {translationStatus === "error" ? <p className="mt-4 text-sm text-red-400" role="alert">{translationError}</p> : null}
+          {translationStatus === "error" ? (
+            <div className="mt-4" role="alert">
+              <p className="text-sm text-red-400">{translationError}</p>
+              {isTranslator && result.timestamps?.length &&
+              translationFailureReason !== "timestamps_unavailable" &&
+              translationFailureReason !== "invalid_segments" &&
+              translationFailureReason !== "invalid_target_language" &&
+              translationFailureReason !== "translation_size_limit" &&
+              translationFailureReason !== "daily_limit" &&
+              translationFailureReason !== "credit_translation_used" ? (
+                <button type="button" onClick={() => void translateCurrentResult(result, targetLanguage)}
+                  className="mt-3 min-h-10 rounded-lg border border-iris/50 px-4 text-sm font-semibold text-irislight hover:bg-iris/[0.08]">
+                  Retry translation without transcribing again
+                </button>
+              ) : null}
+              {isTranslator && auth.plan !== "pro" && sourceUrl &&
+              (translationFailureReason === "daily_limit" || translationFailureReason === "translation_size_limit") ? (
+                <div className="mt-3 rounded-xl border border-irislight/35 bg-iris/[0.08] p-4">
+                  <p className="text-sm text-ink">Pro can continue this translation. After confirmed payment, we will reopen this video and run the workflow again.</p>
+                  <button type="button" onClick={continueTranslationToPro}
+                    className="mt-3 min-h-10 rounded-lg bg-iris px-4 text-sm font-semibold text-white hover:bg-irisdeep">
+                    Continue with Pro — {PRICE.proMonthlyPerMo}
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
           {translationResult ? (
             <div className="mt-4">
               <TranslationPanel

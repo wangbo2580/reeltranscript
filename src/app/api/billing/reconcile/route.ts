@@ -17,10 +17,21 @@ export async function POST(req: Request): Promise<Response> {
   const body = (await req.json().catch(() => null)) as { checkoutId?: string } | null;
   const checkoutId = typeof body?.checkoutId === "string" ? body.checkoutId.trim() : "";
   let reconciled = false;
+  let reconciledPlan: "monthly" | "annual" | "credits_200" | null = null;
   if (CHECKOUT_ID_RE.test(checkoutId)) {
     try {
       const checkout = await getCreemCheckout(env, checkoutId);
       reconciled = await reconcileCheckout(env, checkout, user.id);
+      if (reconciled) {
+        const order = await env.DB.prepare(
+          `SELECT plan FROM orders
+            WHERE provider_checkout_id = ?1 AND user_id = ?2 AND mode = ?3 AND status = 'completed'
+            LIMIT 1`,
+        ).bind(checkoutId, user.id, env.CREEM_MODE).first<{ plan: string }>();
+        if (order?.plan === "monthly" || order?.plan === "annual" || order?.plan === "credits_200") {
+          reconciledPlan = order.plan;
+        }
+      }
     } catch (error) {
       console.error("creem reconcile error", error);
     }
@@ -30,6 +41,7 @@ export async function POST(req: Request): Promise<Response> {
   return json({
     plan: fresh && isPro(fresh) ? "pro" : "free",
     reconciled,
+    reconciledPlan,
     credits: await getCreditSummary(env, user.id),
   });
 }
