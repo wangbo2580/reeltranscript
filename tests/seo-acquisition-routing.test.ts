@@ -96,14 +96,14 @@ test("the API demand-capture page is indexable without claiming the API is alrea
 test("the sitemap sends truthful release dates for the current acquisition pages", () => {
   const entries = sitemap();
   const expectedDates = new Map([
-    ["", "2026-10-11"],
+    ["", "2026-10-20"],
     ["/tiktok-script-extractor", "2026-09-15"],
     ["/blog", "2026-10-11"],
-    ["/blog/transcribe-tiktok-video", "2026-10-11"],
+    ["/blog/transcribe-tiktok-video", "2026-10-20"],
     ["/tools", "2026-10-11"],
     ["/tiktok-subtitle-downloader", "2026-10-11"],
     ["/tiktok-translator", "2026-09-03"],
-    ["/blog/how-to-get-tiktok-transcript", "2026-10-11"],
+    ["/blog/how-to-get-tiktok-transcript", "2026-10-20"],
   ]);
 
   for (const [path, expectedDate] of expectedDates) {

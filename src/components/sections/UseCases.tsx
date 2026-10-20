@@ -23,6 +23,16 @@ const CASES = [
     cta: "Build a UGC agency handoff",
   },
   {
+    role: "Ad Review Team",
+    href: "/use-cases/tiktok-ad-transcript",
+    before:
+      "Reviewing a public TikTok ad from memory and missing the exact wording of its offer or claim.",
+    after:
+      "Correct the transcript against the video, then mark the spoken hook, offer, proof, and CTA with timestamps when available.",
+    bridge: "Public ad → Checked transcript → Claims brief",
+    cta: "Inspect a TikTok ad transcript",
+  },
+  {
     role: "Creator Strategist",
     href: "/use-cases/batch-tiktok-transcription",
     before:
@@ -43,7 +53,7 @@ export function UseCases() {
           After you find the references, make them usable
         </h2>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {CASES.map((c) => (
             <article key={c.role} className="rounded-xl border border-line bg-surface p-6">
               <div className="mb-4 text-xs font-bold uppercase tracking-[0.07em] text-iris">

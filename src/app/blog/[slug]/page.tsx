@@ -43,6 +43,7 @@ export default async function BlogPostPage({ params }: Params) {
   const body = BLOG_BODIES[slug];
   if (!post || !body) notFound();
   const isTikTokWorkflowGuide = slug === "transcribe-tiktok-video";
+  const isTikTokTranscriptGuide = isTikTokWorkflowGuide || slug === "how-to-get-tiktok-transcript";
 
   return (
     <>
@@ -60,6 +61,25 @@ export default async function BlogPostPage({ params }: Params) {
           {post.title}
         </h1>
         <p className="mb-10 text-[13px] text-faint">Updated {post.date}</p>
+
+        {isTikTokTranscriptGuide ? (
+          <aside className="mb-8 rounded-xl border border-iris/30 bg-overlay p-5">
+            <h2 className="text-base font-bold text-ink">Need the spoken words now?</h2>
+            <p className="mt-2 text-sm leading-6 text-muted">
+              This guide explains the options and common failures. For a reachable public video,
+              the TikTok transcript generator is the direct route to editable text; review the
+              result against the source before reuse.
+            </p>
+            <TrackedLink
+              href="/"
+              eventName="workflow_path_click"
+              eventProps={{ source_page: `/blog/${slug}`, destination: "/", intent: "url_transcription", placement: "guide_above_article" }}
+              className="mt-3 inline-block text-sm font-semibold text-irislight underline decoration-iris/35 underline-offset-4"
+            >
+              Open the TikTok transcript generator
+            </TrackedLink>
+          </aside>
+        ) : null}
 
         <article className="legal-prose">
           <Markdown source={body} />

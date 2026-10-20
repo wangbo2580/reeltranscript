@@ -53,17 +53,17 @@ export function Hero() {
           className="mx-auto mt-5 flex max-w-[900px] flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[13px]"
         >
           <TrackedLink
-            href="/blog/transcribe-tiktok-video"
+            href="/tiktok-transcript-with-timestamps"
             eventName="workflow_path_click"
             eventProps={{
               source_page: "/",
-              destination: "/blog/transcribe-tiktok-video",
-              intent: "transcription_help",
+              destination: "/tiktok-transcript-with-timestamps",
+              intent: "timestamped_transcript",
               placement: "homepage_after_tool",
             }}
             className="text-irislight underline decoration-iris/35 underline-offset-4 transition-colors hover:text-body"
           >
-            Follow the TikTok workflow
+            Get a timestamped transcript
           </TrackedLink>
           <TrackedLink
             href="/tiktok-script-extractor"
