@@ -119,7 +119,7 @@ export function SeoLanding({
                         ? "Review the timed captions, then download SRT, VTT, or TXT"
                         : toolMode === "translator"
                           ? "Review aligned source and translated text, then export bilingual subtitles"
-                        : "Get .txt output. Pro users also get .srt with timestamps",
+                        : "Copy or download TXT; a minute pack or Pro also unlocks timed SRT/VTT when timing is available",
                   },
                 ].map((s) => (
                   <div key={s.n} className="flex items-start gap-3">
@@ -141,9 +141,7 @@ export function SeoLanding({
                     : "Need more than 3 transcripts/day?"}
                 </div>
                 <div className="mb-3.5 text-xs text-muted">
-                  {toolMode === "translator" || toolMode === "subtitle"
-                    ? `One-time 200-minute pack ${PRICE.creditPack} for occasional work · Pro ${PRICE.proMonthlyPerMo} for recurring work`
-                    : "Pro: 300 transcripts / 900 minutes monthly · .srt export · Up to 60 minutes"}
+                  One-time 200-minute pack {PRICE.creditPack} for occasional work · Pro {PRICE.proMonthlyPerMo} for recurring work
                 </div>
                 <TrackedLink
                   href="/#pricing"
@@ -151,9 +149,7 @@ export function SeoLanding({
                   eventProps={{ location: `${currentSlug.replaceAll("/", "") || "home"}_landing` }}
                   className="inline-flex min-h-10 w-full items-center justify-center rounded-lg border border-irislight/35 bg-iris px-4 text-[13px] font-semibold text-white transition-colors hover:bg-irisdeep"
                 >
-                  {toolMode === "translator" || toolMode === "subtitle"
-                    ? "Compare the minute pack and Pro"
-                    : `Get Pro — ${PRICE.proMonthlyPerMo}`}
+                  Compare the minute pack and Pro
                 </TrackedLink>
               </div>
             </aside>
