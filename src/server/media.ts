@@ -23,6 +23,8 @@ export type ResolvedMedia = {
   mediaUrl: string;
   platform: "tiktok" | "instagram" | "facebook";
   provider: "tikwm" | "rapidapi";
+  // Bounded diagnostic only; never retain or log the signed media URL.
+  mediaKind?: "video" | "audio" | "unknown";
   durationSec?: number; // known up-front for TikTok; lets us reject long videos pre-ASR
 };
 
@@ -144,6 +146,7 @@ export async function resolveTikTok(
       mediaUrl,
       platform: "tiktok",
       provider: "tikwm",
+      mediaKind: "video",
       durationSec: payload.data.duration,
     };
   }
@@ -248,7 +251,8 @@ async function resolveViaRapidApi(
       ? Math.round(data.duration / 1000)
       : undefined;
 
-  return { mediaUrl: pick.url, platform, provider: "rapidapi", durationSec };
+  const mediaKind = pick.type === "video" || pick.type === "audio" ? pick.type : "unknown";
+  return { mediaUrl: pick.url, platform, provider: "rapidapi", mediaKind, durationSec };
 }
 
 type ResolveMediaDependencies = {
@@ -313,7 +317,7 @@ export async function resolveMediaUrl(
           platform,
           primary: "rapidapi",
           fallback: "tikwm",
-          reason: primaryError instanceof Error ? primaryError.message : "unknown",
+          reason: primaryError instanceof MediaResolveError ? primaryError.reason : "unknown",
         });
         await observeAttempt("tikwm");
         try {

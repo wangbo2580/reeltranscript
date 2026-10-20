@@ -61,6 +61,7 @@ test("retries a busy TikWM response before returning media", async () => {
 
   assert.equal(calls, 3);
   assert.equal(result.mediaUrl, "https://cdn.example/video.mp4");
+  assert.equal(result.mediaKind, "video");
   assert.equal(result.durationSec, 12);
 });
 

@@ -49,6 +49,7 @@ export async function POST(req: Request): Promise<Response> {
     fileKey?: string;
     durationSec?: number;
     workflowMode?: "single" | "batch";
+    useCredits?: boolean;
     attribution?: unknown;
   } | null;
   const url = body?.url?.trim();
@@ -75,6 +76,7 @@ export async function POST(req: Request): Promise<Response> {
   const startedAt = Date.now();
   let metricPlatform: MetricPlatform = requestedPlatform;
   let metricProvider: MetricProvider | "unknown" = fileKey ? "upload" : "unknown";
+  let mediaKind: "video" | "audio" | "upload" | "unknown" = fileKey ? "upload" : "unknown";
   const observeFunnel = (
     event: Parameters<typeof recordFunnelEvent>[1]["event"],
     outcome: Parameters<typeof recordFunnelEvent>[1]["outcome"],
@@ -106,6 +108,15 @@ export async function POST(req: Request): Promise<Response> {
     });
   }
 
+  const creditRequested = body?.useCredits === true && !pro;
+  if (creditRequested && !user) {
+    await observeFunnel("transcription_failed", "failed", "auth_required");
+    return errorJson("Sign in to use your minute credits.", 401, {
+      stage: "quota",
+      reason: "auth_required",
+    });
+  }
+
   if (fileKey) {
     const ownerHash = await uploadOwnerHash(env, { userId: user?.id, ip });
     if (!(await isOwnedLiveUpload(env, fileKey, ownerHash))) {
@@ -117,7 +128,7 @@ export async function POST(req: Request): Promise<Response> {
   let proReservation: ProReservation | null = null;
   let reservedProSeconds = 0;
   let creditReservation: CreditReservation | null = null;
-  let creditRequired = false;
+  let creditRequired = creditRequested;
   let freeReserved = false;
   if (pro) {
     proReservation = await reserveProMonthly(env, user!.id);
@@ -126,6 +137,16 @@ export async function POST(req: Request): Promise<Response> {
       return errorJson("You've used all 300 Pro transcripts this month.", 429, {
         stage: "quota",
         reason: "monthly_job_limit",
+      });
+    }
+  } else if (creditRequired) {
+    const credits = await getCreditSummary(env, user!.id);
+    if (credits.availableMinutes <= 0) {
+      await observeFunnel("transcription_failed", "failed", "credit_balance_insufficient");
+      return errorJson("No minute credits are available for this transcript.", 402, {
+        stage: "quota",
+        reason: "credit_balance_insufficient",
+        creditPackEligible: true,
       });
     }
   } else {
@@ -205,6 +226,7 @@ export async function POST(req: Request): Promise<Response> {
       mediaUrl = media.mediaUrl;
       metricPlatform = media.platform;
       metricProvider = media.provider;
+      mediaKind = media.mediaKind ?? "unknown";
       console.info("media resolved", { platform: media.platform, provider: media.provider });
       knownDuration =
         typeof media.durationSec === "number" && media.durationSec > 0
@@ -462,6 +484,7 @@ export async function POST(req: Request): Promise<Response> {
         upstreamStatus: err.upstreamStatus,
         providerCode: err.providerCode,
         providerHint: err.providerHint,
+        mediaKind,
       });
       await observeFunnel("transcription_failed", "failed", err.reason);
       return errorJson(quotaProtected(`${err.message} Support reference: ${reference}.`), err.status, {

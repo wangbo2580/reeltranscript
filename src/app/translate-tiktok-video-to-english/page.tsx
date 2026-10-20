@@ -10,6 +10,7 @@ const FAQ = [
   { q: "Does the result include the original language?", a: "Yes. The bilingual view keeps the source transcript beside the English translation and preserves the timestamp for each segment." },
   { q: "Can I download English TikTok subtitles?", a: "Yes. After translation, download translated-only or bilingual SRT and WebVTT files. Review names, slang, numbers, and claims before publishing." },
   { q: "Will this dub the TikTok or change the speaker's voice?", a: "No. This page creates editable English text and subtitle files. It does not replace audio, clone a voice, or generate lip-synced video." },
+  { q: "What if I reach the free translation limit?", a: "Free translation covers one short video per day. A one-time 200-minute pack includes one translation per credit-funded transcript; Pro is for recurring work. A video first transcribed under the free allowance must be transcribed again using paid minutes before its included translation is available." },
 ];
 
 export const metadata: Metadata = {
@@ -66,6 +67,11 @@ export default function TranslateTikTokToEnglishPage() {
         </ol>
         <p>
           If you only need the source-language words, use the <Link href="/" className="text-irislight">TikTok transcript generator</Link>. For another target language, use the broader <Link href="/tiktok-translator" className="text-irislight">TikTok Translator</Link> instead of creating a separate near-duplicate workflow.
+        </p>
+
+        <h2>Choosing between a one-time translation and ongoing work</h2>
+        <p>
+          The free workflow translates one short video per day. If you need occasional longer or additional videos, the <Link href="/#pricing" className="text-irislight">one-time minute pack</Link> pays for transcription minutes and includes one translation for each transcript made with those credits. Pro is the recurring option for larger allowances and batch research. Both paid paths start with a fresh transcription of the source video; an earlier free transcript is not charged retroactively or converted into a paid job.
         </p>
 
         <h2>English subtitles are a draft, not certified translation</h2>

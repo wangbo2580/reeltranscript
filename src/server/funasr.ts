@@ -39,10 +39,12 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 type ProviderTaskOutput = {
   task_status?: string;
   code?: string;
+  message?: unknown;
   results?: Array<{
     transcription_url?: string;
     subtask_status?: string;
     code?: string;
+    message?: unknown;
   }>;
 };
 
@@ -70,16 +72,18 @@ function safeProviderHint(value: unknown): string | undefined {
 function providerTaskError(output: ProviderTaskOutput): TranscribeError {
   const failedResult = output.results?.find((result) => result.subtask_status === "FAILED");
   const providerCode = safeProviderCode(failedResult?.code ?? output.code);
+  const providerHint = safeProviderHint(failedResult?.message ?? output.message);
   const normalized = providerCode?.toLowerCase() ?? "";
 
   if (normalized.includes("downloadfailed") || normalized.includes("file_download_failed")) {
     return new TranscribeError(
-      "The transcription service could not fetch the uploaded audio. Please upload it again.",
+      "The transcription service could not fetch this media. Retry the link, or upload an audio file instead.",
       503,
       "provider_download_failed",
       "poll",
       undefined,
       providerCode,
+      providerHint,
     );
   }
   if (
@@ -95,6 +99,7 @@ function providerTaskError(output: ProviderTaskOutput): TranscribeError {
       "poll",
       undefined,
       providerCode,
+      providerHint,
     );
   }
   return new TranscribeError(
@@ -104,6 +109,7 @@ function providerTaskError(output: ProviderTaskOutput): TranscribeError {
     "poll",
     undefined,
     providerCode,
+    providerHint,
   );
 }
 

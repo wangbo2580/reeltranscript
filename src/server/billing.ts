@@ -293,6 +293,7 @@ export async function getCheckoutRecoveryPrompt(
   env: AppEnv,
   userId: string,
   includeOpen = false,
+  plan?: CheckoutPlan,
 ): Promise<CheckoutRecoveryPrompt | null> {
   const row = await env.DB.prepare(
     `SELECT request_id, plan, abandoned_at
@@ -304,9 +305,10 @@ export async function getCheckoutRecoveryPrompt(
         AND checkout_engagement_status IN ('open', 'abandoned')
         AND (?3 = 1 OR checkout_engagement_status = 'abandoned')
         AND abandonment_feedback_at IS NULL
+        AND (?4 IS NULL OR plan = ?4)
       ORDER BY COALESCE(abandoned_at, created_at) DESC LIMIT 1`,
   )
-    .bind(userId, env.CREEM_MODE, includeOpen ? 1 : 0)
+    .bind(userId, env.CREEM_MODE, includeOpen ? 1 : 0, plan ?? null)
     .first<{
       request_id: string;
       plan: CheckoutPlan;
@@ -323,7 +325,7 @@ export async function getCheckoutRecoveryPrompt(
 
 export async function recordCheckoutAbandonmentReason(
   env: AppEnv,
-  input: { userId: string; requestId: string; reason: CheckoutAbandonmentReason },
+  input: { userId: string; requestId: string; reason: CheckoutAbandonmentReason; plan?: CheckoutPlan },
 ): Promise<boolean> {
   const result = await env.DB.prepare(
     `UPDATE orders
@@ -338,9 +340,10 @@ export async function recordCheckoutAbandonmentReason(
         AND mode = ?4
         AND status = 'pending'
         AND checkout_engagement_status IN ('open', 'abandoned')
-        AND abandonment_feedback_at IS NULL`,
+        AND abandonment_feedback_at IS NULL
+        AND (?5 IS NULL OR plan = ?5)`,
   )
-    .bind(input.requestId, input.userId, input.reason, env.CREEM_MODE)
+    .bind(input.requestId, input.userId, input.reason, env.CREEM_MODE, input.plan ?? null)
     .run();
   return result.meta.changes > 0;
 }

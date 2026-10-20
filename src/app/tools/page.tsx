@@ -79,7 +79,7 @@ export default function ToolsIndexPage() {
               The utilities below work with audio, video, or subtitle files. For a public TikTok URL, choose the
               result you actually need; you can review the words before continuing to an audit.
             </p>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <Link href={SEARCH_INTENTS.transcriptGenerator.owner} className="rounded-xl border border-line bg-surface p-4 transition-colors hover:border-iris">
                 <span className="block text-sm font-bold text-ink">Get the spoken words</span>
                 <span className="mt-1 block text-xs leading-5 text-muted">Open the TikTok transcript generator for editable text and timestamps when available.</span>
@@ -87,6 +87,10 @@ export default function ToolsIndexPage() {
               <Link href={SEARCH_INTENTS.scriptExtractor.owner} className="rounded-xl border border-line bg-surface p-4 transition-colors hover:border-iris">
                 <span className="block text-sm font-bold text-ink">Inspect the spoken script</span>
                 <span className="mt-1 block text-xs leading-5 text-muted">Use the TikTok script extractor to review Hook, Problem, Proof, and CTA against the source.</span>
+              </Link>
+              <Link href={SEARCH_INTENTS.translateToEnglish.owner} className="rounded-xl border border-line bg-surface p-4 transition-colors hover:border-iris">
+                <span className="block text-sm font-bold text-ink">Translate the spoken audio</span>
+                <span className="mt-1 block text-xs leading-5 text-muted">Review the source and English text together, then export bilingual subtitles when timestamps are available.</span>
               </Link>
             </div>
           </div>

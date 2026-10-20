@@ -79,6 +79,19 @@ export function Hero() {
             Use the TikTok script extractor
           </TrackedLink>
           <TrackedLink
+            href="/translate-tiktok-video-to-english"
+            eventName="workflow_path_click"
+            eventProps={{
+              source_page: "/",
+              destination: "/translate-tiktok-video-to-english",
+              intent: "translate_spoken_audio",
+              placement: "homepage_after_tool",
+            }}
+            className="text-irislight underline decoration-iris/35 underline-offset-4 transition-colors hover:text-body"
+          >
+            Translate spoken TikTok to English
+          </TrackedLink>
+          <TrackedLink
             href="/batch"
             eventName="workflow_path_click"
             eventProps={{

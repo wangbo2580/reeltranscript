@@ -5,10 +5,13 @@ const mocks = vi.hoisted(() => ({
   reserve: vi.fn(async () => ({ ok: true as const })),
   translate: vi.fn(async (segments: unknown) => segments),
   refund: vi.fn(async () => {}),
+  signedIn: false,
+  creditJobAccessible: false,
+  claimCreditTranslation: vi.fn(async () => true),
 }));
 
 vi.mock("@/server/env", () => ({ getEnv: () => ({}), intVar: (_: unknown, fallback: number) => fallback }));
-vi.mock("@/server/auth", () => ({ currentUser: async () => null, isPro: () => false }));
+vi.mock("@/server/auth", () => ({ currentUser: async () => mocks.signedIn ? { id: "test-user" } : null, isPro: () => false }));
 vi.mock("@/server/ratelimit", () => ({ reserveTranslationSlot: mocks.reserve, refundTranslationDaily: mocks.refund }));
 vi.mock("@/server/metrics", () => ({ recordFunnelEvent: mocks.funnel, recordMetricSafely: async (operation: Promise<void>) => operation }));
 vi.mock("@/server/translate", () => ({
@@ -16,8 +19,8 @@ vi.mock("@/server/translate", () => ({
   TranslationError: class extends Error { constructor(message: string, readonly status: number) { super(message); } },
 }));
 vi.mock("@/server/credits", () => ({
-  canAccessCreditJob: async () => false,
-  claimCreditTranslation: async () => false,
+  canAccessCreditJob: async () => mocks.creditJobAccessible,
+  claimCreditTranslation: mocks.claimCreditTranslation,
   releaseCreditTranslationClaim: async () => {},
 }));
 
@@ -32,6 +35,8 @@ const request = (body: Record<string, unknown>) => new Request("https://reeltran
 
 afterEach(() => {
   vi.clearAllMocks();
+  mocks.signedIn = false;
+  mocks.creditJobAccessible = false;
   mocks.reserve.mockResolvedValue({ ok: true });
 });
 
@@ -49,7 +54,11 @@ it("records the free daily limit and returns a recoverable reason", async () => 
   mocks.reserve.mockResolvedValueOnce({ ok: false, reason: "daily", dailyLimit: 1 } as never);
   const response = await POST(request({ segments, targetLanguage: "English" }));
   expect(response.status).toBe(429);
-  expect(await response.json()).toMatchObject({ reason: "daily_limit", upgradeEligible: true });
+  expect(await response.json()).toMatchObject({
+    reason: "daily_limit",
+    upgradeEligible: true,
+    creditPackEligible: true,
+  });
   expect(mocks.funnel).toHaveBeenCalledWith({}, expect.objectContaining({
     event: "translation_failed", reason: "daily_limit", attribution,
   }));
@@ -62,4 +71,17 @@ it("preserves attribution on a completed translation", async () => {
   expect(mocks.funnel).toHaveBeenCalledWith({}, expect.objectContaining({
     event: "translation_completed", attribution,
   }));
+});
+
+it("treats the translation included with a credit-funded transcript as paid", async () => {
+  mocks.signedIn = true;
+  mocks.creditJobAccessible = true;
+  const response = await POST(request({
+    segments,
+    targetLanguage: "English",
+    creditJobId: "credit-job-test",
+  }));
+  expect(response.status).toBe(200);
+  expect(mocks.claimCreditTranslation).toHaveBeenCalledWith({}, "test-user", "credit-job-test");
+  expect(mocks.reserve).toHaveBeenCalledWith({}, expect.any(String), true);
 });

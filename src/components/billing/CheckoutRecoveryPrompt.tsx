@@ -187,10 +187,10 @@ export function CheckoutRecoveryPrompt() {
                 Secure checkout
               </p>
               <h2 className="mt-1 text-lg font-extrabold tracking-[-0.02em] text-ink">
-                Your {recovery.plan === "credits_200" ? "200-minute pack" : `${recovery.plan} Pro`} checkout is still available
+                Continue your {recovery.plan === "credits_200" ? "200-minute pack" : `${recovery.plan} Pro`} purchase
               </h2>
               <p className="mt-2 text-sm leading-6 text-muted">
-                Continue the same Creem checkout, or tell us what got in the way. No payment details are collected here.
+                We will check the previous Creem checkout and open a secure checkout if needed. You can also tell us what got in the way. No payment details are collected here.
               </p>
             </div>
             <button

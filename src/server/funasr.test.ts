@@ -88,6 +88,31 @@ describe("ASR failure diagnostics (mocked, no paid calls)", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(response({ output: { task_id: "task" } })).mockResolvedValueOnce(response({ output })));
     await expect(transcribe(env, "private")).rejects.toMatchObject({ ...expected, phase: "poll" });
   });
+  it("describes a media download failure without assuming an uploaded file", async () => {
+    vi.stubGlobal("fetch", vi.fn()
+      .mockResolvedValueOnce(response({ output: { task_id: "task" } }))
+      .mockResolvedValueOnce(response({ output: { task_status: "FAILED", code: "InvalidFile.DownloadFailed" } })));
+    const error = await transcribe(env, "https://customer.example/video").catch(e => e);
+    expect(error.message).toContain("this media");
+    expect(error.message).not.toContain("uploaded audio");
+    expect(error.message).not.toContain("customer.example");
+  });
+  it("classifies a task diagnostic without retaining the provider's media URL", async () => {
+    const output = {
+      task_status: "SUCCEEDED",
+      results: [{
+        subtask_status: "FAILED",
+        code: "InvalidFile.DownloadFailed",
+        message: "Cannot fetch media URL https://customer.example/private?token=secret",
+      }],
+    };
+    vi.stubGlobal("fetch", vi.fn()
+      .mockResolvedValueOnce(response({ output: { task_id: "task" } }))
+      .mockResolvedValueOnce(response({ output })));
+    const error = await transcribe(env, "private").catch(e => e);
+    expect(error).toMatchObject({ reason: "provider_download_failed", providerHint: "media_url" });
+    expect(JSON.stringify(error)).not.toMatch(/customer|private|token|secret/);
+  });
   it("never exposes an unsafe provider task code", async () => {
     const output = { task_status: "FAILED", code: "secret https://customer.example/private" };
     vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(response({ output: { task_id: "task" } })).mockResolvedValueOnce(response({ output })));

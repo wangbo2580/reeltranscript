@@ -26,11 +26,11 @@ export async function GET(req: Request): Promise<Response> {
   const env = getEnv();
   const user = await currentUser(req, env);
   if (!user) return json({ authenticated: false, recovery: null }, 401, PRIVATE_HEADERS);
-  if (isPro(user)) return json({ authenticated: true, recovery: null }, 200, PRIVATE_HEADERS);
+  const allowedPlan = isPro(user) ? "credits_200" : undefined;
 
   const includeOpen = new URL(req.url).searchParams.get("recent") === "1";
   if (includeOpen) {
-    const pending = await findLatestPendingCheckout(env, user.id);
+    const pending = await findLatestPendingCheckout(env, user.id, allowedPlan);
     if (pending?.checkoutId) {
       try {
         const checkout = await getCreemCheckout(env, pending.checkoutId);
@@ -66,7 +66,7 @@ export async function GET(req: Request): Promise<Response> {
       "checkout_abandoned_24h",
     );
   }
-  const recovery = await getCheckoutRecoveryPrompt(env, user.id, includeOpen);
+  const recovery = await getCheckoutRecoveryPrompt(env, user.id, includeOpen, allowedPlan);
   return json({ authenticated: true, recovery }, 200, PRIVATE_HEADERS);
 }
 
@@ -74,9 +74,6 @@ export async function POST(req: Request): Promise<Response> {
   const env = getEnv();
   const user = await currentUser(req, env);
   if (!user) return json({ error: "Please sign in again." }, 401, PRIVATE_HEADERS);
-  if (isPro(user)) {
-    return json({ error: "This account already has Pro access." }, 409, PRIVATE_HEADERS);
-  }
 
   const body = (await req.json().catch(() => null)) as
     | { requestId?: unknown; reason?: unknown }
@@ -91,6 +88,7 @@ export async function POST(req: Request): Promise<Response> {
     userId: user.id,
     requestId,
     reason,
+    plan: isPro(user) ? "credits_200" : undefined,
   });
   if (!recorded) {
     return json({ error: "This checkout feedback is no longer available." }, 409, PRIVATE_HEADERS);

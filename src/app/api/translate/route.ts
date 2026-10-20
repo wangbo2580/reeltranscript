@@ -80,7 +80,12 @@ export async function POST(req: Request): Promise<Response> {
         ? "This transcript is too large to translate in one request."
         : "Free translation supports short videos. Upgrade for longer transcripts.",
       413,
-      { stage: "translation", reason: "translation_size_limit", upgradeEligible: !paidTranslation },
+      {
+        stage: "translation",
+        reason: "translation_size_limit",
+        upgradeEligible: !paidTranslation,
+        creditPackEligible: !paidTranslation,
+      },
     );
   }
 
@@ -107,7 +112,12 @@ export async function POST(req: Request): Promise<Response> {
         ? `Free translation is limited to ${decision.dailyLimit} video per day. Pro removes the daily translation limit.`
         : "Too many translation requests. Please slow down and try again shortly.",
       429,
-      { stage: "translation", reason, upgradeEligible: reason === "daily_limit" },
+      {
+        stage: "translation",
+        reason,
+        upgradeEligible: reason === "daily_limit",
+        creditPackEligible: reason === "daily_limit",
+      },
     );
   }
 

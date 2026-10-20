@@ -5,6 +5,7 @@ import {
   checkoutMatchesLocalPending,
   createPendingCheckout,
   findLatestPendingCheckout,
+  getCheckoutRecoveryPrompt,
   markStaleCheckoutEngagement,
   parseCheckoutAbandonmentReason,
   recordCheckoutAbandonmentReason,
@@ -181,9 +182,44 @@ test("checkout URL and abandonment feedback writes stay server-bound", async () 
   );
   assert.match(statements[1], /user_id = \?2/);
   assert.match(statements[1], /checkout_engagement_status = 'abandoned'/);
-  assert.deepEqual(bindings[1], [local.requestId, "user-a", "payment_verification", "prod"]);
+  assert.deepEqual(bindings[1], [local.requestId, "user-a", "payment_verification", "prod", null]);
 
   assert.equal(await markStaleCheckoutEngagement(env, "user-a"), 1);
   assert.match(statements[2], /status = 'pending'/);
   assert.doesNotMatch(statements[2], /SET status = 'abandoned'/);
+});
+
+test("Pro recovery and feedback can be restricted to one-time credits", async () => {
+  const statements: string[] = [];
+  const bindings: unknown[][] = [];
+  const env = {
+    CREEM_MODE: "prod",
+    DB: {
+      prepare: (sql: string) => {
+        statements.push(sql);
+        return {
+          bind: (...values: unknown[]) => {
+            bindings.push(values);
+            return {
+              first: async () => null,
+              run: async () => ({ meta: { changes: 1 } }),
+            };
+          },
+        };
+      },
+    },
+  } as unknown as AppEnv;
+
+  assert.equal(await getCheckoutRecoveryPrompt(env, "user-a", true, "credits_200"), null);
+  assert.match(statements[0], /\?4 IS NULL OR plan = \?4/);
+  assert.deepEqual(bindings[0], ["user-a", "prod", 1, "credits_200"]);
+
+  assert.equal(await recordCheckoutAbandonmentReason(env, {
+    userId: "user-a",
+    requestId: local.requestId,
+    reason: "not_ready",
+    plan: "credits_200",
+  }), true);
+  assert.match(statements[1], /\?5 IS NULL OR plan = \?5/);
+  assert.deepEqual(bindings[1], [local.requestId, "user-a", "not_ready", "prod", "credits_200"]);
 });

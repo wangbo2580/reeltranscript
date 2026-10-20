@@ -153,6 +153,8 @@ export function TranscribeTool({
   const [translationStatus, setTranslationStatus] = useState<Status>("idle");
   const [translationError, setTranslationError] = useState("");
   const [translationFailureReason, setTranslationFailureReason] = useState<string | null>(null);
+  // undefined = checking/not checked; null = balance lookup failed.
+  const [availableCreditMinutes, setAvailableCreditMinutes] = useState<number | null | undefined>(undefined);
   const [translationResult, setTranslationResult] = useState<TranslationResult | null>(null);
   const [savedTranslationLanguage, setSavedTranslationLanguage] = useState<TranslationLanguage | null>(null);
   const [upgradeRecovery, setUpgradeRecovery] = useState<{
@@ -160,9 +162,11 @@ export function TranscribeTool({
     proEligible: boolean;
     creditPackEligible: boolean;
   } | null>(null);
+  const [technicalRecovery, setTechnicalRecovery] = useState<string | null>(null);
   const resumedSave = useRef(false);
   const resumedPaidWorkflow = useRef(false);
   const resumedSourceUrl = useRef<string | null>(null);
+  const resumedUseCredits = useRef(false);
   const formRef = useRef<HTMLFormElement>(null);
 
   const isExtractor = mode === "script";
@@ -196,6 +200,27 @@ export function TranscribeTool({
     const timer = window.setTimeout(() => setHistory(loadHistory()), 0);
     return () => window.clearTimeout(timer);
   }, [showHistory]);
+
+  useEffect(() => {
+    if (!isTranslator || !auth.authenticated || auth.plan === "pro" ||
+      (translationFailureReason !== "daily_limit" && translationFailureReason !== "translation_size_limit")) return;
+    const controller = new AbortController();
+    void fetch("/api/billing/status", {
+      credentials: "include",
+      cache: "no-store",
+      signal: controller.signal,
+    }).then(async (response) => {
+      if (!response.ok) throw new Error("Credit balance is unavailable");
+      const body = (await response.json()) as { credits?: { availableMinutes?: number } };
+      const minutes = body.credits?.availableMinutes;
+      if (!controller.signal.aborted) {
+        setAvailableCreditMinutes(typeof minutes === "number" && Number.isFinite(minutes) ? Math.max(0, minutes) : null);
+      }
+    }).catch((cause: unknown) => {
+      if (!(cause instanceof DOMException && cause.name === "AbortError")) setAvailableCreditMinutes(null);
+    });
+    return () => controller.abort();
+  }, [auth.authenticated, auth.plan, isTranslator, translationFailureReason]);
 
   useEffect(() => {
     if (auth.loading || !auth.authenticated || resumedSave.current) return;
@@ -282,6 +307,7 @@ export function TranscribeTool({
       if (!active || !canResumePaidSingleWorkflow(auth.plan, availableCreditMinutes)) return;
       resumedPaidWorkflow.current = true;
       resumedSourceUrl.current = pending.sourceUrl ?? null;
+      resumedUseCredits.current = auth.plan !== "pro";
       trackEvent("paid_workflow_resumed", {
         workflow_mode: "single",
         failure_reason: pending.failureReason,
@@ -323,9 +349,12 @@ export function TranscribeTool({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const submittedUrl = resumedSourceUrl.current ?? url;
+    const useCredits = resumedUseCredits.current;
     resumedSourceUrl.current = null;
+    resumedUseCredits.current = false;
     setError("");
     setUpgradeRecovery(null);
+    setTechnicalRecovery(null);
     setResult(null);
     setAnalysis(null);
     setSaveMessage("");
@@ -333,6 +362,7 @@ export function TranscribeTool({
     setTranslationStatus("idle");
     setTranslationError("");
     setTranslationFailureReason(null);
+    setAvailableCreditMinutes(undefined);
     setTranslationResult(null);
     setSavedTranslationLanguage(null);
     resetView();
@@ -375,6 +405,7 @@ export function TranscribeTool({
         body: JSON.stringify({
           url: parsedUrl.url,
           workflowMode: "single",
+          useCredits,
           attribution: currentFunnelAttribution(pathname),
         }),
       });
@@ -387,6 +418,9 @@ export function TranscribeTool({
             : "Transcription failed. Please try another link.");
         setStatus("error");
         setError(message);
+        if (["provider_download_failed", "provider_task_failed", "request_timeout", "poll_timeout", "network_error"].includes(body?.reason ?? "")) {
+          setTechnicalRecovery(body?.reason ?? "unknown");
+        }
         if ((body?.upgradeEligible || body?.creditPackEligible) && body.reason) {
           setUpgradeRecovery({
             reason: body.reason,
@@ -445,6 +479,7 @@ export function TranscribeTool({
       setStatus("error");
       const message = "Couldn't reach the transcription service. Please try again in a moment.";
       setError(message);
+      setTechnicalRecovery("network_error");
       trackEvent("transcription_failed", {
         ...baseEvent,
         outcome: "failed",
@@ -539,7 +574,7 @@ export function TranscribeTool({
     }
   }
 
-  function continueTranslationToPro() {
+  function continueTranslationToUpgrade(plan: "monthly" | "credits_200") {
     if (!sourceUrl || !translationFailureReason) return;
     const parsedUrl = parseSocialUrl(sourceUrl);
     if (!parsedUrl) return;
@@ -554,9 +589,24 @@ export function TranscribeTool({
       surface: track,
       workflow_mode: "single",
       failure_reason: translationFailureReason,
-      plan: "monthly",
+      plan,
     });
-    router.push("/?checkout=monthly#pricing");
+    router.push(`/?checkout=${plan}#pricing`);
+  }
+
+  function continueTranslationWithExistingCredits() {
+    if (!sourceUrl || !availableCreditMinutes || availableCreditMinutes <= 0) return;
+    const parsedUrl = parseSocialUrl(sourceUrl);
+    if (!parsedUrl) return;
+    resumedSourceUrl.current = parsedUrl.url;
+    resumedUseCredits.current = true;
+    trackEvent("credit_translation_continue_click", {
+      platform: parsedUrl.platform,
+      surface: track,
+      workflow_mode: "single",
+      failure_reason: translationFailureReason ?? undefined,
+    });
+    formRef.current?.requestSubmit();
   }
 
   function continueToUpgrade(plan: "monthly" | "credits_200") {
@@ -956,6 +1006,33 @@ export function TranscribeTool({
               </div>
             </div>
           ) : null}
+          {technicalRecovery ? (
+            <div className="mt-3 rounded-xl border border-line bg-surface p-4 text-left">
+              <p className="text-sm font-semibold text-ink">The video was not transcribed</p>
+              <p className="mt-1 text-xs leading-5 text-muted">
+                You were not charged for this failed attempt. Retry the public link once, or use an audio file if the media host keeps blocking access.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    trackEvent("transcription_recovery_retry", { surface: track, failure_reason: technicalRecovery });
+                    formRef.current?.requestSubmit();
+                  }}
+                  className="inline-flex min-h-10 items-center rounded-lg border border-iris/50 px-4 text-sm font-semibold text-irislight transition hover:bg-iris/[0.08]"
+                >
+                  Retry this link
+                </button>
+                <Link
+                  href="/tools/mp3-to-text"
+                  onClick={() => trackEvent("transcription_recovery_upload_click", { surface: track, failure_reason: technicalRecovery })}
+                  className="inline-flex min-h-10 items-center rounded-lg border border-line px-4 text-sm font-semibold text-body transition hover:border-iris"
+                >
+                  Upload an audio file
+                </Link>
+              </div>
+            </div>
+          ) : null}
         </div>
       )}
 
@@ -1161,14 +1238,38 @@ export function TranscribeTool({
                   Retry translation without transcribing again
                 </button>
               ) : null}
-              {isTranslator && auth.plan !== "pro" && sourceUrl &&
+              {isTranslator && auth.plan !== "pro" && !result?.creditJobId && sourceUrl &&
               (translationFailureReason === "daily_limit" || translationFailureReason === "translation_size_limit") ? (
                 <div className="mt-3 rounded-xl border border-irislight/35 bg-iris/[0.08] p-4">
-                  <p className="text-sm text-ink">Pro can continue this translation. After confirmed payment, we will reopen this video and run the workflow again.</p>
-                  <button type="button" onClick={continueTranslationToPro}
-                    className="mt-3 min-h-10 rounded-lg bg-iris px-4 text-sm font-semibold text-white hover:bg-irisdeep">
-                    Continue with Pro — {PRICE.proMonthlyPerMo}
-                  </button>
+                  <p className="text-sm font-semibold text-ink">Translate more videos after the free limit</p>
+                  <p className="mt-1 text-xs leading-5 text-muted">
+                    The one-time 200-minute pack includes one translation for each credit-funded transcript.
+                    Pro is for recurring work. Existing minutes can be used now; after a new purchase is
+                    confirmed, we will reopen this video. A paid-minute transcription is needed before translation.
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {auth.authenticated && availableCreditMinutes === undefined ? (
+                      <span className="text-xs text-muted">Checking your minute balance…</span>
+                    ) : availableCreditMinutes !== null && (availableCreditMinutes ?? 0) > 0 ? (
+                      <button type="button" onClick={continueTranslationWithExistingCredits}
+                        className="min-h-10 rounded-lg bg-iris px-4 text-sm font-semibold text-white hover:bg-irisdeep">
+                        Use my minute credits
+                      </button>
+                    ) : !auth.authenticated || availableCreditMinutes === 0 ? (
+                      <button type="button" onClick={() => continueTranslationToUpgrade("credits_200")}
+                        className="min-h-10 rounded-lg bg-iris px-4 text-sm font-semibold text-white hover:bg-irisdeep">
+                        One-time 200 minutes — {PRICE.creditPack}
+                      </button>
+                    ) : (
+                      <Link href="/account" className="text-xs font-semibold text-irislight underline">
+                        Check your balance before buying more minutes
+                      </Link>
+                    )}
+                    <button type="button" onClick={() => continueTranslationToUpgrade("monthly")}
+                      className="min-h-10 rounded-lg border border-iris/50 px-4 text-sm font-semibold text-irislight hover:bg-iris/[0.08]">
+                      Pro subscription — {PRICE.proMonthlyPerMo}
+                    </button>
+                  </div>
                 </div>
               ) : null}
             </div>
