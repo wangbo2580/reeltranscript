@@ -5,6 +5,7 @@ import { Footer } from "@/components/layout/Footer";
 import { TranscribeTool } from "@/components/TranscribeTool";
 import { SectionLabel } from "@/components/ui/SectionLabel";
 import { SEO_CARDS } from "@/lib/seo-pages";
+import { PRICE } from "@/lib/site";
 import type { TranslationLanguage } from "@/lib/translation";
 import type { TranscriptViewMode } from "@/components/results/TranscriptBody";
 
@@ -140,7 +141,9 @@ export function SeoLanding({
                     : "Need more than 3 transcripts/day?"}
                 </div>
                 <div className="mb-3.5 text-xs text-muted">
-                  Pro: 300 transcripts / 900 minutes monthly · .srt export · Up to 60 minutes
+                  {toolMode === "translator" || toolMode === "subtitle"
+                    ? `One-time 200-minute pack ${PRICE.creditPack} for occasional work · Pro ${PRICE.proMonthlyPerMo} for recurring work`
+                    : "Pro: 300 transcripts / 900 minutes monthly · .srt export · Up to 60 minutes"}
                 </div>
                 <TrackedLink
                   href="/#pricing"
@@ -148,7 +151,9 @@ export function SeoLanding({
                   eventProps={{ location: `${currentSlug.replaceAll("/", "") || "home"}_landing` }}
                   className="inline-flex min-h-10 w-full items-center justify-center rounded-lg border border-irislight/35 bg-iris px-4 text-[13px] font-semibold text-white transition-colors hover:bg-irisdeep"
                 >
-                  Get Pro — $8/mo
+                  {toolMode === "translator" || toolMode === "subtitle"
+                    ? "Compare the minute pack and Pro"
+                    : `Get Pro — ${PRICE.proMonthlyPerMo}`}
                 </TrackedLink>
               </div>
             </aside>
