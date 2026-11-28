@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  buildKeyConversionEvent,
   ensureGoogleTagQueue,
   failureCategory,
+  KEY_CONVERSION_EVENT,
   safePagePath,
   trafficClassFromSearch,
 } from "../src/lib/analytics";
@@ -49,5 +51,69 @@ test("GA4 queue preserves the arguments-object command contract", () => {
     "event",
     "transcription_completed",
     { outcome: "succeeded" },
+  ]);
+});
+
+test("key conversion event names follow the GA4 tool-funnel contract", () => {
+  assert.deepEqual(KEY_CONVERSION_EVENT, {
+    submitTranscribe: "submit_transcribe",
+    transcribeSuccess: "transcribe_success",
+    resultCopyOrDownload: "result_copy_or_download",
+  });
+
+  const names = Object.values(KEY_CONVERSION_EVENT);
+  assert.equal(new Set(names).size, names.length);
+  for (const name of names) {
+    assert.match(name, /^[a-z][a-z0-9_]*$/);
+    assert.ok(name.length > 0 && name.length <= 40);
+  }
+});
+
+test("key conversion events build the shared tool_funnel contract with caller props", () => {
+  const submit = buildKeyConversionEvent(KEY_CONVERSION_EVENT.submitTranscribe, {
+    platform: "tiktok",
+    surface: "hero",
+    workflow_mode: "single",
+    outcome: "started",
+  });
+  assert.equal(submit.name, "submit_transcribe");
+  assert.deepEqual(submit.props, {
+    event_category: "tool_funnel",
+    platform: "tiktok",
+    surface: "hero",
+    workflow_mode: "single",
+    outcome: "started",
+  });
+
+  const download = buildKeyConversionEvent(KEY_CONVERSION_EVENT.resultCopyOrDownload, {
+    action: "download",
+    format: "srt",
+    result_type: "transcript_subtitle",
+  });
+  assert.equal(download.name, "result_copy_or_download");
+  assert.equal(download.props.action, "download");
+  assert.equal(download.props.format, "srt");
+  assert.equal(download.props.event_category, "tool_funnel");
+});
+
+test("key conversion events dispatch through the gtag command queue", () => {
+  const target: {
+    dataLayer?: unknown[];
+    gtag?: (...args: unknown[]) => void;
+  } = {};
+
+  ensureGoogleTagQueue(target);
+  const event = buildKeyConversionEvent(KEY_CONVERSION_EVENT.transcribeSuccess, {
+    platform: "tiktok",
+    outcome: "succeeded",
+  });
+  target.gtag?.("event", event.name, event.props);
+
+  assert.equal(target.dataLayer?.length, 1);
+  const command = target.dataLayer?.[0] as IArguments;
+  assert.deepEqual(Array.from(command), [
+    "event",
+    "transcribe_success",
+    { event_category: "tool_funnel", platform: "tiktok", outcome: "succeeded" },
   ]);
 });

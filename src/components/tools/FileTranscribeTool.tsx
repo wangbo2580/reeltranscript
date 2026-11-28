@@ -2,7 +2,13 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { failureCategory, trackEvent } from "@/lib/analytics";
+import {
+  failureCategory,
+  trackEvent,
+  trackResultCopyOrDownload,
+  trackSubmitTranscribe,
+  trackTranscribeSuccess,
+} from "@/lib/analytics";
 import { PRICE, RESULT_DISCLAIMER } from "@/lib/site";
 import { useAuth } from "@/lib/useAuth";
 import { TranscriptBody, type TranscriptViewMode } from "@/components/results/TranscriptBody";
@@ -65,6 +71,7 @@ export function FileTranscribeTool() {
       workflow_mode: "single",
     } as const;
     trackEvent("transcript_submit", { ...eventContext, outcome: "started" });
+    trackSubmitTranscribe({ ...eventContext });
 
     try {
       // 1. Upload to R2 (we get back an opaque key; the file is deleted after transcription).
@@ -139,6 +146,11 @@ export function FileTranscribeTool() {
         elapsed_ms: Math.round(performance.now() - startedAt),
         duration_sec: data.durationSec,
       });
+      trackTranscribeSuccess({
+        ...eventContext,
+        provider: "upload",
+        duration_sec: data.durationSec,
+      });
     } catch {
       setStatus("error");
       const message = "Couldn't reach the transcription service. Please try again in a moment.";
@@ -165,6 +177,12 @@ export function FileTranscribeTool() {
         result_type: "transcript",
         outcome: "succeeded",
       });
+      trackResultCopyOrDownload("copy", {
+        platform: "upload",
+        surface: "mp3_to_text",
+        workflow_mode: "single",
+        result_type: "transcript",
+      });
       setTimeout(() => setCopied(false), 2000);
     });
   }
@@ -184,6 +202,13 @@ export function FileTranscribeTool() {
       workflow_mode: "single",
       format: "txt",
       outcome: "succeeded",
+    });
+    trackResultCopyOrDownload("download", {
+      platform: "upload",
+      surface: "mp3_to_text",
+      workflow_mode: "single",
+      format: "txt",
+      result_type: "transcript",
     });
   }
 
@@ -218,6 +243,13 @@ export function FileTranscribeTool() {
         workflow_mode: "single",
         format: "srt",
         outcome: "succeeded",
+      });
+      trackResultCopyOrDownload("download", {
+        platform: "upload",
+        surface: "mp3_to_text",
+        workflow_mode: "single",
+        format: "srt",
+        result_type: "transcript_subtitle",
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : "SRT export failed.");

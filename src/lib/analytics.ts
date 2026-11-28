@@ -226,6 +226,68 @@ export function trackReturningUse(hasPriorDayLocalResult: boolean): void {
   });
 }
 
+// ---------------------------------------------------------------------------
+// Key tool-funnel conversion events. These three names are the GA4 reporting
+// contract for the transcription funnel: submit → success → copy/download.
+// They reuse the standard trackEvent channel (Plausible immediately; GA4 as
+// soon as the consented gtag tag is available, with the existing pending
+// queue covering the hydration gap). Keep the names stable — GA4 explorations,
+// conversion definitions, and the unit tests depend on them.
+// ---------------------------------------------------------------------------
+
+export const KEY_CONVERSION_EVENT = {
+  submitTranscribe: "submit_transcribe",
+  transcribeSuccess: "transcribe_success",
+  resultCopyOrDownload: "result_copy_or_download",
+} as const;
+
+export type KeyConversionEventName =
+  (typeof KEY_CONVERSION_EVENT)[keyof typeof KEY_CONVERSION_EVENT];
+
+/**
+ * Pure builder for key conversion events so the name and default-parameter
+ * contract can be asserted in node unit tests without a browser window.
+ */
+export function buildKeyConversionEvent(
+  name: KeyConversionEventName,
+  props: EventProps = {},
+): { name: KeyConversionEventName; props: EventProps } {
+  return { name, props: { event_category: "tool_funnel", ...props } };
+}
+
+function trackKeyConversion(name: KeyConversionEventName, props: EventProps): void {
+  const event = buildKeyConversionEvent(name, props);
+  trackEvent(event.name, event.props);
+}
+
+/** Fired once when a transcription job is actually submitted for processing. */
+export function trackSubmitTranscribe(props: EventProps = {}): void {
+  trackKeyConversion(KEY_CONVERSION_EVENT.submitTranscribe, {
+    outcome: "started",
+    ...props,
+  });
+}
+
+/** Fired once per transcription job that returns a usable result. */
+export function trackTranscribeSuccess(props: EventProps = {}): void {
+  trackKeyConversion(KEY_CONVERSION_EVENT.transcribeSuccess, {
+    outcome: "succeeded",
+    ...props,
+  });
+}
+
+/** Fired once per copy or download of a transcription result. */
+export function trackResultCopyOrDownload(
+  action: "copy" | "download",
+  props: EventProps = {},
+): void {
+  trackKeyConversion(KEY_CONVERSION_EVENT.resultCopyOrDownload, {
+    outcome: "succeeded",
+    ...props,
+    action,
+  });
+}
+
 export function failureCategory(message: string, status?: number): string {
   if (status === 429 || /limit|too many/i.test(message)) return "rate_limit";
   if (status === 401 || /sign in|authenticated/i.test(message)) return "auth";
