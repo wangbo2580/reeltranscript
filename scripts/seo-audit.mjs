@@ -5,6 +5,7 @@ import { writeFileSync } from "node:fs";
 const origin = (process.argv[2] || "https://reeltranscript.com").replace(/\/$/, "");
 const out = process.argv[3] || "operations/seo/2026-08-01-production-route-audit.csv";
 const probes = [
+  "/tiktok-transcript-generator",
   "/instagram-transcript-generator",
   "/account",
   "/library",
