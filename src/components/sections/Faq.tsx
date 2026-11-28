@@ -3,7 +3,10 @@
 import { useState } from "react";
 import { SectionLabel } from "@/components/ui/SectionLabel";
 import { FAQS } from "@/lib/site";
+import { HOME_FAQ_EXTRAS } from "@/components/sections/home-faq-extras";
 import { trackEvent } from "@/lib/analytics";
+
+const FAQ_ITEMS = [...FAQS, ...HOME_FAQ_EXTRAS];
 
 export function Faq() {
   const [open, setOpen] = useState<number | null>(0);
@@ -17,7 +20,7 @@ export function Faq() {
         </h2>
 
         <div>
-          {FAQS.map((item, i) => {
+          {FAQ_ITEMS.map((item, i) => {
             const isOpen = open === i;
             return (
               <div key={item.q} className="border-b border-linesub py-5">

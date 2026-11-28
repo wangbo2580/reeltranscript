@@ -11,6 +11,7 @@ import { Faq } from "@/components/sections/Faq";
 import { FinalCta } from "@/components/sections/FinalCta";
 import { Divider } from "@/components/ui/Divider";
 import { SITE, FAQS } from "@/lib/site";
+import { HOME_FAQ_EXTRAS } from "@/components/sections/home-faq-extras";
 import { safeJsonLd } from "@/lib/json-ld";
 
 const jsonLd = {
@@ -63,7 +64,7 @@ const jsonLd = {
       "@type": "FAQPage",
       "@id": `${SITE.url}/#faq`,
       isPartOf: { "@id": `${SITE.url}/#website` },
-      mainEntity: FAQS.map((f) => ({
+      mainEntity: [...FAQS, ...HOME_FAQ_EXTRAS].map((f) => ({
         "@type": "Question",
         name: f.q,
         acceptedAnswer: { "@type": "Answer", text: f.a },
