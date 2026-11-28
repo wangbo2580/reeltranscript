@@ -22,7 +22,12 @@ const LAUNCH_TOOLS = [
 ] as const;
 
 // Instagram remains noindex and outside the sitemap until the real-URL
-// resolver success-rate gate is met.
+// resolver success-rate gate is met. The same policy keeps workspace,
+// account, and admin routes (/library, /batch, /account, /pro/success,
+// /admin/feedback) out: their route files carry noindex metadata, and a
+// noindex URL inside a sitemap makes Search Console report
+// "Submitted URL marked 'noindex'". When a gate clears, flip the route
+// metadata, add the route to STATIC_ROUTES, and drop it from this set together.
 const SITEMAP_EXCLUDE = new Set<string>(["/instagram-transcript-generator"]);
 
 const HIGH_PRIORITY_ROUTES = new Set<string>([
@@ -51,6 +56,12 @@ const TOOL_LAST_MODIFIED: Partial<Record<(typeof LAUNCH_TOOLS)[number], string>>
   "srt-time-shifter": "2026-09-18",
 };
 
+// Release date of this sitemap revision (2026-11-28 audit round). Routes with a
+// tracked content change keep that date; every other route falls back to this
+// deploy date so each sitemap URL carries a lastmod. Bump this constant when the
+// inventory changes; never derive it from the request time.
+const SITEMAP_RELEASE_DATE = "2026-11-28";
+
 function getRoutePriority(route: string): number {
   if (route === "/") return 1;
   if (HIGH_PRIORITY_ROUTES.has(route)) return 0.9;
@@ -62,6 +73,8 @@ function getRoutePriority(route: string): number {
 
 // Only publish dates for changes we can tie to a real content or product release.
 // Do not use the current request time: that would make every crawl look like an update.
+// Routes missing from this map fall back to SITEMAP_RELEASE_DATE instead of
+// omitting lastmod entirely.
 const LAST_MODIFIED: Partial<Record<(typeof STATIC_ROUTES)[number], string>> = {
   "/": "2026-10-20",
   "/tiktok-subtitle-downloader": "2026-10-11",
@@ -75,6 +88,8 @@ const LAST_MODIFIED: Partial<Record<(typeof STATIC_ROUTES)[number], string>> = {
   "/blog": "2026-10-11",
   "/blog/how-to-get-tiktok-transcript": "2026-10-20",
   "/blog/transcribe-tiktok-video": "2026-10-20",
+  // Rewritten and opened to indexing on 2026-07-29 (see seo-pages.ts).
+  "/blog/instagram-reel-to-text": "2026-07-29",
   "/use-cases": "2026-10-11",
   ...Object.fromEntries(
     STATIC_ROUTES.filter((route) => route.startsWith("/use-cases/")).map((route) => [route, "2026-09-14"]),
@@ -86,7 +101,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const staticEntries = STATIC_ROUTES.filter((route) => !SITEMAP_EXCLUDE.has(route)).map(
     (route) => ({
       url: `${SITE.url}${route === "/" ? "" : route}`,
-      ...(LAST_MODIFIED[route] ? { lastModified: LAST_MODIFIED[route] } : {}),
+      lastModified: LAST_MODIFIED[route] ?? SITEMAP_RELEASE_DATE,
       changeFrequency: (route === "/" ? "weekly" : "monthly") as "weekly" | "monthly",
       priority: getRoutePriority(route),
     }),
@@ -101,7 +116,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     ...LAUNCH_TOOLS.map((slug) => ({
       url: `${SITE.url}/tools/${slug}`,
-      ...(TOOL_LAST_MODIFIED[slug] ? { lastModified: TOOL_LAST_MODIFIED[slug] } : {}),
+      lastModified: TOOL_LAST_MODIFIED[slug] ?? SITEMAP_RELEASE_DATE,
       changeFrequency: "monthly" as const,
       priority: 0.65,
     })),
