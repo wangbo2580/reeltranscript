@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { Segment } from "@/server/srt";
 import { formatTimestamp } from "@/lib/time";
-import { trackEvent, type EventProps } from "@/lib/analytics";
+import { trackEvent, trackResultCopyOrDownload, type EventProps } from "@/lib/analytics";
 
 export type TranscriptViewMode = "plain" | "timestamped";
 
@@ -39,6 +39,10 @@ export function TranscriptBody({
         ...analyticsProps,
         result_type: "segment",
         outcome: "succeeded",
+      });
+      trackResultCopyOrDownload("copy", {
+        ...analyticsProps,
+        result_type: "segment",
       });
       setTimeout(() => setCopiedIndex((current) => (current === index ? null : current)), 1500);
     });

@@ -10,7 +10,14 @@ import {
   type ScriptSectionKey,
 } from "@/lib/script-analysis";
 import { useAuth } from "@/lib/useAuth";
-import { currentFunnelAttribution, failureCategory, trackEvent } from "@/lib/analytics";
+import {
+  currentFunnelAttribution,
+  failureCategory,
+  trackEvent,
+  trackResultCopyOrDownload,
+  trackSubmitTranscribe,
+  trackTranscribeSuccess,
+} from "@/lib/analytics";
 import { TranscriptBody } from "@/components/results/TranscriptBody";
 import { formatTimestamp } from "@/lib/time";
 import {
@@ -204,6 +211,7 @@ export function BatchWorkspace() {
         item_index: index + 1,
       } as const;
       trackEvent("transcript_submit", { ...itemContext, outcome: "started" });
+      trackSubmitTranscribe({ ...itemContext });
       try {
         const response = await fetch("/api/transcribe", {
           method: "POST",
@@ -254,6 +262,11 @@ export function BatchWorkspace() {
           provider,
           outcome: "succeeded",
           elapsed_ms: Math.round(performance.now() - itemStartedAt),
+          duration_sec: body.durationSec,
+        });
+        trackTranscribeSuccess({
+          ...itemContext,
+          provider,
           duration_sec: body.durationSec,
         });
         trackEvent("analysis_viewed", {
@@ -430,6 +443,13 @@ export function BatchWorkspace() {
       item_count: rows.length,
       outcome: "succeeded",
     });
+    trackResultCopyOrDownload("download", {
+      platform: "mixed",
+      surface: "batch_workspace",
+      workflow_mode: "batch",
+      format: "csv",
+      item_count: rows.length,
+    });
   }
 
   function downloadMarkdown() {
@@ -447,6 +467,13 @@ export function BatchWorkspace() {
       format: "markdown",
       item_count: rows.length,
       outcome: "succeeded",
+    });
+    trackResultCopyOrDownload("download", {
+      platform: "mixed",
+      surface: "batch_workspace",
+      workflow_mode: "batch",
+      format: "markdown",
+      item_count: rows.length,
     });
   }
 

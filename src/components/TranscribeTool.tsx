@@ -7,7 +7,10 @@ import {
   currentFunnelAttribution,
   failureCategory,
   trackEvent,
+  trackResultCopyOrDownload,
   trackReturningUse,
+  trackSubmitTranscribe,
+  trackTranscribeSuccess,
 } from "@/lib/analytics";
 import { PRICE, RESULT_DISCLAIMER } from "@/lib/site";
 import {
@@ -397,6 +400,7 @@ export function TranscribeTool({
     setStatus("loading");
     const startedAt = performance.now();
     trackEvent("transcript_submit", { ...baseEvent, outcome: "started" });
+    trackSubmitTranscribe({ ...baseEvent });
 
     try {
       const res = await fetch("/api/transcribe", {
@@ -455,6 +459,10 @@ export function TranscribeTool({
         ...eventContext,
         outcome: "succeeded",
         elapsed_ms: Math.round(performance.now() - startedAt),
+        duration_sec: data.durationSec,
+      });
+      trackTranscribeSuccess({
+        ...eventContext,
         duration_sec: data.durationSec,
       });
       trackEvent("analysis_viewed", {
@@ -773,6 +781,12 @@ export function TranscribeTool({
         result_type: "transcript",
         outcome: "succeeded",
       });
+      trackResultCopyOrDownload("copy", {
+        platform: detectPlatform(sourceUrl),
+        surface: track,
+        workflow_mode: "single",
+        result_type: "transcript",
+      });
       setTimeout(() => setCopied(false), 2000);
     });
   }
@@ -786,6 +800,13 @@ export function TranscribeTool({
       workflow_mode: "single",
       format: "txt",
       outcome: "succeeded",
+    });
+    trackResultCopyOrDownload("download", {
+      platform: detectPlatform(sourceUrl),
+      surface: track,
+      workflow_mode: "single",
+      format: "txt",
+      result_type: "transcript",
     });
   }
 
@@ -813,6 +834,13 @@ export function TranscribeTool({
       format: "csv",
       outcome: "succeeded",
     });
+    trackResultCopyOrDownload("download", {
+      platform: detectPlatform(sourceUrl),
+      surface: track,
+      workflow_mode: "single",
+      format: "csv",
+      result_type: "script_analysis",
+    });
   }
 
   function handleExportJson() {
@@ -831,6 +859,13 @@ export function TranscribeTool({
       workflow_mode: "single",
       format: "json",
       outcome: "succeeded",
+    });
+    trackResultCopyOrDownload("download", {
+      platform: detectPlatform(sourceUrl),
+      surface: track,
+      workflow_mode: "single",
+      format: "json",
+      result_type: "script_analysis",
     });
   }
 
@@ -857,6 +892,13 @@ export function TranscribeTool({
           result_type: "ai_transcribed_subtitle",
           outcome: "succeeded",
         });
+        trackResultCopyOrDownload("download", {
+          platform: detectPlatform(sourceUrl),
+          surface: track,
+          workflow_mode: "single",
+          format,
+          result_type: "ai_transcribed_subtitle",
+        });
         return;
       }
       const response = await fetch(`/api/export/${format}`, {
@@ -881,6 +923,13 @@ export function TranscribeTool({
         workflow_mode: "single",
         format,
         outcome: "succeeded",
+      });
+      trackResultCopyOrDownload("download", {
+        platform: detectPlatform(sourceUrl),
+        surface: track,
+        workflow_mode: "single",
+        format,
+        result_type: "transcript_subtitle",
       });
     } catch (error) {
       setError(error instanceof Error ? error.message : `${format.toUpperCase()} export failed.`);
