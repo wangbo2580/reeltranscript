@@ -35,6 +35,15 @@ const HIGH_PRIORITY_ROUTES = new Set<string>([
   "/tiktok-transcript-generator-alternatives",
 ]);
 
+// Routes mounted in the sitemap outside STATIC_ROUTES management, e.g. pages
+// launched independently with their own keyword focus. lastModified is the
+// date of the change that shipped the route; canonical lives in each page's
+// metadata. If the route is also listed in STATIC_ROUTES, its entry is
+// upgraded in place instead of duplicated.
+const EXTRA_STATIC_ENTRIES: Array<{ path: string; lastModified: string; priority: number }> = [
+  { path: "/tiktok-transcript-generator", lastModified: "2026-10-27", priority: 0.9 },
+];
+
 const TOOL_LAST_MODIFIED: Partial<Record<(typeof LAUNCH_TOOLS)[number], string>> = {
   "srt-to-vtt": "2026-09-28",
   "vtt-to-txt": "2026-09-28",
@@ -84,13 +93,29 @@ const LAST_MODIFIED: Partial<Record<(typeof STATIC_ROUTES)[number], string>> = {
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const staticEntries = STATIC_ROUTES.filter((route) => !SITEMAP_EXCLUDE.has(route)).map(
-    (route) => ({
-      url: `${SITE.url}${route === "/" ? "" : route}`,
-      ...(LAST_MODIFIED[route] ? { lastModified: LAST_MODIFIED[route] } : {}),
-      changeFrequency: (route === "/" ? "weekly" : "monthly") as "weekly" | "monthly",
-      priority: getRoutePriority(route),
-    }),
+    (route) => {
+      const extra = EXTRA_STATIC_ENTRIES.find((entry) => entry.path === route);
+      return {
+        url: `${SITE.url}${route === "/" ? "" : route}`,
+        ...(extra
+          ? { lastModified: extra.lastModified }
+          : LAST_MODIFIED[route]
+            ? { lastModified: LAST_MODIFIED[route] }
+            : {}),
+        changeFrequency: (route === "/" ? "weekly" : "monthly") as "weekly" | "monthly",
+        priority: extra ? extra.priority : getRoutePriority(route),
+      };
+    },
   );
+
+  const extraEntries = EXTRA_STATIC_ENTRIES.filter(
+    (entry) => !(STATIC_ROUTES as readonly string[]).includes(entry.path),
+  ).map((entry) => ({
+    url: `${SITE.url}${entry.path}`,
+    lastModified: entry.lastModified,
+    changeFrequency: "monthly" as const,
+    priority: entry.priority,
+  }));
 
   const toolEntries = [
     {
@@ -107,5 +132,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
     })),
   ];
 
-  return [...staticEntries, ...toolEntries];
+  return [...staticEntries, ...extraEntries, ...toolEntries];
 }
