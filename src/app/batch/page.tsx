@@ -5,8 +5,9 @@ import { BatchWorkspace } from "@/components/batch/BatchWorkspace";
 import { ResearchExample } from "@/components/batch/ResearchExample";
 
 export const metadata: Metadata = {
-  title: "Short-Video Message Audit — Evidence Matrix",
-  description: "Compare source-linked hooks, audience pains, offers, proof, and calls to action across selected TikTok or Reel URLs.",
+  title: "Batch TikTok Transcript Generator — Transcribe Multiple Videos at Once",
+  description: "Transcribe multiple TikTok videos in one batch: paste public TikTok or Reel links, get timestamped transcripts, and export the evidence matrix as CSV or a client brief.",
+  keywords: ["batch TikTok transcript", "transcribe multiple TikTok videos", "TikTok transcript generator", "batch video transcription"],
   alternates: { canonical: "/batch" },
   robots: { index: false, follow: false },
 };
