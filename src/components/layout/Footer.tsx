@@ -47,6 +47,26 @@ export function Footer() {
           </div>
         </nav>
 
+        <nav aria-label="Explore ReelTranscript" className="mb-7 border-t border-linesub pt-6">
+          <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.08em] text-muted">
+            Explore
+          </p>
+          <div className="flex flex-wrap gap-x-5 gap-y-2">
+            <Link href="/" className="text-[13px] text-muted transition-colors hover:text-body">
+              TikTok transcript generator
+            </Link>
+            <Link href="/tools" className="text-[13px] text-muted transition-colors hover:text-body">
+              Free subtitle &amp; audio tools
+            </Link>
+            <Link href="/use-cases" className="text-[13px] text-muted transition-colors hover:text-body">
+              Use-case workflows
+            </Link>
+            <Link href="/blog" className="text-[13px] text-muted transition-colors hover:text-body">
+              Blog guides
+            </Link>
+          </div>
+        </nav>
+
         <p className="text-[11px] leading-[1.7] text-muted">{TRADEMARK_NOTICE}</p>
         <p className="mt-2 text-[11px] text-muted">
           © 2026 {SITE.name}. All rights reserved.

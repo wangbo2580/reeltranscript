@@ -36,6 +36,13 @@ export function Hero() {
           or Pro; you can also audit the message or compare videos.
         </p>
 
+        <p className="mx-auto mb-8 max-w-[700px] text-[15px] leading-[1.7] text-muted">
+          This TikTok transcript generator is built for public videos you do not own — competitor
+          clips, ads, hooks, tutorials, and interviews. The spoken words come back as a draft you
+          can search, correct, and reuse, so a quote, caption, subtitle file, or client brief
+          starts from what was actually said instead of a guess.
+        </p>
+
         <div className="mx-auto max-w-[1080px]">
           <TranscribeTool />
         </div>

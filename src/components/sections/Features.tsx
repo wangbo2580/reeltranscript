@@ -1,5 +1,6 @@
 import { SectionLabel } from "@/components/ui/SectionLabel";
 import { Button } from "@/components/ui/Button";
+import { TrackedLink } from "@/components/TrackedLink";
 
 const FEATURES = [
   {
@@ -41,11 +42,60 @@ export function Features() {
               <br />
               Keep the evidence attached.
             </h2>
+            <p className="mb-4 text-[15px] leading-[1.7] text-muted">
+              This TikTok transcript generator turns the spoken audio of a public video into text
+              you can correct and export first. Everything beside it builds on that transcript:
+              subtitle files, translation, saved research, or a source-backed message brief.
+            </p>
             <p className="mb-7 text-[15px] leading-[1.7] text-muted">
-              Start with the transcript users are searching for. Then review, export, save, or
-              turn selected videos into a source-backed message brief.
+              Start with one video or a small batch, then review, export, save, or turn the
+              selected videos into evidence you can hand off.
             </p>
             <Button href="#top">Generate a TikTok transcript — Free</Button>
+            <nav
+              aria-label="Explore tools, workflows, and guides"
+              className="mt-6 flex flex-wrap gap-x-4 gap-y-2 text-sm"
+            >
+              <TrackedLink
+                href="/tools"
+                eventName="workflow_path_click"
+                eventProps={{
+                  source_page: "/",
+                  destination: "/tools",
+                  intent: "subtitle_and_audio_tools",
+                  placement: "homepage_features",
+                }}
+                className="text-irislight underline decoration-iris/35 underline-offset-4 transition-colors hover:text-body"
+              >
+                Free subtitle &amp; audio tools
+              </TrackedLink>
+              <TrackedLink
+                href="/use-cases"
+                eventName="workflow_path_click"
+                eventProps={{
+                  source_page: "/",
+                  destination: "/use-cases",
+                  intent: "workflow_guides",
+                  placement: "homepage_features",
+                }}
+                className="text-irislight underline decoration-iris/35 underline-offset-4 transition-colors hover:text-body"
+              >
+                Research &amp; review workflows
+              </TrackedLink>
+              <TrackedLink
+                href="/blog"
+                eventName="workflow_path_click"
+                eventProps={{
+                  source_page: "/",
+                  destination: "/blog",
+                  intent: "transcription_guides",
+                  placement: "homepage_features",
+                }}
+                className="text-irislight underline decoration-iris/35 underline-offset-4 transition-colors hover:text-body"
+              >
+                Transcription guides
+              </TrackedLink>
+            </nav>
           </div>
 
           <div className="flex flex-col gap-[22px]">
