@@ -25,7 +25,7 @@ const nextConfig: NextConfig = {
 							"object-src 'none'",
 							"frame-ancestors 'none'",
 							"form-action 'self'",
-							`script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:${developmentScriptPolicy} https://plausible.io https://www.googletagmanager.com https://www.clarity.ms https://analytics.ahrefs.com https://static.cloudflareinsights.com https://unpkg.com`,
+							`script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:${developmentScriptPolicy} https://plausible.io https://www.googletagmanager.com https://*.clarity.ms https://analytics.ahrefs.com https://static.cloudflareinsights.com https://unpkg.com`,
 							"style-src 'self' 'unsafe-inline'",
 							"font-src 'self' data:",
 							"img-src 'self' data: blob: https:",

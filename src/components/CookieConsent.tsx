@@ -10,7 +10,11 @@ import {
 } from "@/lib/analytics";
 
 const KEY = "rt_cookie_consent"; // "accepted" | "rejected"
-const CLARITY_ID = process.env.NEXT_PUBLIC_CLARITY_ID;
+const RAW_CLARITY_ID = process.env.NEXT_PUBLIC_CLARITY_ID;
+// Only accept Microsoft's alphanumeric project id shape: the value is interpolated
+// into an inline script, so arbitrary environment text must never reach it.
+const CLARITY_ID =
+  RAW_CLARITY_ID && /^[a-z0-9]{6,20}$/i.test(RAW_CLARITY_ID) ? RAW_CLARITY_ID : undefined;
 
 // Manages the cookie banner and gates GA4 + Clarity behind explicit consent.
 // Plausible / Ahrefs are cookieless and handled separately in AnalyticsScripts.
@@ -74,6 +78,9 @@ export function CookieConsent() {
               t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
               y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
             })(window, document, "clarity", "script", "${CLARITY_ID}");
+            // The visitor explicitly accepted analytics cookies, so pass the consent
+            // signal Clarity requires from EEA/UK/CH visitors before it sets cookies.
+            window.clarity("consent", true);
           `}
         </Script>
       )}

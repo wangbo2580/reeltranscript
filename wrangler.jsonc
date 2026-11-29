@@ -86,6 +86,7 @@
 		"UPLOAD_TTL_MINUTES": "30",
 		"PRELAUNCH_OPEN_ACCESS": "false",
 		"NEXT_PUBLIC_GA_ID": "G-GKT8HWPBPM",
+		"NEXT_PUBLIC_CLARITY_ID": "zl2ai7td6i",
 		"FUNASR_BASE_URL": "https://dashscope-intl.aliyuncs.com",
 		"FUNASR_MODEL": "fun-asr",
 		"TRANSLATION_MODEL": "qwen-mt-flash",
