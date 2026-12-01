@@ -107,5 +107,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
     })),
   ];
 
-  return [...staticEntries, ...toolEntries];
+  const guideEntries = [
+    {
+      url: `${SITE.url}/reeltranscript`,
+      lastModified: "2026-12-01",
+      changeFrequency: "monthly" as const,
+      priority: 0.6,
+    },
+  ];
+
+  return [...staticEntries, ...guideEntries, ...toolEntries];
 }
