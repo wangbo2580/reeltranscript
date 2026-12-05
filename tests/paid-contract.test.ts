@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import {
   FOOTER_GROWTH_LINKS,
   PRICING,
@@ -35,4 +38,49 @@ test("provider-backed translator is public only after its production canary pass
   assert.ok(STATIC_ROUTES.includes("/tiktok-translator"));
   assert.ok(FOOTER_GROWTH_LINKS.some((item) => item.href === "/tiktok-subtitle-downloader"));
   assert.ok(FOOTER_GROWTH_LINKS.some((item) => item.href === "/tiktok-translator"));
+});
+
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+const EXPORT_LOCK_CASES = [
+  {
+    file: "src/app/api/export/srt/route.ts",
+    feature: "srt_export",
+    encoder: "segmentsToSrt",
+    contentType: "application/x-subrip",
+  },
+  {
+    file: "src/app/api/export/vtt/route.ts",
+    feature: "vtt_export",
+    encoder: "segmentsToVtt",
+    contentType: "text/vtt",
+  },
+] as const;
+
+test("export endpoints reject free users with a structured upgrade response", () => {
+  for (const { file, feature } of EXPORT_LOCK_CASES) {
+    const source = readFileSync(path.join(repoRoot, file), "utf8");
+    assert.match(source, new RegExp(`upgradeRequired\\("${feature}"`));
+    assert.match(source, /code: "upgrade_required"/);
+    assert.match(source, /upgradeUrl: "\/#pricing"/);
+    assert.match(source, /status: 402/);
+    assert.match(source, /"\$4\.99"/);
+    assert.match(source, /"\$8\/month"/);
+    assert.match(source, /"\$59\/year"/);
+    assert.match(source, /"Buy 200 minutes"/);
+    assert.match(source, /"Get Pro"/);
+    assert.match(source, /"Save with annual"/);
+    assert.match(source, /!isPro\(user\) && !creditAccess/);
+    assert.match(source, /canAccessCreditJob/);
+  }
+});
+
+test("paid export paths remain intact while the free tier is locked", () => {
+  for (const { file, encoder, contentType } of EXPORT_LOCK_CASES) {
+    const source = readFileSync(path.join(repoRoot, file), "utf8");
+    assert.match(source, new RegExp(`${encoder}\\(segments\\)`));
+    assert.match(source, new RegExp(`content-type": "${contentType}`));
+    assert.match(source, /status: 200/);
+    assert.match(source, /isPro\(user\)/);
+  }
 });
