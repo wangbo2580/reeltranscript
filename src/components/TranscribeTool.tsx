@@ -72,6 +72,14 @@ type TranslationResult = {
   provider: "qwen_mt";
 };
 
+type UsageInfo = {
+  plan?: "free" | "pro";
+  pro?: boolean;
+  dailyLimit?: number;
+  usedToday?: number;
+  remaining?: number;
+};
+
 type Status = "idle" | "loading" | "error" | "done";
 
 type LibrarySaveResponse = { id?: string; duplicate?: boolean; error?: string };
@@ -163,6 +171,9 @@ export function TranscribeTool({
     creditPackEligible: boolean;
   } | null>(null);
   const [technicalRecovery, setTechnicalRecovery] = useState<string | null>(null);
+  const [usage, setUsage] = useState<UsageInfo | null>(null);
+  const [limitNotice, setLimitNotice] = useState<"quota" | "duration" | null>(null);
+  const [upgradeNudgeDismissed, setUpgradeNudgeDismissed] = useState(false);
   const resumedSave = useRef(false);
   const resumedPaidWorkflow = useRef(false);
   const resumedSourceUrl = useRef<string | null>(null);
@@ -200,6 +211,21 @@ export function TranscribeTool({
     const timer = window.setTimeout(() => setHistory(loadHistory()), 0);
     return () => window.clearTimeout(timer);
   }, [showHistory]);
+
+  useEffect(() => {
+    // Daily free allowance comes from the server so the displayed count matches
+    // what /api/transcribe enforces.
+    const controller = new AbortController();
+    fetch("/api/usage", { credentials: "include", cache: "no-store", signal: controller.signal })
+      .then((response) => (response.ok ? (response.json() as Promise<UsageInfo>) : null))
+      .then((body) => {
+        if (body && !controller.signal.aborted) setUsage(body);
+      })
+      .catch(() => {
+        // The remaining-count line is informational only; ignore lookup failures.
+      });
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     if (!isTranslator || !auth.authenticated || auth.plan === "pro" ||
@@ -355,6 +381,8 @@ export function TranscribeTool({
     setError("");
     setUpgradeRecovery(null);
     setTechnicalRecovery(null);
+    setLimitNotice(null);
+    setUpgradeNudgeDismissed(false);
     setResult(null);
     setAnalysis(null);
     setSaveMessage("");
@@ -418,6 +446,14 @@ export function TranscribeTool({
             : "Transcription failed. Please try another link.");
         setStatus("error");
         setError(message);
+        if (res.status === 429 || body?.stage === "quota") {
+          setLimitNotice("quota");
+          setUsage((current) =>
+            current && !current.pro ? { ...current, remaining: 0 } : current,
+          );
+        } else if (body?.stage === "duration_gate") {
+          setLimitNotice("duration");
+        }
         if (["provider_download_failed", "provider_task_failed", "request_timeout", "poll_timeout", "network_error"].includes(body?.reason ?? "")) {
           setTechnicalRecovery(body?.reason ?? "unknown");
         }
@@ -445,6 +481,15 @@ export function TranscribeTool({
       setSourceUrl(parsedUrl.url);
       setAnalysis(nextAnalysis);
       setStatus("done");
+      setUsage((current) =>
+        current && !current.pro
+          ? {
+              ...current,
+              usedToday: (current.usedToday ?? 0) + 1,
+              remaining: Math.max(0, (current.remaining ?? 0) - 1),
+            }
+          : current,
+      );
       const eventContext = {
         ...baseEvent,
         provider: data.telemetry?.provider ?? "unknown",
@@ -640,6 +685,7 @@ export function TranscribeTool({
     setAnalysis(analyzeTranscript(item.transcript, item.timestamps));
     setStatus("done");
     setError("");
+    setLimitNotice(null);
     setSaveMessage("");
     setSavedLibraryId(null);
     setTranslationResult(null);
@@ -745,6 +791,7 @@ export function TranscribeTool({
     setUrl("");
     setStatus("idle");
     setError("");
+    setLimitNotice(null);
     setResult(null);
     setAnalysis(null);
     setSourceUrl("");
@@ -889,6 +936,9 @@ export function TranscribeTool({
     }
   }
 
+  // SRT/VTT export is a paid unlock: Pro accounts, or a credit-funded transcription.
+  const subtitleExportUnlocked = auth.plan === "pro" || Boolean(result?.creditJobId);
+
   const transcriptBlock = result ? (
     <TranscriptBody
       transcript={result.transcript}
@@ -979,9 +1029,50 @@ export function TranscribeTool({
         </div>
       </form>
 
+      {usage && !usage.pro ? (
+        <p className="mt-2 text-xs text-muted" role="status">
+          {`Free today: ${Math.max(0, usage.remaining ?? 0)} of ${usage.dailyLimit ?? 3} transcriptions left`}
+          {" · "}
+          <Link
+            href="/#pricing"
+            onClick={() =>
+              trackEvent("upgrade_cta_click", { plan: "credits_200", location: "tool_usage_line" })
+            }
+            className="text-irislight underline decoration-dotted underline-offset-2"
+          >
+            Need more? See upgrade options
+          </Link>
+        </p>
+      ) : null}
+
       {status === "error" && (
         <div className="mt-3" role="alert">
           <p className="text-sm text-red-400">{error}</p>
+          {limitNotice ? (
+            <div className="mt-3 rounded-xl border border-irislight/35 bg-iris/[0.08] p-4 text-left">
+              <p className="text-sm font-semibold text-ink">
+                {limitNotice === "quota"
+                  ? "You've used all 3 free transcriptions for today"
+                  : "Free transcriptions cover videos up to 5 minutes"}
+              </p>
+              <p className="mt-1 text-xs leading-5 text-muted">
+                {limitNotice === "quota"
+                  ? `Your free allowance resets tomorrow. Keep going with a one-time 200-minute pack — ${PRICE.creditPack} — or Pro at ${PRICE.proMonthly}/month (${PRICE.proAnnual}/year).`
+                  : `Longer videos need a paid plan: a one-time 200-minute pack is ${PRICE.creditPack}, or Pro is ${PRICE.proMonthly}/month (${PRICE.proAnnual}/year).`}
+              </p>
+              <div className="mt-3">
+                <Link
+                  href="/#pricing"
+                  onClick={() =>
+                    trackEvent("upgrade_cta_click", { plan: "credits_200", location: "free_limit_notice" })
+                  }
+                  className="inline-flex min-h-10 items-center justify-center rounded-lg bg-iris px-4 text-sm font-semibold text-white transition hover:bg-irisdeep"
+                >
+                  See plans and pricing
+                </Link>
+              </div>
+            </div>
+          ) : null}
           {upgradeRecovery ? (
             <div className="mt-3 rounded-xl border border-irislight/35 bg-iris/[0.08] p-4 text-left">
               <p className="text-sm font-semibold text-ink">Keep this video and continue after payment</p>
@@ -1082,23 +1173,52 @@ export function TranscribeTool({
                   </button>
                 </>
               ) : null}
-              {(auth.plan === "pro" || Boolean(result.creditJobId) || isSubtitle) && result.timestamps?.length ? (
+              {result.timestamps?.length ? (
                 <>
-                  {(["srt", "vtt"] as const).map((format) => (
-                    <button
-                      key={format}
-                      type="button"
-                      disabled={downloadingFormat !== null}
-                      onClick={() => void handleDownloadSubtitle(format)}
-                      className="rounded-lg border border-iris/50 px-3 py-1.5 text-xs font-medium text-irislight transition-colors hover:bg-iris/[0.08] disabled:opacity-60"
-                    >
-                      {downloadingFormat === format ? "Preparing…" : `Download .${format}`}
-                    </button>
-                  ))}
+                  {(["srt", "vtt"] as const).map((format) => {
+                    const locked = !subtitleExportUnlocked;
+                    return (
+                      <button
+                        key={format}
+                        type="button"
+                        disabled={locked || downloadingFormat !== null}
+                        title={
+                          locked
+                            ? "SRT/VTT export unlocks with the 200-minute pack or Pro. TXT stays free."
+                            : undefined
+                        }
+                        onClick={() => {
+                          if (!locked) void handleDownloadSubtitle(format);
+                        }}
+                        className="rounded-lg border border-iris/50 px-3 py-1.5 text-xs font-medium text-irislight transition-colors hover:bg-iris/[0.08] disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        {locked
+                          ? `🔒 Download .${format}`
+                          : downloadingFormat === format
+                            ? "Preparing…"
+                            : `Download .${format}`}
+                      </button>
+                    );
+                  })}
                 </>
               ) : null}
             </div>
           </div>
+
+          {!subtitleExportUnlocked && result.timestamps?.length ? (
+            <p className="mb-3 text-[11px] leading-5 text-muted">
+              {`🔒 SRT/VTT subtitle export is locked on the free plan. TXT copy and download stay free — unlock SRT/VTT with the 200-minute pack (${PRICE.creditPack}) or Pro (${PRICE.proMonthly}/month, ${PRICE.proAnnual}/year).`}{" "}
+              <Link
+                href="/#pricing"
+                onClick={() =>
+                  trackEvent("upgrade_cta_click", { plan: "credits_200", location: "locked_export_note" })
+                }
+                className="text-irislight underline decoration-dotted underline-offset-2"
+              >
+                See pricing
+              </Link>
+            </p>
+          ) : null}
 
           {sourceUrl ? (
             <a
@@ -1158,6 +1278,38 @@ export function TranscribeTool({
             </div>
             {saveMessage ? <p className="mt-2 text-xs text-muted" role="status">{saveMessage}</p> : null}
           </div>
+
+          {!subtitleExportUnlocked && !upgradeNudgeDismissed ? (
+            <div className="mb-5 rounded-xl border border-iris/30 bg-iris/[0.06] p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="max-w-xl">
+                  <p className="text-sm font-semibold text-ink">Transcribing regularly?</p>
+                  <p className="mt-1 text-xs leading-5 text-muted">
+                    {`The free plan covers 3 transcriptions a day for videos up to 5 minutes. Go further with a one-time 200-minute pack — ${PRICE.creditPack} — or Pro at ${PRICE.proMonthly}/month (${PRICE.proAnnual}/year). Paid plans also unlock SRT/VTT subtitle export.`}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setUpgradeNudgeDismissed(true)}
+                  aria-label="Dismiss upgrade suggestion"
+                  className="shrink-0 rounded p-1 text-xs text-faint transition-colors hover:text-muted"
+                >
+                  ✕
+                </button>
+              </div>
+              <div className="mt-3">
+                <Link
+                  href="/#pricing"
+                  onClick={() =>
+                    trackEvent("upgrade_cta_click", { plan: "credits_200", location: "result_upgrade_nudge" })
+                  }
+                  className="inline-flex min-h-10 items-center justify-center rounded-lg border border-iris/50 px-4 text-sm font-semibold text-irislight transition hover:bg-iris/[0.08]"
+                >
+                  Compare plans
+                </Link>
+              </div>
+            </div>
+          ) : null}
 
           {isSubtitle ? (
             <p className="mb-3 rounded-lg border border-amber-300/20 bg-amber-300/[0.06] px-3 py-2 text-xs leading-5 text-muted">
