@@ -25,7 +25,15 @@ const LAUNCH_TOOLS = [
 // resolver success-rate gate is met.
 const SITEMAP_EXCLUDE = new Set<string>(["/instagram-transcript-generator"]);
 
+// Growth batch 2026-12-05: acquisition pages outside STATIC_ROUTES. The
+// Russian-translation guide is already published via STATIC_ROUTES
+// (PUBLIC_FEATURES.translator) and must not be duplicated here.
+const ACQUISITION_ROUTES: { route: string; lastModified: string }[] = [
+  { route: "/tiktok-script-generator", lastModified: "2026-12-05" },
+];
+
 const HIGH_PRIORITY_ROUTES = new Set<string>([
+  "/tiktok-script-generator",
   "/tiktok-script-extractor",
   "/tiktok-transcript-api",
   "/tiktok-subtitle-downloader",
@@ -107,5 +115,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     })),
   ];
 
-  return [...staticEntries, ...toolEntries];
+  const acquisitionEntries = ACQUISITION_ROUTES.map((item) => ({
+    url: `${SITE.url}${item.route}`,
+    lastModified: item.lastModified,
+    changeFrequency: "monthly" as const,
+    priority: getRoutePriority(item.route),
+  }));
+
+  return [...staticEntries, ...acquisitionEntries, ...toolEntries];
 }
