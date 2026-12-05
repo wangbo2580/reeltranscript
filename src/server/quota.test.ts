@@ -1,9 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_RAPIDAPI_MONTHLY_QUOTA,
+  DEFAULT_FREE_DAILY_LIMIT,
+  DEFAULT_FREE_MAX_DURATION_SEC,
+  PRICING_ANCHOR,
   TIKTOK_RAPIDAPI_SHED_RATIO,
   billingPeriodStart,
   evaluateBudget,
+  freeDailyLimitOutcome,
+  freeDurationOutcome,
+  freeTierLimits,
   rapidApiBudget,
 } from "./quota";
 import type { AppEnv } from "./env";
@@ -137,5 +143,72 @@ describe("rapidApiBudget", () => {
     const env = { DB: { prepare: () => ({ bind: () => ({ first: async () => ({ used: 0 }) }) }) } };
     const b = await rapidApiBudget(env as unknown as AppEnv);
     expect(b.quota).toBe(DEFAULT_RAPIDAPI_MONTHLY_QUOTA);
+  });
+});
+
+describe("freeTierLimits", () => {
+  it("defaults to 3 free transcripts per day and a 5-minute duration cap", () => {
+    const limits = freeTierLimits({} as AppEnv);
+    expect(limits.dailyLimit).toBe(DEFAULT_FREE_DAILY_LIMIT);
+    expect(limits.dailyLimit).toBe(3);
+    expect(limits.maxDurationSec).toBe(DEFAULT_FREE_MAX_DURATION_SEC);
+    expect(limits.maxDurationSec).toBe(300);
+  });
+
+  it("honors configured overrides", () => {
+    const limits = freeTierLimits({
+      FREE_DAILY_LIMIT: "5",
+      FREE_MAX_DURATION_SEC: "600",
+    } as AppEnv);
+    expect(limits.dailyLimit).toBe(5);
+    expect(limits.maxDurationSec).toBe(600);
+  });
+});
+
+describe("freeDailyLimitOutcome", () => {
+  it("returns the structured upgrade response for the 4th daily free request", () => {
+    const outcome = freeDailyLimitOutcome(DEFAULT_FREE_DAILY_LIMIT);
+    expect(outcome.ok).toBe(false);
+    expect(outcome.reason).toBe("free_daily_limit");
+    expect(outcome.status).toBe(429);
+    expect(outcome.message).toContain("3 free transcripts");
+    // Upgrade copy matches the live pricing page.
+    expect(outcome.message).toContain("$4.99");
+    expect(outcome.message).toContain("$8/month");
+    expect(outcome.message).toContain("$59/year");
+    expect(outcome.details).toEqual({
+      stage: "quota",
+      reason: "free_daily_limit",
+      upgradeUrl: PRICING_ANCHOR,
+      upgradeEligible: true,
+      creditPackEligible: true,
+      dailyLimit: 3,
+    });
+    expect(outcome.details.upgradeUrl).toBe("/#pricing");
+  });
+});
+
+describe("freeDurationOutcome", () => {
+  it("returns the structured duration-cap response beyond 300 seconds", () => {
+    const outcome = freeDurationOutcome(DEFAULT_FREE_MAX_DURATION_SEC);
+    expect(outcome.ok).toBe(false);
+    expect(outcome.reason).toBe("free_duration_limit");
+    expect(outcome.status).toBe(400);
+    expect(outcome.message).toContain("up to 5 minutes");
+    expect(outcome.message).toContain("$4.99");
+    expect(outcome.details).toEqual({
+      stage: "duration_gate",
+      reason: "free_duration_limit",
+      upgradeUrl: PRICING_ANCHOR,
+      upgradeEligible: true,
+      creditPackEligible: true,
+      maxDurationSec: 300,
+    });
+  });
+
+  it("labels longer caps in minutes", () => {
+    const outcome = freeDurationOutcome(600);
+    expect(outcome.message).toContain("up to 10 minutes");
+    expect(outcome.details.maxDurationSec).toBe(600);
   });
 });
