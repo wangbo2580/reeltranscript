@@ -5,6 +5,11 @@ import { resolveMediaUrl, MediaResolveError } from "@/server/media";
 import { transcribe, TranscribeError } from "@/server/funasr";
 import { currentUser, isPro } from "@/server/auth";
 import {
+  freeDailyLimitOutcome,
+  freeDurationOutcome,
+  freeTierLimits,
+} from "@/server/quota";
+import {
   billableDurationSeconds,
   PRO_MONTHLY_MINUTE_LIMIT,
   refundProMonthly,
@@ -153,35 +158,28 @@ export async function POST(req: Request): Promise<Response> {
     const decision = await reserveFreeSlot(env, ip);
     if (!decision.ok) {
       if (decision.reason === "daily" && user) {
+        // Signed-in free users fall back to paid minute credits (credits.ts)
+        // instead of being blocked by the free daily cap.
         const credits = await getCreditSummary(env, user.id);
         if (credits.availableMinutes > 0) {
           creditRequired = true;
         } else {
-          await observeFunnel("transcription_failed", "failed", "daily_limit");
-          return errorJson(
-            `You've hit today's free limit (${decision.dailyLimit} per day). Buy a one-time minute pack or upgrade to Pro.`,
-            429,
-            {
-              stage: "quota",
-              reason: "daily_limit",
-              upgradeEligible: true,
-              creditPackEligible: true,
-            },
-          );
+          await observeFunnel("transcription_failed", "failed", "free_daily_limit");
+          const outcome = freeDailyLimitOutcome(decision.dailyLimit);
+          return errorJson(outcome.message, outcome.status, outcome.details);
         }
+      } else if (decision.reason === "abuse") {
+        await observeFunnel("transcription_failed", "failed", "rate_limit");
+        return errorJson("Too many requests. Please slow down and try again shortly.", 429, {
+          stage: "quota",
+          reason: "rate_limit",
+        });
       } else {
-      const msg =
-        decision.reason === "abuse"
-          ? "Too many requests. Please slow down and try again shortly."
-          : `You've hit today's free limit (${decision.dailyLimit} per day). Buy a one-time minute pack or upgrade to Pro.`;
-      const reason = decision.reason === "abuse" ? "rate_limit" : "daily_limit";
-      await observeFunnel("transcription_failed", "failed", reason);
-      return errorJson(msg, 429, {
-        stage: "quota",
-        reason,
-        upgradeEligible: reason === "daily_limit",
-        creditPackEligible: reason === "daily_limit",
-      });
+        // Fourth-plus free transcription of the UTC day — structured upgrade
+        // response pointing at the pricing page.
+        await observeFunnel("transcription_failed", "failed", "free_daily_limit");
+        const outcome = freeDailyLimitOutcome(decision.dailyLimit);
+        return errorJson(outcome.message, outcome.status, outcome.details);
       }
     } else {
       freeReserved = true;
@@ -238,7 +236,7 @@ export async function POST(req: Request): Promise<Response> {
     // 5. Length gate (cheap reject before paying for ASR, when duration is known).
     //    For uploads, duration is client-reported (advisory); the post-ASR
     //    hard-cap below is the authoritative enforcement.
-    const freeMax = intVar(env.FREE_MAX_DURATION_SEC, 300);
+    const { maxDurationSec: freeMax } = freeTierLimits(env);
     const hardMax = intVar(env.HARD_MAX_DURATION_SEC, 3600);
     if (typeof knownDuration === "number") {
       if (knownDuration > hardMax) {
@@ -252,21 +250,15 @@ export async function POST(req: Request): Promise<Response> {
       }
       if (!pro && knownDuration > freeMax) {
         if (user) {
+          // Signed-in users pay with minute credits for longer files instead of
+          // being blocked by the free duration cap.
           creditRequired = true;
         } else {
           await refund();
           await cleanup();
           await observeFunnel("transcription_failed", "failed", "free_duration_limit");
-          return errorJson(
-            quotaProtected("Over 5 min — sign in for a minute pack or upgrade to Pro."),
-            400,
-            {
-              stage: "duration_gate",
-              reason: "free_duration_limit",
-              upgradeEligible: true,
-              creditPackEligible: true,
-            },
-          );
+          const outcome = freeDurationOutcome(freeMax);
+          return errorJson(quotaProtected(outcome.message), outcome.status, outcome.details);
         }
       }
     }
@@ -344,19 +336,26 @@ export async function POST(req: Request): Promise<Response> {
     if (!verdict.ok) {
       await refund();
       await cleanup();
-      const reason =
-        verdict.reason === "free_max"
-          ? "post_asr_free_duration_limit"
-          : verdict.reason === "hard_max"
-            ? "post_asr_hard_duration_limit"
-            : "post_asr_duration_unknown";
+      const freeDurationRejection = !pro && verdict.reason === "free_max";
+      const reason = freeDurationRejection
+        ? "post_asr_free_duration_limit"
+        : verdict.reason === "hard_max"
+          ? "post_asr_hard_duration_limit"
+          : "post_asr_duration_unknown";
       await observeFunnel("transcription_failed", "failed", reason);
-      return errorJson(quotaProtected(verdict.message), verdict.status, {
-        stage: "duration_gate",
-        reason,
-        upgradeEligible: !pro && verdict.reason === "free_max",
-        creditPackEligible: !pro && verdict.reason === "free_max",
-      });
+      const outcome = freeDurationRejection ? freeDurationOutcome(freeMax) : null;
+      return errorJson(
+        quotaProtected(outcome ? outcome.message : verdict.message),
+        verdict.status,
+        {
+          stage: "duration_gate",
+          reason: outcome ? outcome.details.reason : reason,
+          upgradeUrl: outcome ? outcome.details.upgradeUrl : undefined,
+          maxDurationSec: outcome ? outcome.details.maxDurationSec : undefined,
+          upgradeEligible: freeDurationRejection,
+          creditPackEligible: freeDurationRejection,
+        },
+      );
     }
 
     if (!pro && !creditReservation && verdict.durationSec > freeMax) {

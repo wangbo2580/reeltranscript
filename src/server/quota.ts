@@ -98,3 +98,90 @@ export async function rapidApiBudget(env: AppEnv, now = new Date()): Promise<Rap
     return evaluateBudget(0, quota, true);
   }
 }
+
+// ---------------------------------------------------------------------------
+// Free-tier transcription policy. FREE_DAILY_LIMIT (default 3 per UTC day) and
+// FREE_MAX_DURATION_SEC (default 300s / 5 min) are enforced server-side in
+// /api/transcribe: the daily counter itself lives in ratelimit.ts (atomic D1),
+// while the policy below owns the limits and the structured upgrade responses.
+// Pro subscribers and signed-in users paying with minute credits (billing.ts /
+// credits.ts paths) never enter the free gate, so these outcomes are free-only.
+// ---------------------------------------------------------------------------
+
+export const DEFAULT_FREE_DAILY_LIMIT = 3;
+export const DEFAULT_FREE_MAX_DURATION_SEC = 300;
+/** Upgrade destination shared with the pricing page. */
+export const PRICING_ANCHOR = "/#pricing";
+/** Upgrade offer shown by both free-gate rejections; matches live pricing. */
+export const FREE_UPGRADE_OFFER =
+  "a 200-minute pack for $4.99, or Pro for $8/month or $59/year";
+
+export type FreeTierLimits = { dailyLimit: number; maxDurationSec: number };
+
+export function freeTierLimits(env: AppEnv): FreeTierLimits {
+  return {
+    dailyLimit: intVar(env.FREE_DAILY_LIMIT, DEFAULT_FREE_DAILY_LIMIT),
+    maxDurationSec: intVar(env.FREE_MAX_DURATION_SEC, DEFAULT_FREE_MAX_DURATION_SEC),
+  };
+}
+
+export type FreeQuotaReason = "free_daily_limit" | "free_duration_limit";
+
+/**
+ * Structured free-gate rejection. `message` is human-facing; `details` is
+ * spread into the JSON error body so the tools UI can render the upgrade
+ * prompt and link to the pricing anchor.
+ */
+export type FreeQuotaRejection = {
+  ok: false;
+  reason: FreeQuotaReason;
+  status: number;
+  message: string;
+  details: Record<string, string | number | boolean>;
+};
+
+function freeRejection(
+  reason: FreeQuotaReason,
+  status: number,
+  stage: "quota" | "duration_gate",
+  message: string,
+  extra: Record<string, string | number | boolean>,
+): FreeQuotaRejection {
+  return {
+    ok: false,
+    reason,
+    status,
+    message,
+    details: {
+      stage,
+      reason,
+      upgradeUrl: PRICING_ANCHOR,
+      upgradeEligible: true,
+      creditPackEligible: true,
+      ...extra,
+    },
+  };
+}
+
+/** The (N+1)th free transcription of the UTC day for one anonymous visitor. */
+export function freeDailyLimitOutcome(dailyLimit: number): FreeQuotaRejection {
+  return freeRejection(
+    "free_daily_limit",
+    429,
+    "quota",
+    `You've used all ${dailyLimit} free transcripts for today. Continue with ${FREE_UPGRADE_OFFER}.`,
+    { dailyLimit },
+  );
+}
+
+/** A free-tier request for a video longer than FREE_MAX_DURATION_SEC. */
+export function freeDurationOutcome(freeMaxSec: number): FreeQuotaRejection {
+  const minutes = Math.max(1, Math.round(freeMaxSec / 60));
+  return freeRejection(
+    "free_duration_limit",
+    400,
+    "duration_gate",
+    `Free transcripts cover videos up to ${minutes} minutes. Longer videos need ${FREE_UPGRADE_OFFER}.`,
+    { maxDurationSec: freeMaxSec },
+  );
+}
