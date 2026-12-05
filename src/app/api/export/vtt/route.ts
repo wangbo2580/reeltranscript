@@ -6,6 +6,31 @@ import { canAccessCreditJob } from "@/server/credits";
 
 export const dynamic = "force-dynamic";
 
+// Free and anonymous visitors get a structured 402 so the tool UI can show the
+// upgrade prompt and link to /#pricing. Pro subscribers and credit-funded
+// transcripts keep access; TXT copy/download remains free for everyone.
+function upgradeRequired(feature: "srt_export" | "vtt_export", plan: "free" | "anonymous"): Response {
+  const label = feature === "srt_export" ? "SRT" : "VTT";
+  return Response.json(
+    {
+      error: `${label} export is locked on the free plan. Upgrade to Pro ($8/month or $59/year) or buy 200 minutes ($4.99) to unlock SRT/VTT export.`,
+      code: "upgrade_required",
+      feature,
+      plan,
+      upgradeUrl: "/#pricing",
+      pricing: {
+        creditPack: { title: "Buy 200 minutes", price: "$4.99" },
+        pro: {
+          title: "Get Pro",
+          price: "$8/month",
+          annual: { title: "Save with annual", price: "$59/year" },
+        },
+      },
+    },
+    { status: 402, headers: { "cache-control": "no-store" } },
+  );
+}
+
 export async function POST(req: Request): Promise<Response> {
   const env = getEnv();
   const body = (await req.json().catch(() => null)) as {
@@ -18,7 +43,7 @@ export async function POST(req: Request): Promise<Response> {
     user && (await canAccessCreditJob(env, user.id, body?.creditJobId)),
   );
   if (!user || (!isPro(user) && !creditAccess)) {
-    return errorJson("VTT export requires Pro or a credit-funded transcript.", 402);
+    return upgradeRequired("vtt_export", user ? "free" : "anonymous");
   }
   const segments = normalizeSegments(body?.timestamps);
   if (segments.length === 0) {
