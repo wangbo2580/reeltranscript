@@ -10,6 +10,7 @@ import { Pricing } from "@/components/sections/Pricing";
 import { Faq } from "@/components/sections/Faq";
 import { FinalCta } from "@/components/sections/FinalCta";
 import { Divider } from "@/components/ui/Divider";
+import Link from "next/link";
 import { SITE, FAQS } from "@/lib/site";
 import { safeJsonLd } from "@/lib/json-ld";
 
@@ -96,6 +97,25 @@ export default function HomePage() {
         <Pricing />
         <Divider />
         <Faq />
+        <section className="px-6 pb-12" aria-labelledby="more-free-tools">
+          <div className="mx-auto max-w-[720px] text-center">
+            <h2 id="more-free-tools" className="mb-3 text-lg font-bold text-ink">
+              More free TikTok tools
+            </h2>
+            <p className="text-sm leading-6 text-muted">
+              Need a ready-to-film outline? Try the{" "}
+              <Link href="/tiktok-script-generator" className="text-irislight underline decoration-iris/35 underline-offset-4">
+                free online TikTok script generator
+              </Link>
+              , or follow the guide to{" "}
+              <Link href="/translate-tiktok-from-russian" className="text-irislight underline decoration-iris/35 underline-offset-4">
+                translate a TikTok video from Russian
+              </Link>
+              .
+            </p>
+          </div>
+        </section>
+        <Divider />
         <FinalCta />
       </main>
       <Footer />
