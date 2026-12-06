@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { SITE } from "@/lib/site";
+import { PUBLIC_FEATURES, SITE } from "@/lib/site";
 import { STATIC_ROUTES } from "@/lib/seo-pages";
 
 const LAUNCH_TOOLS = [
@@ -40,6 +40,19 @@ const HIGH_PRIORITY_ROUTES = new Set<string>([
 // FAQ/schema, or body rewritten on this date (and the Instagram page was
 // released to the index). See operations/logs/operations-log.md.
 const ONPAGE_BATCH_DATE = "2026-12-06";
+
+// Guide pages: long-form tutorials that funnel readers into the tools. The
+// Russian TikTok guide supports the translator pages, so it only ships while
+// the translator feature is public — the same gate seo-pages.ts applies to
+// the translator routes. STATIC_ROUTES lives in seo-pages.ts, which is why
+// guides keep their own list here.
+const GUIDE_LAUNCH_DATE = "2026-12-13";
+
+const GUIDES: { path: string; lastModified: string; priority: number }[] = [
+  ...(PUBLIC_FEATURES.translator
+    ? [{ path: "/guides/translate-tiktok-from-russian", lastModified: GUIDE_LAUNCH_DATE, priority: 0.6 }]
+    : []),
+];
 
 const TOOL_LAST_MODIFIED: Partial<Record<(typeof LAUNCH_TOOLS)[number], string>> = {
   // Titles shortened to fit 60 characters with the brand suffix; six tools
@@ -121,5 +134,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     })),
   ];
 
-  return [...staticEntries, ...toolEntries];
+  const guideEntries = GUIDES.map((guide) => ({
+    url: `${SITE.url}${guide.path}`,
+    lastModified: guide.lastModified,
+    changeFrequency: "monthly" as const,
+    priority: guide.priority,
+  }));
+
+  return [...staticEntries, ...guideEntries, ...toolEntries];
 }
