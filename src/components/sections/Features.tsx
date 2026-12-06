@@ -23,9 +23,9 @@ const FEATURES = [
     body: "Compare up to three selected videos on Free or 10 on Pro. Signed-in users can save reviewed transcripts to a searchable Library.",
   },
   {
-    title: "TikTok First, Instagram Beta",
+    title: "TikTok and Instagram Reels",
     pro: false,
-    body: "TikTok is the stable focus. Public Instagram Reels remain beta, and failed, private, or unsupported sources stay explicit in the report.",
+    body: "TikTok is the stable focus. Public Instagram Reels are supported too, and failed, private, or unsupported sources stay explicit in the report.",
   },
 ];
 

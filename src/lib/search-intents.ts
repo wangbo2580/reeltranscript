@@ -13,7 +13,7 @@ export const SEARCH_INTENTS = {
   transcriptGenerator: {
     owner: "/",
     label: "TikTok Transcript Generator",
-    title: "Free TikTok Transcript Generator — No Sign-Up",
+    title: "Free TikTok Transcript Generator — No Login",
     description:
       "Paste a public TikTok URL and get clean, editable transcript text with timestamps when available. Free to start, with no account or credit card required.",
     queries: [
@@ -28,7 +28,7 @@ export const SEARCH_INTENTS = {
     label: "TikTok Script Extractor",
     title: "TikTok Script Extractor — Free, No Sign-Up",
     description:
-      "Paste a public TikTok URL to extract its spoken script as editable text, then review the Hook, Problem, Solution, Proof, and CTA against transcript evidence.",
+      "Paste a public TikTok URL to extract its spoken script as editable text, then review the Hook, Problem, Solution, Proof, and CTA against it.",
     queries: [
       "tiktok script extractor",
       "tiktok transcript extractor",
@@ -38,7 +38,7 @@ export const SEARCH_INTENTS = {
   translateToEnglish: {
     owner: "/translate-tiktok-video-to-english",
     label: "Translate TikTok Video to English",
-    title: "Translate TikTok Video to English — Bilingual Transcript",
+    title: "Translate TikTok Video to English — Free",
     description:
       "Translate a public TikTok's spoken audio into English with aligned source text, timestamps, and bilingual subtitle exports.",
     queries: [
@@ -50,7 +50,7 @@ export const SEARCH_INTENTS = {
   translateFromRussian: {
     owner: "/translate-tiktok-from-russian",
     label: "Translate Russian TikTok to English",
-    title: "Translate Russian TikTok to English — Timed Transcript",
+    title: "Translate Russian TikTok to English",
     description:
       "Turn spoken Russian from a public TikTok into an editable English transcript with the source text and timestamps retained.",
     queries: [
@@ -62,7 +62,7 @@ export const SEARCH_INTENTS = {
   timestampedTranscript: {
     owner: "/tiktok-transcript-with-timestamps",
     label: "TikTok Transcript with Timestamps",
-    title: "TikTok Transcript With Timestamps — Free Generator",
+    title: "TikTok Transcript with Timestamps — Free",
     description:
       "Create an editable TikTok transcript with source timestamps, then copy the text or export timed subtitle files.",
     queries: [
@@ -74,7 +74,7 @@ export const SEARCH_INTENTS = {
   transcriptAlternatives: {
     owner: "/tiktok-transcript-generator-alternatives",
     label: "TikTok Transcript Generator Alternatives",
-    title: "TikTok Transcript Generator Alternatives — 5 Tools Compared",
+    title: "TikTok Transcript Generator Alternatives",
     description:
       "Compare TikTok transcript tools by free limits, pricing model, timestamps, translation, batch workflow, and best-fit use case.",
     queries: [
@@ -86,7 +86,7 @@ export const SEARCH_INTENTS = {
   transcriptApi: {
     owner: "/tiktok-transcript-api",
     label: "TikTok Transcript API",
-    title: "TikTok Transcript API — Request Early Access",
+    title: "TikTok Transcript API — Early Access",
     description:
       "Request early access to a planned TikTok transcript API for agents, RAG, automation, timestamps, structured errors, and usage-based workflows.",
     queries: [

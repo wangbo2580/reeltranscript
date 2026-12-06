@@ -1,9 +1,18 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import sitemap from "../src/app/sitemap";
 import { BLOG_BODIES } from "../src/content/blog";
 import { USE_CASES } from "../src/content/use-cases";
 import { FUNNEL_TOOLS } from "../src/lib/funnel-tools";
+import { BLOG_POSTS } from "../src/lib/seo-pages";
+import { SEARCH_INTENTS } from "../src/lib/search-intents";
+
+// 2026-12-06 on-page batch: titles were shortened to fit 60 characters with the
+// " | ReelTranscript" suffix, six tools gained task-specific FAQs, and the
+// Instagram page was released to the index. Every URL whose own title,
+// description, FAQ/schema, or body changed in that batch carries this date.
+const ONPAGE_BATCH_DATE = "2026-12-06";
 
 test("the high-impression TikTok guide routes each acquisition intent to one owned page", () => {
   const guide = BLOG_BODIES["how-to-get-tiktok-transcript"];
@@ -29,30 +38,29 @@ test("the aggressive workflow batch publishes nine distinct, substantive use cas
     const path = `/use-cases/${page.slug}`;
     const entry = entries.find((item) => item.url === `https://reeltranscript.com${path}`);
     assert.ok(entry, `missing sitemap entry for ${path}`);
-    assert.equal(
-      entry.lastModified,
-      page.slug === "tiktok-transcript-for-ugc-agencies" ? "2026-09-18" : "2026-09-14",
-    );
+    // All nine titles were rewritten in the 2026-12-06 batch.
+    assert.equal(entry.lastModified, ONPAGE_BATCH_DATE);
   }
 });
 
 test("the current eight-page attack batch is indexable and dated to its real release", () => {
   const entries = sitemap();
-  const paths = [
-    "/translate-tiktok-video-to-english",
-    "/translate-tiktok-from-russian",
-    "/tiktok-transcript-with-timestamps",
-    "/tiktok-transcript-generator-alternatives",
-    "/use-cases/tiktok-transcript-for-ugc-agencies",
-    "/tools/remove-timestamps-from-transcript",
-    "/tools/merge-srt-files",
-    "/tools/srt-time-shifter",
-  ];
+  const expectedDates = new Map([
+    ["/translate-tiktok-video-to-english", ONPAGE_BATCH_DATE],
+    ["/translate-tiktok-from-russian", ONPAGE_BATCH_DATE],
+    ["/tiktok-transcript-with-timestamps", ONPAGE_BATCH_DATE],
+    ["/tiktok-transcript-generator-alternatives", ONPAGE_BATCH_DATE],
+    ["/use-cases/tiktok-transcript-for-ugc-agencies", ONPAGE_BATCH_DATE],
+    ["/tools/remove-timestamps-from-transcript", ONPAGE_BATCH_DATE],
+    ["/tools/merge-srt-files", ONPAGE_BATCH_DATE],
+    // Untouched by the batch: still its original release date.
+    ["/tools/srt-time-shifter", "2026-09-18"],
+  ]);
 
-  for (const path of paths) {
+  for (const [path, expectedDate] of expectedDates) {
     const entry = entries.find((item) => item.url === `https://reeltranscript.com${path}`);
     assert.ok(entry, `missing sitemap entry for ${path}`);
-    assert.equal(entry.lastModified, "2026-09-18");
+    assert.equal(entry.lastModified, expectedDate);
   }
 });
 
@@ -82,7 +90,7 @@ test("the broad subtitle converter routes VTT-to-text intent to its dedicated wo
   const entry = sitemap().find(
     (item) => item.url === "https://reeltranscript.com/tools/subtitle-converter",
   );
-  assert.equal(entry?.lastModified, "2026-10-11");
+  assert.equal(entry?.lastModified, ONPAGE_BATCH_DATE);
 });
 
 test("the API demand-capture page is indexable without claiming the API is already live", () => {
@@ -90,25 +98,59 @@ test("the API demand-capture page is indexable without claiming the API is alrea
     (item) => item.url === "https://reeltranscript.com/tiktok-transcript-api",
   );
   assert.ok(apiEntry);
-  assert.equal(apiEntry.lastModified, "2026-09-28");
+  assert.equal(apiEntry.lastModified, ONPAGE_BATCH_DATE);
 });
 
 test("the sitemap sends truthful release dates for the current acquisition pages", () => {
   const entries = sitemap();
   const expectedDates = new Map([
-    ["", "2026-10-20"],
-    ["/tiktok-script-extractor", "2026-09-15"],
-    ["/blog", "2026-10-11"],
+    ["", ONPAGE_BATCH_DATE],
+    ["/tiktok-script-extractor", ONPAGE_BATCH_DATE],
+    ["/blog", ONPAGE_BATCH_DATE],
     ["/blog/transcribe-tiktok-video", "2026-10-20"],
     ["/tools", "2026-10-11"],
-    ["/tiktok-subtitle-downloader", "2026-10-11"],
-    ["/tiktok-translator", "2026-09-03"],
-    ["/blog/how-to-get-tiktok-transcript", "2026-10-20"],
+    ["/tiktok-subtitle-downloader", ONPAGE_BATCH_DATE],
+    ["/tiktok-translator", ONPAGE_BATCH_DATE],
+    ["/blog/how-to-get-tiktok-transcript", ONPAGE_BATCH_DATE],
   ]);
 
   for (const [path, expectedDate] of expectedDates) {
     const entry = entries.find((item) => item.url === `https://reeltranscript.com${path}`);
     assert.ok(entry, `missing sitemap entry for ${path || "/"}`);
     assert.equal(entry.lastModified, expectedDate);
+  }
+});
+
+test("the Instagram page is released to the index after its 2026-12-06 functional review", () => {
+  // Source contract: the page must not quietly return to noindex. A rollback is
+  // a deliberate edit here plus the log entry in operations/logs/operations-log.md.
+  const source = readFileSync(
+    new URL("../src/app/instagram-transcript-generator/page.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(source, /robots:\s*\{\s*index:\s*true,\s*follow:\s*true\s*\}/);
+  assert.doesNotMatch(source, /robots:\s*\{\s*index:\s*false/);
+
+  const entry = sitemap().find(
+    (item) => item.url === "https://reeltranscript.com/instagram-transcript-generator",
+  );
+  assert.ok(entry, "the released Instagram page must be in the sitemap");
+  assert.equal(entry.lastModified, ONPAGE_BATCH_DATE);
+  assert.equal(entry.priority, 0.9);
+});
+
+test("every indexable page title fits 60 characters with the brand suffix", () => {
+  const suffix = " | ReelTranscript";
+  const titles = [
+    ...FUNNEL_TOOLS.map((tool) => tool.meta.title),
+    ...USE_CASES.map((page) => page.title),
+    ...BLOG_POSTS.map((post) => post.title),
+    ...Object.values(SEARCH_INTENTS).map((intent) => intent.title),
+  ];
+  for (const title of titles) {
+    assert.ok(
+      title.length + suffix.length <= 60,
+      `title too long (${title.length + suffix.length}): ${title}`,
+    );
   }
 });

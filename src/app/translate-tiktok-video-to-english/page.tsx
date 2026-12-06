@@ -14,7 +14,7 @@ const FAQ = [
 ];
 
 export const metadata: Metadata = {
-  title: "Translate TikTok Video to English — Bilingual Transcript",
+  title: "Translate TikTok Video to English — Free",
   description: "Paste a public TikTok URL and translate its spoken audio to English. Review source and English text with timestamps, then export bilingual subtitles.",
   alternates: { canonical: PATH },
   robots: PUBLIC_FEATURES.translator ? { index: true, follow: true } : { index: false, follow: false },

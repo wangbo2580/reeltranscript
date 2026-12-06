@@ -6,7 +6,7 @@ import { SectionLabel } from "@/components/ui/SectionLabel";
 import { USE_CASES } from "@/content/use-cases";
 
 export const metadata: Metadata = {
-  title: "Creator Video Research Workflows — Evidence & Batch Review",
+  title: "TikTok Transcript Use Cases & Workflows",
   description:
     "Practical creator-video workflows for competitor research, ad review, hook analysis, repurposing, batch evidence, and source-linked research.",
   alternates: { canonical: "/use-cases" },

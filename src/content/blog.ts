@@ -160,7 +160,7 @@ The transcript is a starting point, not the finish line:
 
 ## Reels and TikTok are not the same job
 
-If you also work with TikTok, expect the Reel side to be slightly less reliable. TikTok exposes video metadata more consistently, which means the duration is known before transcription starts and timestamps come back more often. Instagram support is still in beta here for exactly that reason, and we would rather label it than quietly hope you do not notice.
+If you also work with TikTok, expect the Reel side to be slightly less reliable. TikTok exposes video metadata more consistently, which means the duration is known before transcription starts and timestamps come back more often. Instagram is the newer of the two here for exactly that reason, and we would rather say so than quietly hope you do not notice.
 
 ## Accuracy and rights
 

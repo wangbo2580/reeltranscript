@@ -21,11 +21,12 @@ const LAUNCH_TOOLS = [
   "srt-time-shifter",
 ] as const;
 
-// Instagram remains noindex and outside the sitemap until the real-URL
-// resolver success-rate gate is met.
-const SITEMAP_EXCLUDE = new Set<string>(["/instagram-transcript-generator"]);
+// Nothing is excluded right now; Instagram joined the sitemap on 2026-12-06
+// after its functional review (see operations/logs/operations-log.md).
+const SITEMAP_EXCLUDE = new Set<string>();
 
 const HIGH_PRIORITY_ROUTES = new Set<string>([
+  "/instagram-transcript-generator",
   "/tiktok-script-extractor",
   "/tiktok-transcript-api",
   "/tiktok-subtitle-downloader",
@@ -35,19 +36,30 @@ const HIGH_PRIORITY_ROUTES = new Set<string>([
   "/tiktok-transcript-generator-alternatives",
 ]);
 
+// 2026-12-06 on-page batch: every URL below had its own title, description,
+// FAQ/schema, or body rewritten on this date (and the Instagram page was
+// released to the index). See operations/logs/operations-log.md.
+const ONPAGE_BATCH_DATE = "2026-12-06";
+
 const TOOL_LAST_MODIFIED: Partial<Record<(typeof LAUNCH_TOOLS)[number], string>> = {
-  "srt-to-vtt": "2026-09-28",
-  "vtt-to-txt": "2026-09-28",
-  "srt-to-word": "2026-09-14",
+  // Titles shortened to fit 60 characters with the brand suffix; six tools
+  // also gained task-specific FAQs (srt-to-vtt, vtt-to-srt, srt-to-txt,
+  // subtitle-converter, mp3-to-text, video-to-mp3).
+  "srt-to-vtt": ONPAGE_BATCH_DATE,
+  "vtt-to-txt": ONPAGE_BATCH_DATE,
+  "srt-to-word": ONPAGE_BATCH_DATE,
   "vtt-to-word": "2026-09-14",
-  "srt-to-pdf": "2026-09-14",
-  "vtt-to-pdf": "2026-09-14",
-  "subtitle-converter": "2026-10-11",
-  "srt-to-txt": "2026-09-28",
-  "vtt-to-srt": "2026-09-28",
-  "srt-editor": "2026-09-28",
-  "remove-timestamps-from-transcript": "2026-09-18",
-  "merge-srt-files": "2026-09-18",
+  "srt-to-pdf": ONPAGE_BATCH_DATE,
+  "vtt-to-pdf": ONPAGE_BATCH_DATE,
+  "subtitle-converter": ONPAGE_BATCH_DATE,
+  "srt-to-txt": ONPAGE_BATCH_DATE,
+  "vtt-to-srt": ONPAGE_BATCH_DATE,
+  "srt-editor": ONPAGE_BATCH_DATE,
+  "mp3-to-text": ONPAGE_BATCH_DATE,
+  "audio-extractor": ONPAGE_BATCH_DATE,
+  "video-to-mp3": ONPAGE_BATCH_DATE,
+  "remove-timestamps-from-transcript": ONPAGE_BATCH_DATE,
+  "merge-srt-files": ONPAGE_BATCH_DATE,
   "srt-time-shifter": "2026-09-18",
 };
 
@@ -63,23 +75,24 @@ function getRoutePriority(route: string): number {
 // Only publish dates for changes we can tie to a real content or product release.
 // Do not use the current request time: that would make every crawl look like an update.
 const LAST_MODIFIED: Partial<Record<(typeof STATIC_ROUTES)[number], string>> = {
-  "/": "2026-10-20",
-  "/tiktok-subtitle-downloader": "2026-10-11",
-  "/tiktok-translator": "2026-09-03",
-  "/tiktok-script-extractor": "2026-09-15",
-  "/tiktok-transcript-api": "2026-09-28",
-  "/translate-tiktok-video-to-english": "2026-09-18",
-  "/translate-tiktok-from-russian": "2026-09-18",
-  "/tiktok-transcript-with-timestamps": "2026-09-18",
-  "/tiktok-transcript-generator-alternatives": "2026-09-18",
-  "/blog": "2026-10-11",
-  "/blog/how-to-get-tiktok-transcript": "2026-10-20",
+  "/": ONPAGE_BATCH_DATE,
+  "/instagram-transcript-generator": ONPAGE_BATCH_DATE,
+  "/tiktok-subtitle-downloader": ONPAGE_BATCH_DATE,
+  "/tiktok-translator": ONPAGE_BATCH_DATE,
+  "/tiktok-script-extractor": ONPAGE_BATCH_DATE,
+  "/tiktok-transcript-api": ONPAGE_BATCH_DATE,
+  "/translate-tiktok-video-to-english": ONPAGE_BATCH_DATE,
+  "/translate-tiktok-from-russian": ONPAGE_BATCH_DATE,
+  "/tiktok-transcript-with-timestamps": ONPAGE_BATCH_DATE,
+  "/tiktok-transcript-generator-alternatives": ONPAGE_BATCH_DATE,
+  "/blog": ONPAGE_BATCH_DATE,
+  "/blog/how-to-get-tiktok-transcript": ONPAGE_BATCH_DATE,
+  "/blog/instagram-reel-to-text": ONPAGE_BATCH_DATE,
   "/blog/transcribe-tiktok-video": "2026-10-20",
-  "/use-cases": "2026-10-11",
+  "/use-cases": ONPAGE_BATCH_DATE,
   ...Object.fromEntries(
-    STATIC_ROUTES.filter((route) => route.startsWith("/use-cases/")).map((route) => [route, "2026-09-14"]),
+    STATIC_ROUTES.filter((route) => route.startsWith("/use-cases/")).map((route) => [route, ONPAGE_BATCH_DATE]),
   ),
-  "/use-cases/tiktok-transcript-for-ugc-agencies": "2026-09-18",
 };
 
 export default function sitemap(): MetadataRoute.Sitemap {

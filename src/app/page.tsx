@@ -54,7 +54,7 @@ const jsonLd = {
         "Save transcripts to an opt-in searchable Library",
         "Compare up to 3 short videos free or 10 with Pro",
         "Export an evidence CSV or client-ready Markdown brief",
-        "Transcribe public Instagram Reels in beta",
+        "Transcribe public Instagram Reels",
         "30+ languages auto-detected",
         ".srt and .vtt subtitle export",
       ],

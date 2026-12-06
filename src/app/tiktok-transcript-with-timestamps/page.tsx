@@ -13,8 +13,8 @@ const FAQ = [
 ];
 
 export const metadata: Metadata = {
-  title: "TikTok Transcript with Timestamps — Source-Linked Text",
-  description: "Paste a public TikTok URL and create a readable transcript with timestamps. Jump back to exact moments, review quotes, and export timed subtitles when eligible.",
+  title: "TikTok Transcript with Timestamps",
+  description: "Paste a public TikTok URL and get a readable transcript with timestamps. Jump to exact moments, review quotes, and export timed subtitles when eligible.",
   alternates: { canonical: PATH },
   openGraph: { title: "TikTok Transcript with Timestamps", description: "Turn public TikTok speech into source-linked, timestamped text.", url: PATH },
   twitter: { card: "summary_large_image", title: "TikTok Transcript with Timestamps", description: "Turn public TikTok speech into source-linked, timestamped text." },

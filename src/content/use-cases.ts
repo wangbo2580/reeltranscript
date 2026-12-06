@@ -32,7 +32,7 @@ export type UseCasePage = {
 export const USE_CASES: UseCasePage[] = [
   {
     slug: "tiktok-video-to-text",
-    title: "TikTok Video to Text — Free URL Transcription Workflow",
+    title: "TikTok Video to Text — Free URL Workflow",
     description:
       "Convert a public TikTok video to editable text, review the transcript, and export it for notes, captions, research, or repurposing.",
     eyebrow: "Video to text",
@@ -69,7 +69,7 @@ export const USE_CASES: UseCasePage[] = [
   },
   {
     slug: "tiktok-transcript-for-chatgpt",
-    title: "TikTok Transcript for ChatGPT — A Source-Linked Workflow",
+    title: "TikTok Transcript for ChatGPT",
     description:
       "Prepare a clean TikTok transcript for ChatGPT or another AI assistant without losing the source, timestamps, or review step.",
     eyebrow: "AI workflow",
@@ -106,7 +106,7 @@ export const USE_CASES: UseCasePage[] = [
   },
   {
     slug: "tiktok-competitor-analysis",
-    title: "TikTok Competitor Analysis — Compare Scripts With Evidence",
+    title: "TikTok Competitor Analysis by Script",
     description:
       "Compare public competitor TikTok scripts, hooks, offers, proof, and calls to action without inventing performance data.",
     eyebrow: "Competitive research",
@@ -143,7 +143,7 @@ export const USE_CASES: UseCasePage[] = [
   },
   {
     slug: "tiktok-ad-transcript",
-    title: "TikTok Ad Transcript — Extract Claims, Proof and CTA",
+    title: "TikTok Ad Transcript — Claims, Proof, CTA",
     description:
       "Create a reviewable transcript of a public TikTok ad and map its hook, problem, offer, proof, and call to action.",
     eyebrow: "Ad research",
@@ -180,7 +180,7 @@ export const USE_CASES: UseCasePage[] = [
   },
   {
     slug: "tiktok-hook-analysis",
-    title: "TikTok Hook Analysis — Review the Opening Against the Script",
+    title: "TikTok Hook Analysis — Opening vs Script",
     description:
       "Extract a TikTok video's opening hook, see its transcript evidence, and compare it with the problem, proof, and CTA that follow.",
     eyebrow: "Message analysis",
@@ -217,7 +217,7 @@ export const USE_CASES: UseCasePage[] = [
   },
   {
     slug: "tiktok-content-repurposing",
-    title: "Repurpose a TikTok Video From Transcript to New Formats",
+    title: "Repurpose a TikTok Video From Transcript",
     description:
       "Turn a public or rights-cleared TikTok into a reviewed transcript, then adapt the ideas into an original post, newsletter, outline, or caption.",
     eyebrow: "Content workflow",
@@ -254,7 +254,7 @@ export const USE_CASES: UseCasePage[] = [
   },
   {
     slug: "batch-tiktok-transcription",
-    title: "Batch TikTok Transcription — Compare Up to 10 Public Videos",
+    title: "Batch TikTok Transcription — 10 Videos",
     description:
       "Transcribe several public TikTok videos into one evidence matrix with source status, timestamps, message fields, and exportable results.",
     eyebrow: "Batch workflow",
@@ -291,7 +291,7 @@ export const USE_CASES: UseCasePage[] = [
   },
   {
     slug: "tiktok-transcript-for-ugc-agencies",
-    title: "TikTok Transcripts for UGC Agencies — Review and Handoff",
+    title: "TikTok Transcripts for UGC Agencies",
     description:
       "Turn public or rights-cleared UGC videos into source-linked transcripts, script evidence, review notes, and client-ready campaign handoffs.",
     eyebrow: "Agency workflow",
@@ -360,7 +360,7 @@ export const USE_CASES: UseCasePage[] = [
   },
   {
     slug: "tiktok-transcript-for-research",
-    title: "TikTok Transcript for Research — Preserve Sources and Evidence",
+    title: "TikTok Transcript for Research",
     description:
       "Create a source-linked TikTok transcript for qualitative research, claim review, coding, quotation checks, and evidence handoff.",
     eyebrow: "Research workflow",

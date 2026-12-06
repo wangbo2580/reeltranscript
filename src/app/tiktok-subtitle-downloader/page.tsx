@@ -3,12 +3,12 @@ import { SeoLanding } from "@/components/sections/SeoLanding";
 import { safeJsonLd } from "@/lib/json-ld";
 
 export const metadata: Metadata = {
-  title: "TikTok Subtitle Downloader — Free SRT, VTT & TXT",
+  title: "TikTok Subtitle Downloader — SRT, VTT, TXT",
   description:
     "Paste a public TikTok URL, create editable timed captions, and download SRT, VTT, or TXT free. No signup for a single subtitle export.",
   alternates: { canonical: "/tiktok-subtitle-downloader" },
   openGraph: {
-    title: "TikTok Subtitle Downloader — Free SRT, VTT & TXT",
+    title: "TikTok Subtitle Downloader — SRT, VTT, TXT",
     description: "Turn a public TikTok into editable AI-transcribed subtitles and download the file.",
     url: "/tiktok-subtitle-downloader",
   },

@@ -54,7 +54,7 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
     label: "SRT to VTT",
     cardDesc: "Convert SRT captions to WebVTT without changing timing",
     meta: {
-      title: "SRT to VTT Converter — Free Online, No Upload",
+      title: "SRT to VTT Converter — Free, No Upload",
       description:
         "Convert SRT subtitles to WebVTT (.vtt) in your browser. Preserve cue timing and text, add the WEBVTT header, and download free with no upload or signup.",
     },
@@ -95,6 +95,22 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
     faqs: [
       { q: "Does converting SRT to VTT change the timing?", a: "No. The tool changes subtitle syntax, not cue times. Review the result if the source file already contained malformed or overlapping cues." },
       { q: "Can I paste SRT text instead of choosing a file?", a: "Yes. Paste the complete SRT content, convert it, then copy the WebVTT output or download the .vtt file." },
+      {
+        q: "Does the converter keep the cue numbers?",
+        a: "No. SRT cue numbers are removed because WebVTT identifies cues by their timing instead. Cue order and subtitle text stay exactly the same.",
+      },
+      {
+        q: "Will accented characters and non-Latin scripts survive?",
+        a: "Yes. The output is UTF-8 text with a .vtt extension, so accents and non-Latin scripts carry over. If your source file uses another encoding, save it as UTF-8 before converting.",
+      },
+      {
+        q: "Can I use the result in an HTML5 video player?",
+        a: "Yes. WebVTT is the track format browsers expect. Reference the .vtt file in a track element with kind captions or subtitles and the browser renders the cues.",
+      },
+      {
+        q: "Is there a file size limit?",
+        a: "No server limit, because the file is converted on your device. Very large files are limited only by your browser's available memory.",
+      },
     ],
   },
   {
@@ -103,7 +119,7 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
     label: "VTT to TXT",
     cardDesc: "Remove WebVTT timecodes and keep the spoken text",
     meta: {
-      title: "VTT to TXT Converter — Free WebVTT to Text Tool",
+      title: "VTT to TXT Converter — Free WebVTT to Text",
       description:
         "Convert a WebVTT file to clean TXT online. Remove the WEBVTT header, timestamps, cue settings, and numbers locally in your browser — no upload or signup.",
     },
@@ -152,7 +168,7 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
     label: "SRT to Word",
     cardDesc: "Turn SRT captions into an editable Word document",
     meta: {
-      title: "SRT to Word Converter — Download a DOCX Free",
+      title: "SRT to Word Converter — Free DOCX Download",
       description:
         "Convert SRT subtitles to an editable Word DOCX document in your browser. Remove cue numbers and timestamps, review the text, and download with no upload.",
     },
@@ -232,7 +248,7 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
     label: "SRT to PDF",
     cardDesc: "Format subtitle text for printing or saving as PDF",
     meta: {
-      title: "SRT to PDF Converter — Free, Private, No Upload",
+      title: "SRT to PDF Converter — Free, No Upload",
       description:
         "Convert SRT subtitles to a clean printable document and save it as PDF. Remove cue numbers and timestamps locally in your browser with no upload or signup.",
     },
@@ -264,7 +280,7 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
     label: "VTT to PDF",
     cardDesc: "Turn WebVTT caption text into a printable PDF",
     meta: {
-      title: "VTT to PDF Converter — Free WebVTT to PDF Tool",
+      title: "VTT to PDF Converter — Free WebVTT to PDF",
       description:
         "Convert WebVTT captions to a clean printable document and save as PDF. Remove headers and timestamps in your browser — private, free, and no signup.",
     },
@@ -296,7 +312,7 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
     label: "Subtitle Converter",
     cardDesc: "Convert SRT or VTT into TXT, SRT, VTT, Word, or PDF",
     meta: {
-      title: "Subtitle Converter — SRT, VTT, TXT, Word & PDF",
+      title: "SRT/VTT/TXT Subtitle Converter — Word & PDF",
       description:
         "Convert SRT or VTT subtitle files to TXT, SRT, VTT, Word DOCX, or PDF in your browser. Free, private, no upload, and no signup.",
     },
@@ -321,6 +337,9 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
     faqs: [
       { q: "Which subtitle formats can I upload?", a: "The converter accepts SRT and WebVTT text. It does not currently parse ASS, SSA, TTML, SCC, or proprietary editor formats." },
       { q: "Which format should I choose?", a: "Choose SRT for broad editor compatibility, VTT for web players, TXT for plain text, DOCX for editing, or PDF for a fixed reading copy." },
+      { q: "Can I edit the output before downloading?", a: "Yes. The converted text opens in an editor on the page so you can fix typos or rewrap lines, then save the result." },
+      { q: "Does the converter change the timing?", a: "No. It preserves parsed cue timing and text. It cannot recover missing words, identify speakers, or correct an inaccurate transcript." },
+      { q: "Is the PDF generated on a server?", a: "No. The PDF is produced by your browser's print or Save as PDF step, so the subtitle file never leaves your device." },
     ],
   },
   {
@@ -329,7 +348,7 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
     label: "SRT to TXT",
     cardDesc: "Strip timecodes from subtitles into clean plain text",
     meta: {
-      title: "SRT to TXT / Text Converter — Free, No Upload",
+      title: "SRT to TXT Converter — Free, No Upload",
       description:
         "Convert an SRT file to TXT or clean plain text online. Remove timecodes and cue numbers in your browser — free, instant, private, and no upload.",
     },
@@ -401,7 +420,19 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
       },
       {
         q: "What if I only have the video, not a subtitle file?",
-        a: "Use the MP3 to Text tool to transcribe the audio first, then export. ReelTranscript can also caption TikTok, Instagram, and Facebook videos from a link.",
+        a: "Use the MP3 to Text tool to transcribe the audio first, then export. ReelTranscript can also transcribe TikTok and Instagram videos from a public link.",
+      },
+      {
+        q: "Does it keep line breaks between captions?",
+        a: "Yes. Each caption cue stays on its own line, so the paragraphs follow the subtitle timing rather than sentence structure. Rejoin lines in your editor if you prefer flowing paragraphs.",
+      },
+      {
+        q: "Is the downloaded .txt file UTF-8?",
+        a: "Yes. The download is UTF-8 text, so it opens correctly in Notepad, TextEdit, Google Docs, and Word.",
+      },
+      {
+        q: "Can I paste the subtitle text instead of choosing a file?",
+        a: "Yes. Paste the SRT or WebVTT content into the box, convert it, then copy the clean text or download the .txt file.",
       },
     ],
   },
@@ -411,7 +442,7 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
     label: "VTT to SRT",
     cardDesc: "Convert WebVTT captions to SRT subtitle format",
     meta: {
-      title: "VTT to SRT Converter — Free Online Subtitle Converter",
+      title: "VTT to SRT Converter — Free Online",
       description:
         "Convert WebVTT (.vtt) captions to SRT (.srt) format free, in your browser. Fixes timestamp format automatically. No upload, no signup.",
     },
@@ -457,6 +488,18 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
         q: "Can I go the other way, SRT to VTT?",
         a: "Yes. Use the SRT to VTT converter to change comma-separated SRT timestamps into WebVTT timestamps and add the required WEBVTT header.",
       },
+      {
+        q: "Does it remove WebVTT styling and positioning?",
+        a: "Yes. Cue settings such as position, line, and align have no SRT equivalent, so they are dropped together with the WEBVTT header. Only the timed caption text is kept.",
+      },
+      {
+        q: "Will the .srt work in video editors and social uploaders?",
+        a: "Yes. SRT is the subtitle format most editors, players, and social platforms accept. If a platform rejects the file, check that it is saved as UTF-8 and uses comma-separated milliseconds.",
+      },
+      {
+        q: "Can I convert several files at once?",
+        a: "Not on this page. Each conversion handles one file; run it again for each additional subtitle file.",
+      },
     ],
   },
   {
@@ -465,7 +508,7 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
     label: "SRT Editor",
     cardDesc: "Edit subtitle text and shift timing online",
     meta: {
-      title: "SRT Editor — Edit & Time-Shift Subtitles Online Free",
+      title: "SRT Editor — Edit & Time-Shift Subtitles",
       description:
         "Edit subtitle text and shift all timings (fix out-of-sync captions) in your browser. Free SRT editor, no upload, export back to .srt.",
     },
@@ -520,9 +563,9 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
     label: "Remove Transcript Timestamps",
     cardDesc: "Strip timecodes and cue numbers while keeping readable text",
     meta: {
-      title: "Remove Timestamps from Transcript — Free Cleaner",
+      title: "Remove Timestamps from a Transcript — Free",
       description:
-        "Remove timestamps from a transcript, SRT, or WebVTT file in your browser. Keep the spoken text, edit the clean result, and download TXT privately with no signup.",
+        "Remove timestamps from a transcript, SRT, or WebVTT file in your browser. Keep the spoken text, edit the result, and download TXT privately.",
     },
     hero: {
       h1: "Remove Timestamps from",
@@ -574,9 +617,9 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
     label: "Merge SRT Files",
     cardDesc: "Combine subtitle parts or parallel tracks with rebuilt numbering",
     meta: {
-      title: "Merge SRT Files — Combine Subtitles Online Free",
+      title: "Merge SRT Files — Combine Subtitles Online",
       description:
-        "Merge two or more SRT files in your browser. Append subtitle parts with a chosen gap or keep a shared timeline, rebuild cue numbers, preview, and download free.",
+        "Merge two or more SRT files in your browser. Append parts with a chosen gap or keep a shared timeline, rebuild cue numbers, and download.",
     },
     hero: {
       h1: "Merge SRT",
@@ -747,6 +790,22 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
         q: "Do I need an account?",
         a: "Not for free use. Pro requires Google sign-in so your subscription is tied to your account.",
       },
+      {
+        q: "How long can the file be?",
+        a: "Free files are limited to 5 minutes each, with 3 transcripts per day. Pro handles files up to 60 minutes and 900 transcription minutes per month.",
+      },
+      {
+        q: "Which languages are supported?",
+        a: "Spoken language is detected automatically across 30+ languages, and the transcript comes back in the language that was spoken.",
+      },
+      {
+        q: "Can I transcribe a video file instead of audio?",
+        a: "Extract the audio first with the Audio Extractor or Video to MP3 tool, then upload the MP3 here.",
+      },
+      {
+        q: "What if there is background music?",
+        a: "Accuracy drops when speech is buried under music. Clean recordings with a single speaker transcribe best; review names, numbers, and quotes before publishing.",
+      },
     ],
   },
 
@@ -757,7 +816,7 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
     label: "Audio Extractor",
     cardDesc: "Pull the audio track out of any video file",
     meta: {
-      title: "Audio Extractor — Extract WAV or MP3 from Video Free",
+      title: "Audio Extractor — WAV or MP3 from Video",
       description:
         "Extract the audio track from any video as WAV or MP3 in your browser. No upload, no watermark, no signup. Fast, private, and free.",
     },
@@ -818,7 +877,7 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
     label: "Extract Audio from Video",
     cardDesc: "Convert a video to an audio file, free and private",
     meta: {
-      title: "Extract Audio from Video — Free Online, No Upload",
+      title: "Extract Audio from Video — Free, No Upload",
       description:
         "Extract audio from any video file to MP3 for free, directly in your browser. No upload, no signup, no watermark. Works with MP4, MOV, WebM and more.",
     },
@@ -875,7 +934,7 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
     label: "Video to MP3",
     cardDesc: "Convert video files to MP3 audio in your browser",
     meta: {
-      title: "Video to MP3 Converter — Free, In-Browser, No Upload",
+      title: "Video to MP3 Converter — Free, In-Browser",
       description:
         "Convert video to MP3 free in your browser. No upload, no watermark, no signup. Fast, private conversion for MP4, MOV, WebM and more.",
     },
@@ -923,6 +982,18 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
       {
         q: "Can I turn the audio into text afterward?",
         a: "Yes. Use MP3 to Text to transcribe the converted audio.",
+      },
+      {
+        q: "Which video formats are supported?",
+        a: "MP4, MOV, WebM, MKV, AVI, and other formats the in-browser converter can decode. If a file is not recognized, try a standard MP4 export.",
+      },
+      {
+        q: "Does it work on a phone?",
+        a: "It runs in modern mobile browsers, but long videos are limited by the device's memory. A desktop browser is more reliable for large files.",
+      },
+      {
+        q: "Is the MP3 quality the same as the source?",
+        a: "MP3 is lossy compression. 128 kbps is usually enough for speech; choose 192 or 256 kbps when music quality matters more than file size.",
       },
     ],
   },

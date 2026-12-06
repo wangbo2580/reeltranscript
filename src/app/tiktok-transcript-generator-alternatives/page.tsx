@@ -76,7 +76,7 @@ const FAQ = [
 ];
 
 export const metadata: Metadata = {
-  title: "TikTok Transcript Generator Alternatives — 5 Tools Compared",
+  title: "TikTok Transcript Generator Alternatives",
   description:
     "Compare five TikTok transcript tools by free limits, pricing model, timestamps, translation, batch workflow, and best-fit use case.",
   alternates: { canonical: PATH },

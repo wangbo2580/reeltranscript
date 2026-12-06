@@ -73,6 +73,15 @@ export const FOOTER_GROWTH_LINKS: NavItem[] = [
   { label: "Transcript Tool Comparison", href: "/tiktok-transcript-generator-alternatives" },
   { label: "How to Get a TikTok Transcript", href: "/blog/how-to-get-tiktok-transcript" },
   { label: "TikTok Transcript Workflows", href: "/use-cases" },
+  { label: "Instagram Transcript", href: "/instagram-transcript-generator" },
+  { label: "TikTok Video to Text", href: "/use-cases/tiktok-video-to-text" },
+  { label: "Transcript for ChatGPT", href: "/use-cases/tiktok-transcript-for-chatgpt" },
+  { label: "Hook Analysis", href: "/use-cases/tiktok-hook-analysis" },
+  { label: "Content Repurposing", href: "/use-cases/tiktok-content-repurposing" },
+  { label: "Transcript for Research", href: "/use-cases/tiktok-transcript-for-research" },
+  { label: "Translate from Russian", href: "/translate-tiktok-from-russian" },
+  { label: "Reel to Text Guide", href: "/blog/instagram-reel-to-text" },
+  { label: "Transcribe a TikTok Video", href: "/blog/transcribe-tiktok-video" },
   { label: "SRT to TXT", href: "/tools/srt-to-txt" },
   { label: "SRT to VTT", href: "/tools/srt-to-vtt" },
   { label: "VTT to TXT", href: "/tools/vtt-to-txt" },
@@ -80,13 +89,21 @@ export const FOOTER_GROWTH_LINKS: NavItem[] = [
   { label: "VTT to SRT", href: "/tools/vtt-to-srt" },
   { label: "Audio Extractor", href: "/tools/audio-extractor" },
   { label: "Video to MP3", href: "/tools/video-to-mp3" },
+  { label: "SRT to Word", href: "/tools/srt-to-word" },
+  { label: "VTT to Word", href: "/tools/vtt-to-word" },
+  { label: "SRT to PDF", href: "/tools/srt-to-pdf" },
+  { label: "VTT to PDF", href: "/tools/vtt-to-pdf" },
+  { label: "SRT Editor", href: "/tools/srt-editor" },
+  { label: "Remove Timestamps", href: "/tools/remove-timestamps-from-transcript" },
+  { label: "Merge SRT Files", href: "/tools/merge-srt-files" },
+  { label: "SRT Time Shifter", href: "/tools/srt-time-shifter" },
   { label: "Subtitle Tools", href: "/tools" },
 ];
 
 // Hero platform pills
 export const PLATFORMS = [
   "TikTok",
-  "Instagram Reels (Beta)",
+  "Instagram Reels",
   "30+ Languages",
 ] as const;
 
@@ -182,7 +199,7 @@ export const FAQS: Faq[] = [
   },
   {
     q: "Which platforms are supported?",
-    a: "TikTok is the stable launch focus. Public Instagram Reels are available in beta. Private, deleted, restricted, or region-locked videos cannot be accessed.",
+    a: "TikTok and public Instagram Reels are supported. Private, deleted, restricted, or region-locked videos cannot be accessed, and an Instagram link fails cleanly when the source cannot be fetched.",
   },
   {
     q: "How accurate is the transcription?",

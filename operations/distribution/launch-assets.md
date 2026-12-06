@@ -9,7 +9,7 @@ Evidence state: `verified` for copy/product facts; no external submission has be
 - Script research page: https://reeltranscript.com/tiktok-script-extractor
 - One line: Turn a public TikTok or Instagram Reel into a transcript and an evidence-linked script brief.
 - Pricing: anonymous Free tier, 3 transcripts/day, up to 5 minutes each; Pro is $8/month with 300 jobs, 900 minutes, up to 60 minutes each and 10-URL Batch.
-- Platforms: TikTok; Instagram remains Beta and must not be promoted as an indexed SEO page until the 46-sample gate passes.
+- Platforms: TikTok and public Instagram Reels. Instagram was released to the index on 2026-12-06 (see operations/logs/operations-log.md); private, deleted, age-restricted, and region-locked posts are unsupported and must not be promised.
 - Outputs: transcript, timestamps when provided, Hook/Problem/Solution/Proof/CTA analysis, copy/download/save, Batch CSV/Markdown research exports.
 - Privacy-safe claim: no sign-up is required for the anonymous free tier. Do not claim unlimited, perfect accuracy, or support for private posts.
 

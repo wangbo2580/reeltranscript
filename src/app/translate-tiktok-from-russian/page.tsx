@@ -13,7 +13,7 @@ const FAQ = [
 ];
 
 export const metadata: Metadata = {
-  title: "Translate TikTok from Russian to English — Timed Text",
+  title: "Translate Russian TikTok to English",
   description: "Translate spoken Russian TikTok audio into an editable English transcript. Compare source and translation by timestamp and export bilingual subtitles.",
   alternates: { canonical: PATH },
   robots: PUBLIC_FEATURES.translator ? { index: true, follow: true } : { index: false, follow: false },

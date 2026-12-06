@@ -2,6 +2,39 @@
 
 本文件采用追加式记录。新记录写在文件顶部，不删除旧事实；纠正历史记录时增加新的“更正”条目。
 
+## 2026-12-06｜Instagram 页面正式放开索引 + On-page SEO 批量修正
+
+### 决策
+
+- 用户在核对页面功能与 SEO 后明确授权：Instagram 页解除 noindex，进入 sitemap，正式放开（`src/app/instagram-transcript-generator/page.tsx`、`src/lib/seo-pages.ts`、`src/app/sitemap.ts`）。
+- 同批修正：33/46 页标题压到 ≤60 字符（关键词前置）、首页/页脚补齐 16 个 sitemap 页的站内直链、6 个核心工具页补 FAQ、IG 页补 4 条真实 FAQ、去掉 "Beta" 口径（保留限制说明）。
+
+### 功能核对证据（生产，2026-12-06）
+
+- D1 `operational_funnel`（instagram，2026-11-01→12-05）：`resolver_succeeded` 147；`resolver_failed` = `resolver_http_unavailable` 26 + `source_unavailable` 11。
+  - 26 条 `resolver_http_unavailable` 中 23 条集中在 **11-19→11-22 RapidAPI 5xx 故障窗口**；剔除该窗口后解析成功率 147/150 = **98%**；含用户提交的私密/删除链接为 147/161 = **91%**；整月含故障窗口为 80%。
+- 匿名真实探测（`traffic_class=release_qa`）：IG-01、IG-02 两条公开 Reel 均返回完整转录（32s / 18s，印尼语被识别）；IG-03（实测 336 秒）正确触发 "Over 5 min — Pro required"；`/p/` 视频帖解析成功但 ASR `provider_task_failed`（干净报错，不计额度）；非法 shortcode 返回 422 `source_unavailable`，不计额度。
+- 额度：RapidAPI 本周期（11-28→12-05）仅 68 次调用 / 6000；匿名 Free 3 次/天、5 分钟内。增长到约 150 次/天时需升级 RapidAPI 套餐（$5 = 22,000/月）。
+- 未跑的项：46 条受控样本 ≥90% 闸门需要隔离环境 + 付费 ASR，本轮未执行；以生产数据 + 实测探测替代，并设定回滚条件。
+
+### 回滚条件
+
+- 若连续 7 天 instagram `resolver_successes / (resolver_successes + resolver_http_unavailable)` < 70%，把 IG 页改回 `index:false` 并移出 sitemap，再排查解析商。
+
+### 其他
+
+- 未改支付、未改生产 secret、未开 `PRELAUNCH_OPEN_ACCESS`、未做外部提交。
+- 待用户在 GSC 对 `/instagram-transcript-generator`、`/blog/transcribe-tiktok-video`、`/use-cases/tiktok-video-to-text` 手动 Request indexing。
+
+### 上线前核对（构建产物，`npm run check` 全绿后扫 `.next/server/app`）
+
+- 53 个 HTML 的 `<title>` 全部 ≤60 字符。上线前 46 个 sitemap 页中有 33 个超长（已逐页核对 HEAD 源码）；首轮替换后仍超标/漏掉的 3 个（`/tools/srt-to-word`、`/use-cases/tiktok-content-repurposing`、未渲染的 `extract-audio-from-video`）由新增的标题回归测试抓出并一并修正。
+- sitemap 47 个 URL 全部可从首页 HTML 一次点击到达；IG 页脚链接出现在所有带页脚的页面。
+- IG 页：`robots=index, follow`、canonical 自指、单一 H1、JSON-LD 为 SoftwareApplication + HowTo + FAQPage；`/account`、`/library`、`/batch`、`/pro/success` 仍为 `noindex, nofollow`。
+- sitemap `lastmod`：本批实际改动 title/description/正文/FAQ 的 37 个 URL 统一为 2026-12-06；仅页脚模板变化、自身内容未变的页面不 bump（`/tools`、`/blog/transcribe-tiktok-video`、`/tools/vtt-to-word`、`/tools/srt-time-shifter`、法务页）。
+- 新增回归测试：IG 页 robots 契约 + sitemap 条目；全站标题（工具/用例/博客/搜索意图）≤60。sitemap 既有测试的日期断言按真实改动更新，未删除或跳过。
+- 博客 `/blog/instagram-reel-to-text` 中 “Instagram support is still in beta” 一句已改为中性表述；`landing_type=transcript_beta` 事件值保留，以保证 D1 漏斗时间序列连续。
+
 ## 2026-08-04｜GA4 可读性恢复阶段 1（生产已验证，等待标准报表入账）
 
 ### 事实与判断

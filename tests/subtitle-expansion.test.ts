@@ -77,11 +77,10 @@ test("subtitle workflow primitives clean, merge, and shift without corrupting cu
 test("the second subtitle batch has seven distinct, substantive, indexable tools", () => {
   const routes = sitemap();
   const tools = SECOND_BATCH.map((slug) => FUNNEL_TOOLS.find((tool) => tool.slug === slug));
-  const updatedForRepairLinks = new Set([
-    "srt-to-vtt",
-    "vtt-to-txt",
-    "subtitle-converter",
-  ]);
+  // 2026-12-06 on-page batch: titles of all seven tools were shortened to fit
+  // 60 characters with the brand suffix, and srt-to-vtt, vtt-to-srt, srt-to-txt,
+  // and subtitle-converter also gained task-specific FAQs.
+  const ONPAGE_BATCH_DATE = "2026-12-06";
 
   assert.ok(tools.every(Boolean));
   assert.equal(new Set(tools.map((tool) => tool!.meta.title)).size, SECOND_BATCH.length);
@@ -95,13 +94,7 @@ test("the second subtitle batch has seven distinct, substantive, indexable tools
       (route) => route.url === `https://reeltranscript.com/tools/${tool!.slug}`,
     );
     assert.ok(entry, `${tool!.slug} is missing from the sitemap`);
-    assert.equal(
-      entry.lastModified,
-      tool!.slug === "subtitle-converter"
-        ? "2026-10-11"
-        : updatedForRepairLinks.has(tool!.slug)
-          ? "2026-09-28"
-          : "2026-09-14",
-    );
+    // vtt-to-word was not touched by the batch and keeps its original release date.
+    assert.equal(entry.lastModified, tool!.slug === "vtt-to-word" ? "2026-09-14" : ONPAGE_BATCH_DATE);
   }
 });

@@ -3,16 +3,18 @@ import { SeoLanding } from "@/components/sections/SeoLanding";
 import { safeJsonLd } from "@/lib/json-ld";
 
 export const metadata: Metadata = {
-  title: "Free Instagram Reel Transcript Generator — No Sign-Up",
+  title: "Instagram Transcript Generator — Free",
   description:
-    "Paste a public Instagram Reel link and get its spoken audio as editable text. Free, no account needed. Beta — public Reels only.",
+    "Paste a public Instagram Reel link and get its spoken audio as editable text. Free, no account needed. Public Reels only.",
   alternates: { canonical: "/instagram-transcript-generator" },
-  // Stays out of the index until the real-URL resolver success rate clears the
-  // launch gate (productList/reeltranscript/02, experiment #1). Flip this, add
-  // the route to STATIC_ROUTES, and drop it from SITEMAP_EXCLUDE together.
-  robots: { index: false, follow: true },
+  // Released to the index on 2026-12-06 (user decision after functional review).
+  // Evidence: production funnel 2026-11-01→12-05 shows 147/150 resolver successes
+  // outside the Nov 19-22 RapidAPI outage, plus clean live probes (see
+  // operations/logs/operations-log.md). Roll back to index:false if the
+  // instagram resolver success rate stays below 70% over 7 days.
+  robots: { index: true, follow: true },
   openGraph: {
-    title: "Free Instagram Reel Transcript Generator — No Sign-Up",
+    title: "Instagram Transcript Generator — Free",
     description: "Paste a public Reel link and turn its spoken audio into text.",
     url: "/instagram-transcript-generator",
   },
@@ -44,6 +46,22 @@ const FAQ = [
   {
     q: "Can I get subtitles with timestamps?",
     a: "Timestamped .srt export is a Pro feature, and it is offered only when the transcription step actually returns reliable segment times for that clip.",
+  },
+  {
+    q: "Is there an Instagram transcript generator with no login?",
+    a: "Yes. This one works without an account on the free tier: three transcripts a day, up to five minutes each, exported as .txt. Signing in adds a Library and Pro features, but it is not required to read or copy the text.",
+  },
+  {
+    q: "Can I transcribe a Reel from a private Instagram account?",
+    a: "No. Private, deleted, age-restricted, and region-locked Reels cannot be accessed, and the tool never asks for your Instagram login. Only publicly viewable Reels work.",
+  },
+  {
+    q: "Why did my Reel fail with \"private, deleted, or unsupported\"?",
+    a: "The fetch step could not reach the video. Check that the link opens in a logged-out browser window, that it points to a single Reel rather than a profile, and that the post is public. Failed fetches are not counted against your daily allowance.",
+  },
+  {
+    q: "Can I transcribe Reels spoken in other languages?",
+    a: "Yes. Spoken language is detected automatically and the transcript comes back in the language that was spoken. Translation into another language is a separate step.",
   },
 ];
 
@@ -113,11 +131,11 @@ export default function InstagramTranscriptGeneratorPage() {
         dangerouslySetInnerHTML={{ __html: safeJsonLd(structuredData) }}
       />
       <SeoLanding
-        h1="Instagram Reel"
-        h1Accent="Transcript Generator"
+        h1="Instagram Transcript"
+        h1Accent="Generator for Reels"
         subhead="Paste a public Instagram Reel link and turn its spoken audio into searchable text. Free, no account needed — public Reels only."
         placeholder="https://www.instagram.com/reel/..."
-        platform="Instagram Beta"
+        platform="Instagram"
         currentSlug="/instagram-transcript-generator"
       >
         <h2>From a Reel link to text you can actually edit</h2>
@@ -163,7 +181,7 @@ export default function InstagramTranscriptGeneratorPage() {
 
         <h2>Honest limits</h2>
         <p>
-          Instagram support is still in beta, and we would rather say so plainly than let you find
+          Instagram support has real limits, and we would rather say so plainly than let you find
           out on a link that matters. Private, deleted, age-restricted, and region-locked Reels
           cannot be accessed at all. Speech buried under loud music transcribes poorly, and a Reel
           with no talking has nothing to transcribe.

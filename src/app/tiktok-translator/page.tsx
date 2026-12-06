@@ -4,7 +4,7 @@ import { safeJsonLd } from "@/lib/json-ld";
 import { PUBLIC_FEATURES } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "TikTok Translator — Translate Video to Bilingual Subtitles",
+  title: "TikTok Translator — Bilingual Subtitles",
   description:
     "Paste a public TikTok URL, translate its spoken audio into editable bilingual segments, and download translated or bilingual SRT subtitles.",
   alternates: { canonical: "/tiktok-translator" },
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     ? { index: true, follow: true }
     : { index: false, follow: false },
   openGraph: {
-    title: "TikTok Translator — Bilingual Transcript & SRT",
+    title: "TikTok Translator — Bilingual Subtitles",
     description: "Translate a public TikTok into editable, timestamp-aligned bilingual subtitles.",
     url: "/tiktok-translator",
   },

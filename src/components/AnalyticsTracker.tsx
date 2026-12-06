@@ -46,6 +46,8 @@ export function AnalyticsTracker() {
       if (pathname === "/use-cases") return { platform: "tiktok", workflow_mode: "guided", landing_type: "use_case_hub" };
       if (pathname.startsWith("/use-cases/")) return { platform: "tiktok", workflow_mode: "guided", landing_type: "use_case", landing_slug: pathname.slice(11) };
       if (pathname === "/blog" || pathname.startsWith("/blog/")) return { platform: "tiktok", workflow_mode: "content", landing_type: "guide" };
+      // The page left beta on 2026-12-06, but the stored landing_type stays "transcript_beta"
+      // so funnel time series in D1 keep one continuous segment.
       if (pathname === "/instagram-transcript-generator") return { platform: "instagram", workflow_mode: "single", landing_type: "transcript_beta" };
       return null;
     },

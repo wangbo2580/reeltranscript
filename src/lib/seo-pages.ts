@@ -31,7 +31,7 @@ export const SEO_CARDS: SeoCard[] = [
   { href: SEARCH_INTENTS.transcriptApi.owner, title: SEARCH_INTENTS.transcriptApi.label, desc: "Request early access for agent, RAG, and automation workflows" },
   { href: "/use-cases", title: "TikTok Transcript Workflows", desc: "Use transcripts for AI, research, ad review, repurposing, and batch analysis" },
   { href: "/tiktok-transcript-generator-alternatives", title: "TikTok Transcript Tool Comparison", desc: "Compare free limits, pricing, batch workflows, exports, and storage" },
-  { href: "/instagram-transcript-generator", title: "Instagram Reel Transcript", desc: "Public Reel transcription in beta" },
+  { href: "/instagram-transcript-generator", title: "Instagram Transcript", desc: "Turn a public Reel link into editable text, no account" },
   { href: "/tools/mp3-to-text", title: "MP3 to Text", desc: "Upload an audio file for transcription" },
 ];
 
@@ -49,7 +49,7 @@ export const BLOG_POSTS: BlogMeta[] = [
     slug: "how-to-get-tiktok-transcript",
     title: "How to Get a TikTok Transcript (3 Ways)",
     description:
-      "Three ways to turn a TikTok video into text in 2026 — a free transcript tool, TikTok's own captions, and manual transcription — with the pros and cons of each.",
+      "Three ways to turn a TikTok video into text in 2026 — a free transcript tool, TikTok's own captions, and manual transcription — with pros and cons.",
     date: "2026-09-03",
     index: true,
   },
@@ -57,7 +57,7 @@ export const BLOG_POSTS: BlogMeta[] = [
     slug: "instagram-reel-to-text",
     title: "How to Convert an Instagram Reel to Text",
     description:
-      "Turn a public Instagram Reel into text: the exact steps, which link formats work, which Reels cannot be reached, and what to do when a transcript comes back empty.",
+      "Turn a public Instagram Reel into text: the exact steps, which links work, which Reels cannot be reached, and what to do when a transcript is empty.",
     date: "2026-06-16",
     // Rewritten 2026-07-29 from ~257 to ~940 words and opened to indexing. The
     // original was too thin to deserve an index slot on a new domain.
@@ -85,6 +85,7 @@ export const STATIC_ROUTES = [
     : []),
   "/tiktok-transcript-with-timestamps",
   "/tiktok-transcript-generator-alternatives",
+  "/instagram-transcript-generator",
   "/tiktok-script-extractor",
   "/tiktok-transcript-api",
   "/use-cases",
