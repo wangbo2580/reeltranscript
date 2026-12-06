@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { SeoLanding } from "@/components/sections/SeoLanding";
 import { safeJsonLd } from "@/lib/json-ld";
 
@@ -190,7 +191,15 @@ export default function InstagramTranscriptGeneratorPage() {
           Transcription is automatic, so expect the usual machine-transcription mistakes on proper
           nouns, slang, and strong accents — read it before you publish it. When a link fails, the
           error message says whether the fetch step or the transcription step failed, so you are
-          not left guessing.
+          not left guessing. The{" "}
+          <Link
+            href="/blog/instagram-reel-to-text"
+            className="text-irislight underline decoration-iris/35 underline-offset-4"
+          >
+            guide to converting a Reel to text
+          </Link>{" "}
+          covers which link formats work and what to do when a transcript comes back thin or
+          empty.
         </p>
 
         <h2>Privacy</h2>
