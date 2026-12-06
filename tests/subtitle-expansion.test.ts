@@ -94,7 +94,7 @@ test("the second subtitle batch has seven distinct, substantive, indexable tools
       (route) => route.url === `https://reeltranscript.com/tools/${tool!.slug}`,
     );
     assert.ok(entry, `${tool!.slug} is missing from the sitemap`);
-    // vtt-to-word was not touched by the batch and keeps its original release date.
-    assert.equal(entry.lastModified, tool!.slug === "vtt-to-word" ? "2026-09-14" : ONPAGE_BATCH_DATE);
+    // vtt-to-word kept its title, but its page changed in the batch (HowTo node).
+    assert.equal(entry.lastModified, ONPAGE_BATCH_DATE);
   }
 });

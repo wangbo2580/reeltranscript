@@ -11,8 +11,8 @@ import {
   type ToolSection,
   type ToolFaq,
 } from "@/lib/funnel-tools";
-import { SITE } from "@/lib/site";
 import { safeJsonLd } from "@/lib/json-ld";
+import { toolJsonLd } from "@/lib/tool-json-ld";
 
 type Props = {
   slug: string;
@@ -70,53 +70,9 @@ export function ToolLanding({ slug, h1, h1Accent, subhead, steps, sections, faqs
     )
     .slice(0, 7);
 
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "SoftwareApplication",
-        "@id": `${SITE.url}${href}#software`,
-        name: `${h1} ${h1Accent} — ReelTranscript`,
-        applicationCategory: "MultimediaApplication",
-        operatingSystem: "Web",
-        offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-        url: `${SITE.url}${href}`,
-      },
-      {
-        "@type": "BreadcrumbList",
-        "@id": `${SITE.url}${href}#breadcrumb`,
-        itemListElement: [
-          {
-            "@type": "ListItem",
-            position: 1,
-            name: "ReelTranscript",
-            item: SITE.url,
-          },
-          {
-            "@type": "ListItem",
-            position: 2,
-            name: "Tools",
-            item: `${SITE.url}/tools`,
-          },
-          {
-            "@type": "ListItem",
-            position: 3,
-            name: `${h1} ${h1Accent}`,
-            item: `${SITE.url}${href}`,
-          },
-        ],
-      },
-      {
-        "@type": "FAQPage",
-        "@id": `${SITE.url}${href}#faq`,
-        mainEntity: faqs.map((f) => ({
-          "@type": "Question",
-          name: f.q,
-          acceptedAnswer: { "@type": "Answer", text: f.a },
-        })),
-      },
-    ],
-  };
+  // One node per visible block: the tool, the breadcrumb, the How It Works steps,
+  // and the FAQ section (see toolJsonLd for the HowTo caveat).
+  const jsonLd = toolJsonLd({ slug, h1, h1Accent, steps, faqs });
 
   return (
     <>

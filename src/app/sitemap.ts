@@ -44,11 +44,12 @@ const ONPAGE_BATCH_DATE = "2026-12-06";
 const TOOL_LAST_MODIFIED: Partial<Record<(typeof LAUNCH_TOOLS)[number], string>> = {
   // Titles shortened to fit 60 characters with the brand suffix; six tools
   // also gained task-specific FAQs (srt-to-vtt, vtt-to-srt, srt-to-txt,
-  // subtitle-converter, mp3-to-text, video-to-mp3).
+  // subtitle-converter, mp3-to-text, video-to-mp3); every tool page gained a
+  // HowTo node mirroring its visible steps.
   "srt-to-vtt": ONPAGE_BATCH_DATE,
   "vtt-to-txt": ONPAGE_BATCH_DATE,
   "srt-to-word": ONPAGE_BATCH_DATE,
-  "vtt-to-word": "2026-09-14",
+  "vtt-to-word": ONPAGE_BATCH_DATE,
   "srt-to-pdf": ONPAGE_BATCH_DATE,
   "vtt-to-pdf": ONPAGE_BATCH_DATE,
   "subtitle-converter": ONPAGE_BATCH_DATE,
@@ -60,7 +61,7 @@ const TOOL_LAST_MODIFIED: Partial<Record<(typeof LAUNCH_TOOLS)[number], string>>
   "video-to-mp3": ONPAGE_BATCH_DATE,
   "remove-timestamps-from-transcript": ONPAGE_BATCH_DATE,
   "merge-srt-files": ONPAGE_BATCH_DATE,
-  "srt-time-shifter": "2026-09-18",
+  "srt-time-shifter": ONPAGE_BATCH_DATE,
 };
 
 function getRoutePriority(route: string): number {

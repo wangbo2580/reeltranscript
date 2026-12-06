@@ -35,6 +35,14 @@
 - 新增回归测试：IG 页 robots 契约 + sitemap 条目；全站标题（工具/用例/博客/搜索意图）≤60。sitemap 既有测试的日期断言按真实改动更新，未删除或跳过。
 - 博客 `/blog/instagram-reel-to-text` 中 “Instagram support is still in beta” 一句已改为中性表述；`landing_type=transcript_beta` 事件值保留，以保证 D1 漏斗时间序列连续。
 
+### 追加（同日晚）：工具页 HowTo JSON-LD（第二个提交）
+
+- 16 个已渲染工具页的 JSON-LD 增加 HowTo 节点，步骤与页面可见的 “How It Works” 侧栏逐条一致（抽成 `src/lib/tool-json-ld.ts`，新增契约测试覆盖全部 16 页）；构建产物核对：16/16 页均为 SoftwareApplication + BreadcrumbList + HowTo(3 步) + FAQPage。
+- 如实说明：Google 自 2023-09 起不再展示 HowTo 富结果，FAQ 富结果也只对政府/健康站显示，所以这两类 schema 对 Google SERP 没有直接收益。补 HowTo 是因为此前承诺 “补 HowTo/FAQ”，且它只是可见步骤的结构化表达；真正的增量来自 IG 放开、标题与内链。
+- sitemap：`/tools/vtt-to-word`、`/tools/srt-time-shifter` 因本次改动 lastmod 置为 2026-12-06（标题未变但页面变了）。
+- 仍未做（下一批）：工具页 “示例输入→输出” 内容块、博客文章页 Article JSON-LD。
+- 第一个提交 `ead693e` 已推送 origin，`main` 已快进并推送。
+
 ## 2026-08-04｜GA4 可读性恢复阶段 1（生产已验证，等待标准报表入账）
 
 ### 事实与判断

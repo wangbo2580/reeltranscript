@@ -7,6 +7,7 @@ import { USE_CASES } from "../src/content/use-cases";
 import { FUNNEL_TOOLS } from "../src/lib/funnel-tools";
 import { BLOG_POSTS } from "../src/lib/seo-pages";
 import { SEARCH_INTENTS } from "../src/lib/search-intents";
+import { toolJsonLd } from "../src/lib/tool-json-ld";
 
 // 2026-12-06 on-page batch: titles were shortened to fit 60 characters with the
 // " | ReelTranscript" suffix, six tools gained task-specific FAQs, and the
@@ -53,8 +54,8 @@ test("the current eight-page attack batch is indexable and dated to its real rel
     ["/use-cases/tiktok-transcript-for-ugc-agencies", ONPAGE_BATCH_DATE],
     ["/tools/remove-timestamps-from-transcript", ONPAGE_BATCH_DATE],
     ["/tools/merge-srt-files", ONPAGE_BATCH_DATE],
-    // Untouched by the batch: still its original release date.
-    ["/tools/srt-time-shifter", "2026-09-18"],
+    // srt-time-shifter kept its title but gained the HowTo node in the same batch.
+    ["/tools/srt-time-shifter", ONPAGE_BATCH_DATE],
   ]);
 
   for (const [path, expectedDate] of expectedDates) {
@@ -152,5 +153,34 @@ test("every indexable page title fits 60 characters with the brand suffix", () =
       title.length + suffix.length <= 60,
       `title too long (${title.length + suffix.length}): ${title}`,
     );
+  }
+});
+
+test("every rendered tool page ships JSON-LD that mirrors its visible blocks", () => {
+  // extract-audio-from-video is a disabled duplicate slug (not rendered, not in the sitemap).
+  const tools = FUNNEL_TOOLS.filter((tool) => tool.slug !== "extract-audio-from-video");
+  assert.equal(tools.length, 16);
+
+  for (const tool of tools) {
+    const graph = toolJsonLd({
+      slug: tool.slug,
+      h1: tool.hero.h1,
+      h1Accent: tool.hero.h1Accent,
+      steps: tool.steps,
+      faqs: tool.faqs,
+    })["@graph"];
+    assert.deepEqual(
+      graph.map((node) => node["@type"]),
+      ["SoftwareApplication", "BreadcrumbList", "HowTo", "FAQPage"],
+      tool.slug,
+    );
+    assert.equal(graph[0].url, `https://reeltranscript.com/tools/${tool.slug}`);
+    // The HowTo node must say exactly what the visible How It Works sidebar says.
+    assert.equal(graph[2].step.length, tool.steps.length);
+    assert.deepEqual(
+      graph[2].step.map((step: { name: string; text: string; position: number }) => [step.position, step.name, step.text]),
+      tool.steps.map((step) => [Number(step.n), step.t, step.d]),
+    );
+    assert.equal(graph[3].mainEntity.length, tool.faqs.length);
   }
 });
