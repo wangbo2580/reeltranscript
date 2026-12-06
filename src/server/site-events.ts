@@ -1,4 +1,9 @@
-import type { AppEnv } from "@/server/env";
+import type { getEnv } from "@/server/env";
+
+// The recorder types env off the Worker runtime bindings handed to routes by
+// getEnv(), so it stays coupled to the deployed D1 binding (DB) without
+// re-declaring them here.
+type SiteEventEnv = ReturnType<typeof getEnv>;
 
 // First-party site measurement (shipsite_events in D1). This module is the
 // single write path for the site's event record: the route in
@@ -51,7 +56,7 @@ function cleanPath(value: unknown): string {
 }
 
 /** Shipsite release/traffic tags ride along on every event as props.analyticsTags. */
-function cleanAnalyticsTags(value: unknown): string[] {
+function cleanAnalyticsTags(value: readonly unknown[]): string[] {
   const tags: string[] = [];
   for (const tag of value) {
     if (typeof tag !== "string") continue;
@@ -107,7 +112,7 @@ function newEventId(): string {
 }
 
 /** Single write path: stamps occurred_at and inserts one shipsite_events row. */
-export async function recordSiteEvent(env: AppEnv, event: SiteEventInput): Promise<string> {
+export async function recordSiteEvent(env: SiteEventEnv, event: SiteEventInput): Promise<string> {
   const id = newEventId();
   await env.DB.prepare(
     `INSERT INTO shipsite_events (id, name, path, props, occurred_at)
@@ -119,7 +124,7 @@ export async function recordSiteEvent(env: AppEnv, event: SiteEventInput): Promi
 }
 
 /** Fire-and-forget reporting from server code paths; never fails the user flow. */
-export async function recordSiteEventSafely(env: AppEnv, event: SiteEventInput): Promise<void> {
+export async function recordSiteEventSafely(env: SiteEventEnv, event: SiteEventInput): Promise<void> {
   try {
     await recordSiteEvent(env, event);
   } catch (error) {
