@@ -58,6 +58,9 @@ export function LibraryClient() {
   const [viewMode, setViewMode] = useState<TranscriptViewMode>("plain");
   const [highlightedSegment, setHighlightedSegment] = useState<number | null>(null);
   const [copied, setCopied] = useState(false);
+  const [shareUrl, setShareUrl] = useState<string | null>(null);
+  const [shareBusy, setShareBusy] = useState(false);
+  const [shareCopied, setShareCopied] = useState(false);
   const [draftsLoading, setDraftsLoading] = useState(false);
   const [draftsError, setDraftsError] = useState("");
   const draftRequest = useRef(0);
@@ -85,6 +88,8 @@ export function LibraryClient() {
       if (!append) {
         draftRequest.current += 1;
         setSelected(null);
+        setShareUrl(null);
+        setShareCopied(false);
         setDraftsLoading(false);
       }
       setTotal(body.total);
@@ -127,6 +132,8 @@ export function LibraryClient() {
     if (selected?.id === item.id) {
       draftRequest.current += 1;
       setSelected(null);
+      setShareUrl(null);
+      setShareCopied(false);
     }
   }
 
@@ -176,6 +183,9 @@ export function LibraryClient() {
     setDraftsLoading(item.translationDrafts.length > 0);
     setViewMode("plain");
     setHighlightedSegment(null);
+    setShareUrl(null);
+    setShareCopied(false);
+    setShareBusy(false);
     setDraftTitle(item.title ?? "");
     setDraftTags(item.tags.join(", "));
     setDraftTranscript(item.transcript);
@@ -241,6 +251,53 @@ export function LibraryClient() {
       format: "txt",
       result_type: "saved_transcript",
       outcome: "succeeded",
+    });
+  }
+
+  async function enableShare(item: LibraryItem) {
+    setShareBusy(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/library/${item.id}/share`, {
+        method: "POST",
+        credentials: "include",
+      });
+      const body = (await response.json().catch(() => null)) as { shareUrl?: string; error?: string } | null;
+      if (!response.ok || !body?.shareUrl) {
+        throw new Error(body?.error || "Could not create a share link.");
+      }
+      setShareUrl(body.shareUrl);
+      setShareCopied(false);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not create a share link.");
+    } finally {
+      setShareBusy(false);
+    }
+  }
+
+  async function disableShare(item: LibraryItem) {
+    setShareBusy(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/library/${item.id}/share`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+      if (!response.ok) throw new Error("Could not turn off sharing.");
+      setShareUrl(null);
+      setShareCopied(false);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not turn off sharing.");
+    } finally {
+      setShareBusy(false);
+    }
+  }
+
+  function copyShareLink() {
+    if (!shareUrl) return;
+    navigator.clipboard.writeText(shareUrl).then(() => {
+      setShareCopied(true);
+      window.setTimeout(() => setShareCopied(false), 1_500);
     });
   }
 
@@ -442,7 +499,44 @@ export function LibraryClient() {
                 >
                   Compare 2+ videos
                 </Link>
+                {shareUrl ? (
+                  <button
+                    type="button"
+                    onClick={() => void disableShare(selected)}
+                    disabled={shareBusy}
+                    className="rounded-lg border border-red-400/30 px-3.5 py-2 text-xs font-medium text-red-300 disabled:opacity-60"
+                  >
+                    Turn off sharing
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => void enableShare(selected)}
+                    disabled={shareBusy}
+                    className="rounded-lg border border-iris/50 px-3.5 py-2 text-xs font-semibold text-irislight disabled:opacity-60"
+                  >
+                    {shareBusy ? "Working…" : "Share read-only link"}
+                  </button>
+                )}
               </div>
+              {shareUrl ? (
+                <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-linesub bg-canvas/40 p-3">
+                  <input
+                    readOnly
+                    value={shareUrl}
+                    aria-label="Read-only share link"
+                    onFocus={(event) => event.currentTarget.select()}
+                    className="min-h-10 min-w-0 flex-1 rounded-lg border border-line bg-canvas px-3 text-xs text-body"
+                  />
+                  <button
+                    type="button"
+                    onClick={copyShareLink}
+                    className="rounded-lg bg-iris px-3.5 py-2 text-xs font-semibold text-white"
+                  >
+                    {shareCopied ? "Copied ✓" : "Copy link"}
+                  </button>
+                </div>
+              ) : null}
               <TranscriptBody
                 transcript={selected.transcript}
                 segments={selected.timestamps}
