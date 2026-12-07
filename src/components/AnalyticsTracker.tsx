@@ -13,6 +13,7 @@ import {
   trackEventOncePerSession,
   trackEventOncePerSessionWithKey,
 } from "@/lib/analytics";
+import { installSiteEventBridge, reportSiteEvent } from "@/lib/site-events";
 import { useAuth } from "@/lib/useAuth";
 
 const AUTH_EVENT_COOKIE = "rt_auth_event";
@@ -21,6 +22,7 @@ export function AnalyticsTracker() {
   const pathname = usePathname();
   const auth = useAuth();
   const lastPageView = useRef("");
+  const lastSiteEventPath = useRef<string | null>(null);
 
   const loginState = auth.loading
     ? "unknown"
@@ -53,6 +55,24 @@ export function AnalyticsTracker() {
     },
     [pathname],
   );
+
+  useEffect(() => {
+    installSiteEventBridge();
+  }, []);
+
+  // site_events page_view fires on client-side route changes only — never on
+  // the initial page load, which the server-side record already captures.
+  useEffect(() => {
+    if (lastSiteEventPath.current === null) {
+      lastSiteEventPath.current = pathname;
+      return;
+    }
+    if (lastSiteEventPath.current === pathname) return;
+    lastSiteEventPath.current = pathname;
+    reportSiteEvent("page_view", {
+      page_path: safePagePath(window.location),
+    });
+  }, [pathname]);
 
   const syncGa = useCallback(() => {
     if (!window.gtag) return;
