@@ -1,0 +1,94 @@
+// Shared client flow for local-file transcription: upload to /api/upload
+// (temporary R2 storage), then transcribe via /api/transcribe with the same
+// ASR, quota, and /api/export/* endpoints used by URL transcription.
+export type UploadedTranscript = {
+  transcript: string;
+  language?: string;
+  timestamps?: Array<{ start: number; end: number; text: string }>;
+  durationSec?: number;
+  creditJobId?: string | null;
+};
+
+// Read duration locally for instant UX (the server still enforces the real
+// limit after ASR). Returns 0 when metadata is unavailable.
+export function readAudioDuration(blob: Blob): Promise<number> {
+  return new Promise((resolve) => {
+    const el = document.createElement("audio");
+    el.preload = "metadata";
+    el.onloadedmetadata = () => {
+      URL.revokeObjectURL(el.src);
+      resolve(Number.isFinite(el.duration) ? el.duration : 0);
+    };
+    el.onerror = () => {
+      URL.revokeObjectURL(el.src);
+      resolve(0);
+    };
+    el.src = URL.createObjectURL(blob);
+  });
+}
+
+async function errorMessage(response: Response, fallback: string): Promise<string> {
+  const body = (await response.json().catch(() => null)) as { error?: string } | null;
+  return body?.error || fallback;
+}
+
+export async function uploadAndTranscribe(
+  blob: Blob,
+  filename: string,
+  options: { durationSec?: number } = {},
+): Promise<UploadedTranscript> {
+  const form = new FormData();
+  form.append("file", blob, filename);
+  const up = await fetch("/api/upload", { method: "POST", body: form });
+  if (!up.ok) {
+    throw new Error(
+      await errorMessage(up, "Upload failed. Please try a smaller or different file."),
+    );
+  }
+  const { fileKey } = (await up.json()) as { fileKey: string };
+
+  const durationSec =
+    typeof options.durationSec === "number" && options.durationSec > 0
+      ? Math.round(options.durationSec)
+      : undefined;
+  const res = await fetch("/api/transcribe", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ fileKey, durationSec, workflowMode: "single" }),
+  });
+  if (!res.ok) {
+    throw new Error(await errorMessage(res, "Transcription failed. Please try another file."));
+  }
+  return (await res.json()) as UploadedTranscript;
+}
+
+// Download a gated timestamped subtitle export from /api/export/srt or /api/export/vtt.
+export async function downloadSubtitleExport(
+  format: "srt" | "vtt",
+  result: UploadedTranscript,
+  filename = "transcript",
+): Promise<void> {
+  if (!result.timestamps?.length) {
+    throw new Error("No timestamps were returned for this transcript.");
+  }
+  const response = await fetch(`/api/export/${format}`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      timestamps: result.timestamps,
+      filename,
+      creditJobId: result.creditJobId,
+    }),
+  });
+  if (!response.ok) {
+    throw new Error(await errorMessage(response, `${format.toUpperCase()} export failed.`));
+  }
+  const blob = await response.blob();
+  const href = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = href;
+  a.download = `${filename}.${format}`;
+  a.click();
+  URL.revokeObjectURL(href);
+}

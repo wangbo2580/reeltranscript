@@ -145,6 +145,7 @@ export function TranscribeTool({
   const [error, setError] = useState<string>("");
   const [result, setResult] = useState<TranscriptResult | null>(null);
   const [copied, setCopied] = useState(false);
+  const [copiedSubtitleFormat, setCopiedSubtitleFormat] = useState<"srt" | "vtt" | null>(null);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const auth = useAuth();
   const pathname = usePathname();
@@ -824,6 +825,23 @@ export function TranscribeTool({
     });
   }
 
+  function handleCopySubtitle(format: "srt" | "vtt") {
+    if (!result?.timestamps?.length || !subtitleExportUnlocked) return;
+    const content = transcriptSegmentsToSubtitle(result.timestamps, format);
+    navigator.clipboard.writeText(content).then(() => {
+      setCopiedSubtitleFormat(format);
+      trackEvent("result_copy", {
+        platform: detectPlatform(sourceUrl),
+        surface: track,
+        workflow_mode: "single",
+        result_type: "ai_transcribed_subtitle",
+        format,
+        outcome: "succeeded",
+      });
+      setTimeout(() => setCopiedSubtitleFormat(null), 2000);
+    });
+  }
+
   function handleDownloadTxt() {
     if (!result) return;
     downloadBlob(new Blob([result.transcript], { type: "text/plain;charset=utf-8" }), "transcript.txt");
@@ -1146,7 +1164,7 @@ export function TranscribeTool({
                 onClick={handleCopy}
                 className="rounded-lg border border-line px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:border-iris hover:text-body"
               >
-                {copied ? "Copied ✓" : "Copy"}
+                {copied ? "Copied ✓" : "Copy TXT"}
               </button>
               <button
                 type="button"
@@ -1179,6 +1197,31 @@ export function TranscribeTool({
                     const locked = !subtitleExportUnlocked;
                     return (
                       <button
+                        key={`copy-${format}`}
+                        type="button"
+                        disabled={locked}
+                        title={
+                          locked
+                            ? "SRT/VTT copy unlocks with the 200-minute pack or Pro. TXT copy stays free."
+                            : undefined
+                        }
+                        onClick={() => {
+                          if (!locked) handleCopySubtitle(format);
+                        }}
+                        className="rounded-lg border border-iris/50 px-3 py-1.5 text-xs font-medium text-irislight transition-colors hover:bg-iris/[0.08] disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        {locked
+                          ? `🔒 Copy .${format}`
+                          : copiedSubtitleFormat === format
+                            ? "Copied ✓"
+                            : `Copy .${format}`}
+                      </button>
+                    );
+                  })}
+                  {(["srt", "vtt"] as const).map((format) => {
+                    const locked = !subtitleExportUnlocked;
+                    return (
+                      <button
                         key={format}
                         type="button"
                         disabled={locked || downloadingFormat !== null}
@@ -1207,7 +1250,7 @@ export function TranscribeTool({
 
           {!subtitleExportUnlocked && result.timestamps?.length ? (
             <p className="mb-3 text-[11px] leading-5 text-muted">
-              {`🔒 SRT/VTT subtitle export is locked on the free plan. TXT copy and download stay free — unlock SRT/VTT with the 200-minute pack (${PRICE.creditPack}) or Pro (${PRICE.proMonthly}/month, ${PRICE.proAnnual}/year).`}{" "}
+              {`🔒 SRT/VTT subtitle copy and download are locked on the free plan. TXT copy and download stay free — unlock SRT/VTT with the 200-minute pack (${PRICE.creditPack}) or Pro (${PRICE.proMonthly}/month, ${PRICE.proAnnual}/year).`}{" "}
               <Link
                 href="/#pricing"
                 onClick={() =>
