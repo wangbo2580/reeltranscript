@@ -6,6 +6,7 @@ import { failureCategory, trackEvent } from "@/lib/analytics";
 import { PRICE, RESULT_DISCLAIMER } from "@/lib/site";
 import { useAuth } from "@/lib/useAuth";
 import { TranscriptBody, type TranscriptViewMode } from "@/components/results/TranscriptBody";
+import { ToolBridge } from "@/components/tools/ToolBridge";
 
 type TranscriptResult = {
   transcript: string;
@@ -43,6 +44,7 @@ export function FileTranscribeTool() {
   const [result, setResult] = useState<TranscriptResult | null>(null);
   const [copied, setCopied] = useState(false);
   const [downloadingSrt, setDownloadingSrt] = useState(false);
+  const [downloadingVtt, setDownloadingVtt] = useState(false);
   const [viewMode, setViewMode] = useState<TranscriptViewMode>("plain");
   const fileRef = useRef<HTMLInputElement>(null);
   const auth = useAuth();
@@ -187,11 +189,12 @@ export function FileTranscribeTool() {
     });
   }
 
-  async function handleDownloadSrt() {
+  async function handleDownloadSubtitles(format: "srt" | "vtt") {
     if (!result?.timestamps?.length) return;
-    setDownloadingSrt(true);
+    if (format === "srt") setDownloadingSrt(true);
+    else setDownloadingVtt(true);
     try {
-      const response = await fetch("/api/export/srt", {
+      const response = await fetch(`/api/export/${format}`, {
         method: "POST",
         credentials: "include",
         headers: { "content-type": "application/json" },
@@ -203,26 +206,27 @@ export function FileTranscribeTool() {
       });
       if (!response.ok) {
         const body = (await response.json().catch(() => null)) as { error?: string } | null;
-        throw new Error(body?.error || "SRT export failed.");
+        throw new Error(body?.error || `${format.toUpperCase()} export failed.`);
       }
       const blob = await response.blob();
       const href = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = href;
-      a.download = "transcript.srt";
+      a.download = `transcript.${format}`;
       a.click();
       URL.revokeObjectURL(href);
       trackEvent("result_download", {
         platform: "upload",
         surface: "mp3_to_text",
         workflow_mode: "single",
-        format: "srt",
+        format,
         outcome: "succeeded",
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "SRT export failed.");
+      setError(err instanceof Error ? err.message : `${format.toUpperCase()} export failed.`);
     } finally {
-      setDownloadingSrt(false);
+      if (format === "srt") setDownloadingSrt(false);
+      else setDownloadingVtt(false);
     }
   }
 
@@ -233,7 +237,7 @@ export function FileTranscribeTool() {
         ? "Uploading…"
         : status === "transcribing"
           ? "Transcribing…"
-          : "Choose audio file";
+          : "Upload audio file";
 
   return (
     <div className="relative z-10 w-full text-left">
@@ -255,7 +259,13 @@ export function FileTranscribeTool() {
           className="hidden"
         />
         <p className="mt-3 text-[13px] text-muted">
-          {fileName ? `Selected: ${fileName}` : "MP3, M4A, WAV, AAC, OGG · up to 5 min free"}
+          {fileName ? `Selected: ${fileName}` : "MP3, M4A, WAV, AAC, OGG · up to 5 min free"}{" "}
+          <Link
+            href="/tools/audio-extractor"
+            className="font-semibold text-irislight hover:underline"
+          >
+            Video file? Extract the audio first →
+          </Link>
         </p>
       </div>
 
@@ -287,15 +297,25 @@ export function FileTranscribeTool() {
                 Download .txt
               </button>
               {(auth.plan === "pro" || Boolean(result.creditJobId)) && result.timestamps?.length ? (
+              <>
                 <button
                   type="button"
                   disabled={downloadingSrt}
-                  onClick={handleDownloadSrt}
+                  onClick={() => handleDownloadSubtitles("srt")}
                   className="rounded-lg border border-iris/50 px-3 py-1.5 text-xs font-medium text-irislight transition-colors hover:bg-iris/[0.08] disabled:opacity-60"
                 >
                   {downloadingSrt ? "Preparing…" : "Download .srt"}
                 </button>
-              ) : null}
+                <button
+                  type="button"
+                  disabled={downloadingVtt}
+                  onClick={() => handleDownloadSubtitles("vtt")}
+                  className="rounded-lg border border-iris/50 px-3 py-1.5 text-xs font-medium text-irislight transition-colors hover:bg-iris/[0.08] disabled:opacity-60"
+                >
+                  {downloadingVtt ? "Preparing…" : "Download .vtt"}
+                </button>
+              </>
+            ) : null}
             </div>
           </div>
           <TranscriptBody
@@ -309,7 +329,7 @@ export function FileTranscribeTool() {
           {auth.plan !== "pro" && (
             <div className="mt-4 flex flex-col gap-3 rounded-xl border border-iris/30 bg-overlay p-4 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-[13px] leading-[1.6] text-body">
-                Need 60-min files, timestamped .srt subtitles, and up to 900 minutes/month? Go Pro.
+                Need 60-min files, timestamped .srt/.vtt subtitles, and up to 900 minutes/month? Go Pro.
               </p>
               <Link
                 href="/#pricing"
@@ -323,6 +343,13 @@ export function FileTranscribeTool() {
               </Link>
             </div>
           )}
+
+          <ToolBridge
+            line="Have the SRT? Convert it to VTT, plain text, Word, or PDF with the free subtitle converter."
+            ctaLabel="Open Subtitle Converter"
+            ctaHref="/tools/subtitle-converter"
+            from="mp3-to-text"
+          />
 
           <p className="mt-4 border-t border-linesub pt-3 text-[11px] text-muted">
             ⚠️ {RESULT_DISCLAIMER}
