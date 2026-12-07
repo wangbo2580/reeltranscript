@@ -9,7 +9,9 @@ import { Metrics } from "@/components/sections/Metrics";
 import { Pricing } from "@/components/sections/Pricing";
 import { Faq } from "@/components/sections/Faq";
 import { FinalCta } from "@/components/sections/FinalCta";
+import Link from "next/link";
 import { Divider } from "@/components/ui/Divider";
+import { FileTranscribeTool } from "@/components/tools/FileTranscribeTool";
 import { SITE, FAQS } from "@/lib/site";
 import { safeJsonLd } from "@/lib/json-ld";
 
@@ -55,6 +57,7 @@ const jsonLd = {
         "Compare up to 3 short videos free or 10 with Pro",
         "Export an evidence CSV or client-ready Markdown brief",
         "Transcribe public Instagram Reels",
+        "Upload audio files (MP3, M4A, WAV, AAC, OGG) for transcription",
         "30+ languages auto-detected",
         ".srt and .vtt subtitle export",
       ],
@@ -82,8 +85,29 @@ export default function HomePage() {
       <Header />
       <main id="top">
         <Hero />
-        <Divider />
-        <SampleResult />
+      <Divider />
+      <section id="upload" className="mx-auto w-full max-w-3xl px-4 py-14 sm:py-16">
+        <h2 className="text-center text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+          Or transcribe an uploaded file
+        </h2>
+        <p className="mx-auto mt-3 max-w-xl text-center text-[15px] leading-[1.7] text-body">
+          No link? Upload an MP3, M4A, WAV, AAC, or OGG recording and get the same transcript with
+          TXT export — SRT/VTT subtitles unlock with minute credits or Pro. Free: 3 transcripts a
+          day, up to 5 minutes each. Have a video file?{" "}
+          <Link
+            href="/tools/audio-extractor"
+            className="font-semibold text-irislight hover:underline"
+          >
+            Extract the audio in your browser first
+          </Link>
+          .
+        </p>
+        <div className="mt-8">
+          <FileTranscribeTool />
+        </div>
+      </section>
+      <Divider />
+      <SampleResult />
         <Divider />
         <HowItWorks />
         <Divider />

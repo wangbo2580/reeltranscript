@@ -1,9 +1,17 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { FFmpeg as FFmpegInstance } from "@ffmpeg/ffmpeg";
-import { trackEvent } from "@/lib/analytics";
+import { failureCategory, trackEvent } from "@/lib/analytics";
 import { ToolBridge } from "@/components/tools/ToolBridge";
+import { useAuth } from "@/lib/useAuth";
+import {
+  downloadSubtitleExport,
+  readAudioDuration,
+  uploadAndTranscribe,
+  type UploadedTranscript,
+} from "@/components/tools/upload-transcribe";
 
 // In-browser audio extraction via ffmpeg.wasm. The controller and its class
 // Worker are bundled with the app so browsers can start the Worker from the
@@ -12,6 +20,7 @@ import { ToolBridge } from "@/components/tools/ToolBridge";
 const CORE_BASE = "https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd";
 
 type Status = "idle" | "loading" | "working" | "done" | "error";
+type TranscribeStatus = "idle" | "working" | "error" | "done";
 type ExtractFormat = "wav" | "mp3";
 type Mp3Bitrate = "128" | "192" | "256";
 
@@ -71,6 +80,14 @@ export function AudioExtractTool({ slug, bridge }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   const isMp3Converter = slug === "video-to-mp3";
   const outputFormat: ExtractFormat = isMp3Converter ? "mp3" : extractFormat;
+  const auth = useAuth();
+  const audioBlobRef = useRef<Blob | null>(null);
+  const transcribeSeq = useRef(0);
+  const [transcriptStatus, setTranscriptStatus] = useState<TranscribeStatus>("idle");
+  const [transcript, setTranscript] = useState<UploadedTranscript | null>(null);
+  const [transcriptError, setTranscriptError] = useState("");
+  const [copiedTranscript, setCopiedTranscript] = useState(false);
+  const [exportingFormat, setExportingFormat] = useState<"srt" | "vtt" | null>(null);
 
   useEffect(
     () => () => {
@@ -83,6 +100,11 @@ export function AudioExtractTool({ slug, bridge }: Props) {
     const file = e.target.files?.[0];
     if (!file) return;
     setError("");
+    audioBlobRef.current = null;
+    transcribeSeq.current += 1;
+    setTranscriptStatus("idle");
+    setTranscript(null);
+    setTranscriptError("");
     setOutUrl((prev) => {
       if (prev) URL.revokeObjectURL(prev);
       return "";
@@ -131,6 +153,7 @@ export function AudioExtractTool({ slug, bridge }: Props) {
       const blob = new Blob([data.slice().buffer], {
         type: outputFormat === "wav" ? "audio/wav" : "audio/mpeg",
       });
+      audioBlobRef.current = blob;
       setOutUrl(URL.createObjectURL(blob));
       setResultFormat(outputFormat);
       setResultBitrate(outputFormat === "mp3" ? mp3Bitrate : null);
@@ -167,6 +190,106 @@ export function AudioExtractTool({ slug, bridge }: Props) {
         : isMp3Converter
           ? "Choose a video to convert"
           : "Choose a video to extract";
+
+  async function startTranscribe() {
+    const blob = audioBlobRef.current;
+    if (!blob) return;
+    const seq = ++transcribeSeq.current;
+    setTranscriptStatus("working");
+    setTranscript(null);
+    setTranscriptError("");
+    trackEvent("transcript_submit", {
+      platform: "upload",
+      surface: slug,
+      workflow_mode: "single",
+      outcome: "started",
+    });
+    try {
+      const durationSec = await readAudioDuration(blob);
+      if (seq !== transcribeSeq.current) return;
+      const result = await uploadAndTranscribe(blob, downloadName() || "extracted-audio.wav", {
+        durationSec,
+      });
+      if (seq !== transcribeSeq.current) return;
+      setTranscript(result);
+      setTranscriptStatus("done");
+      trackEvent("transcription_completed", {
+        platform: "upload",
+        surface: slug,
+        workflow_mode: "single",
+        outcome: "succeeded",
+        duration_sec: result.durationSec,
+      });
+    } catch (err) {
+      if (seq !== transcribeSeq.current) return;
+      const message =
+        err instanceof Error ? err.message : "Transcription failed. Please try again.";
+      setTranscriptStatus("error");
+      setTranscriptError(message);
+      trackEvent("transcription_failed", {
+        platform: "upload",
+        surface: slug,
+        workflow_mode: "single",
+        outcome: "failed",
+        failure_reason: failureCategory(message),
+      });
+    }
+  }
+
+  function copyTranscript() {
+    if (!transcript) return;
+    void navigator.clipboard.writeText(transcript.transcript).then(() => {
+      setCopiedTranscript(true);
+      trackEvent("result_copy", {
+        platform: "upload",
+        surface: slug,
+        workflow_mode: "single",
+        result_type: "transcript",
+        outcome: "succeeded",
+      });
+      window.setTimeout(() => setCopiedTranscript(false), 1800);
+    });
+  }
+
+  function downloadTranscriptTxt() {
+    if (!transcript) return;
+    const href = URL.createObjectURL(
+      new Blob([transcript.transcript], { type: "text/plain;charset=utf-8" }),
+    );
+    const anchor = document.createElement("a");
+    anchor.href = href;
+    anchor.download = "transcript.txt";
+    anchor.click();
+    URL.revokeObjectURL(href);
+    trackEvent("result_download", {
+      platform: "upload",
+      surface: slug,
+      workflow_mode: "single",
+      format: "txt",
+      outcome: "succeeded",
+    });
+  }
+
+  async function exportTranscriptSubtitles(format: "srt" | "vtt") {
+    if (!transcript) return;
+    setExportingFormat(format);
+    try {
+      await downloadSubtitleExport(format, transcript, "transcript");
+      trackEvent("result_download", {
+        platform: "upload",
+        surface: slug,
+        workflow_mode: "single",
+        format,
+        outcome: "succeeded",
+      });
+    } catch (err) {
+      setTranscriptError(
+        err instanceof Error ? err.message : `${format.toUpperCase()} export failed.`,
+      );
+    } finally {
+      setExportingFormat(null);
+    }
+  }
 
   return (
     <div className="relative z-10 w-full text-left">
@@ -265,6 +388,11 @@ export function AudioExtractTool({ slug, bridge }: Props) {
           {error}
         </p>
       )}
+      {transcriptError && transcriptStatus !== "working" ? (
+        <p className="mt-3 text-sm text-red-400" role="alert">
+          {transcriptError}
+        </p>
+      ) : null}
 
       {status === "done" && outUrl && (
         <div className="mt-4 rounded-xl border border-line bg-surface p-5">
@@ -293,7 +421,93 @@ export function AudioExtractTool({ slug, bridge }: Props) {
             </a>
           </div>
           <audio controls src={outUrl} className="mt-4 w-full" />
-          <ToolBridge {...bridge} from={slug} />
+
+            <div className="mt-4 flex flex-col gap-3 rounded-xl border border-iris/30 bg-overlay p-4 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-[13px] leading-[1.6] text-body">
+                Send the extracted audio straight through transcription — free: 3 per day, up to 5
+                minutes each.
+              </p>
+              <button
+                type="button"
+                onClick={startTranscribe}
+                disabled={transcriptStatus === "working"}
+                className="inline-flex min-h-10 flex-shrink-0 items-center justify-center rounded-lg border border-irislight/35 bg-iris px-4 text-[13px] font-semibold text-white transition-colors hover:bg-irisdeep disabled:opacity-60"
+              >
+                {transcriptStatus === "working" ? "Transcribing…" : "Transcribe this audio →"}
+              </button>
+            </div>
+
+            {transcriptStatus === "done" && transcript ? (
+              <div className="mt-4 rounded-xl border border-line bg-surface p-5">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+                  <span className="text-xs font-semibold uppercase tracking-[0.07em] text-irislight">
+                    Transcript{transcript.language ? ` · ${transcript.language}` : ""}
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={copyTranscript}
+                      className="rounded-lg border border-line px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:border-iris hover:text-body"
+                    >
+                      {copiedTranscript ? "Copied ✓" : "Copy"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={downloadTranscriptTxt}
+                      className="rounded-lg border border-line px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:border-iris hover:text-body"
+                    >
+                      Download .txt
+                    </button>
+                    {(auth.plan === "pro" || Boolean(transcript.creditJobId)) &&
+                      Boolean(transcript.timestamps?.length) ? (
+                      <>
+                        <button
+                          type="button"
+                          disabled={exportingFormat === "srt"}
+                          onClick={() => exportTranscriptSubtitles("srt")}
+                          className="rounded-lg border border-iris/50 px-3 py-1.5 text-xs font-medium text-irislight transition-colors hover:bg-iris/[0.08] disabled:opacity-60"
+                        >
+                          {exportingFormat === "srt" ? "Preparing…" : "Download .srt"}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={exportingFormat === "vtt"}
+                          onClick={() => exportTranscriptSubtitles("vtt")}
+                          className="rounded-lg border border-iris/50 px-3 py-1.5 text-xs font-medium text-irislight transition-colors hover:bg-iris/[0.08] disabled:opacity-60"
+                        >
+                          {exportingFormat === "vtt" ? "Preparing…" : "Download .vtt"}
+                        </button>
+                      </>
+                    ) : null}
+                  </div>
+                </div>
+                <textarea
+                  value={transcript.transcript}
+                  readOnly
+                  rows={8}
+                  className="max-h-80 w-full resize-y rounded-lg border border-linesub bg-canvas px-3 py-2.5 text-[13px] leading-[1.65] text-body outline-none focus:border-iris"
+                />
+                {auth.plan !== "pro" ? (
+                  <p className="mt-3 text-[12px] text-muted">
+                    Timestamped SRT/VTT export is included with minute credits or Pro.{" "}
+                    <Link
+                      href="/#pricing"
+                      className="font-semibold text-irislight hover:underline"
+                    >
+                      See plans
+                    </Link>
+                  </p>
+                ) : null}
+                <ToolBridge
+                  line="Convert SRT/VTT between formats or produce Word and PDF with the free subtitle converter."
+                  ctaLabel="Open Subtitle Converter"
+                  ctaHref="/tools/subtitle-converter"
+                  from={slug}
+                />
+              </div>
+            ) : null}
+
+            <ToolBridge {...bridge} from={slug} />
         </div>
       )}
     </div>
