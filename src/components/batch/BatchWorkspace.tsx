@@ -97,6 +97,7 @@ export function BatchWorkspace() {
   const [evidenceRow, setEvidenceRow] = useState<number | null>(null);
   const [evidenceSegment, setEvidenceSegment] = useState<number | null>(null);
   const [upgradeRecovery, setUpgradeRecovery] = useState<{ reason: string } | null>(null);
+  const [progress, setProgress] = useState<{ current: number; total: number } | null>(null);
   const batchLimit = auth.plan === "pro" ? 10 : 3;
 
   useEffect(() => {
@@ -175,6 +176,7 @@ export function BatchWorkspace() {
     setUpgradeRecovery(null);
     setSaveMessage("");
     setRunning(true);
+    setProgress({ current: 0, total: urls.length });
     setRows(urls.map((url) => ({ url, status: "queued" })));
     setEvidenceRow(null);
     const batchStartedAt = performance.now();
@@ -211,7 +213,12 @@ export function BatchWorkspace() {
           headers: { "content-type": "application/json" },
           body: JSON.stringify({
             url: urls[index],
-            workflowMode: "batch",
+            // The API reserves workflowMode "batch" for Pro (402
+            // batch_pro_required otherwise). Non-Pro rows go through the same
+            // server-gated single-URL lane so the free daily allowance stays a
+            // server decision; the loop stays sequential and pauses on the
+            // structured upgrade response instead of bypassing any quota.
+            workflowMode: auth.plan === "pro" ? "batch" : "single",
             attribution: currentFunnelAttribution("/batch"),
           }),
         });
@@ -290,7 +297,19 @@ export function BatchWorkspace() {
           break;
         }
       }
+      setProgress({ current: index + 1, total: urls.length });
     }
+    if (pausedForUpgrade) {
+      // Show unattempted URLs as explicitly paused instead of a stale "queued".
+      setRows((current) =>
+        current.map((row) =>
+          row.status === "queued"
+            ? { ...row, status: "error", error: "Paused — upgrade to continue this batch." }
+            : row,
+        ),
+      );
+    }
+    setProgress(null);
     setRunning(false);
     const elapsedMs = Math.round(performance.now() - batchStartedAt);
     if (pausedForUpgrade) {
@@ -569,7 +588,9 @@ export function BatchWorkspace() {
           {auth.loading
             ? "Checking your plan…"
             : running
-              ? "Building evidence matrix…"
+              ? progress
+                ? `Transcribing ${Math.min(progress.current + 1, progress.total)} of ${progress.total}…`
+                : "Building evidence matrix…"
               : `Audit up to ${batchLimit} videos`}
         </button>
         {auth.plan !== "pro" && !auth.loading ? (
