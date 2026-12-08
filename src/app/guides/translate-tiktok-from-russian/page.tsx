@@ -14,9 +14,15 @@ import { PRICE, PUBLIC_FEATURES, SITE } from "@/lib/site";
 const PATH = "/guides/translate-tiktok-from-russian";
 const TOOL_PATH = "/translate-tiktok-from-russian";
 
-const TITLE = "Translate TikTok from Russian to English — Free Online Guide";
+// 54 chars; with the ' | ReelTranscript' suffix the full query phrase
+// 'Translate TikTok from Russian to English' still sits inside the first ~41
+// characters, so SERP truncation can only drop the '— Free Guide' tail
+// (quality review §8.1).
+const TITLE = "Translate TikTok from Russian to English — Free Guide";
+// 162 chars (quality review §8.2 target ~160): query phrase, 'free', and
+// 'online' all survive even if search engines truncate around 160.
 const DESCRIPTION =
-  "Translate TikTok from Russian to English online for free: paste the public link, check the detected Russian transcript, review the aligned English lines, then copy the text or export bilingual subtitles.";
+  "Translate TikTok from Russian to English online for free: paste the link, check the Russian transcript, review the English lines, then copy the text or subtitles.";
 
 // Visible steps — mirrored 1:1 by the HowTo JSON-LD node below.
 const STEPS = [
