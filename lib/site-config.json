@@ -1,0 +1,11 @@
+{
+  "analyticsTags": {
+    "ga4": "G-GKT8HWPBPM",
+    "clarity": "zl2ai7td6i",
+    "cloudflare": "4d70057e86ff4f38978fd9f5c19049bb",
+    "plausible": {
+      "src": "https://plausible.shipsolo.io/js/script.js",
+      "domain": "reeltranscript.com"
+    }
+  }
+}
