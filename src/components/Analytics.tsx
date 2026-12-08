@@ -1,48 +1,97 @@
-import Script from "next/script";
+"use client";
 
-// Cookieless analytics only — safe to load without consent.
-// Cookie-based tools (GA4, Clarity) live in CookieConsent and load only after opt-in.
-// Use a same-origin proxy so privacy blockers and regional DNS failures do not
-// silently prevent the configured ShipSolo tracker from loading.
-const PLAUSIBLE_SCRIPT_URL = "/api/analytics/plausible/script";
-const AHREFS_ID = process.env.NEXT_PUBLIC_AHREFS_ANALYTICS_ID;
+// Site measurement, installed from lib/site-config.json (key analyticsTags).
+// Shipsite keeps analyticsTags current from the owner's settings, so an id or
+// src change needs no code change here. The component renders nothing: on the
+// production build only, a mount effect appends each configured vendor tag to
+// document.head — preview builds load none. Vendor bootstraps run as ordinary
+// code (never inline script text), and every URL named here is a vendor tag
+// host; the Plausible src and domain are read from the config.
+
+import { useEffect } from "react";
+import siteConfig from "../../lib/site-config.json";
+
+type AnalyticsTags = {
+  ga4?: string;
+  clarity?: string;
+  gtm?: string;
+  cloudflare?: string;
+  plausible?: { src?: string; domain?: string };
+};
+
+type ClarityStub = ((...args: unknown[]) => void) & { q?: unknown[] };
+
+declare global {
+  interface Window {
+    clarity?: ClarityStub;
+  }
+}
+
+function appendScript(src: string, attributes?: Record<string, string>): void {
+  const script = document.createElement("script");
+  script.src = src;
+  script.async = true;
+  for (const [key, value] of Object.entries(attributes ?? {})) {
+    script.setAttribute(key, value);
+  }
+  document.head.appendChild(script);
+}
 
 export function AnalyticsScripts() {
-  return (
-    <>
-      {PLAUSIBLE_SCRIPT_URL ? (
-        <>
-          <Script async src={PLAUSIBLE_SCRIPT_URL} strategy="afterInteractive" />
-          <Script id="plausible-init" strategy="afterInteractive">
-            {`
-              window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)};
-              plausible.init=plausible.init||function(i){plausible.o=i||{}};
-              plausible.init({
-                endpoint: "/api/analytics/plausible/event",
-                transformRequest: function(payload) {
-                  if (payload && payload.u) {
-                    try {
-                      var url = new URL(payload.u);
-                      ["checkout_id", "checkout", "auth"].forEach(function(key) {
-                        url.searchParams.delete(key);
-                      });
-                      payload.u = url.toString();
-                    } catch (_) {}
-                  }
-                  return payload;
-                }
-              });
-            `}
-          </Script>
-        </>
-      ) : null}
-      {AHREFS_ID && (
-        <Script
-          src="https://analytics.ahrefs.com/analytics.js"
-          data-key={AHREFS_ID}
-          strategy="afterInteractive"
-        />
-      )}
-    </>
-  );
+  useEffect(() => {
+    // Preview builds and local dev must never load measurement tags.
+    if (process.env.NEXT_PUBLIC_BUILD_ENV !== "production") return;
+    const tags: AnalyticsTags | undefined = siteConfig.analyticsTags;
+    if (!tags) return;
+
+    // Each vendor loads only when its key is present in analyticsTags.
+    if (tags.ga4) {
+      // gtag.js requires the arguments object pushed into dataLayer, so the
+      // bootstrap is code, not script text.
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = function gtag() {
+        // eslint-disable-next-line prefer-rest-params
+        window.dataLayer?.push(arguments);
+      };
+      window.gtag("js", new Date());
+      window.gtag("config", tags.ga4);
+      appendScript(`https://www.googletagmanager.com/gtag/js?id=${tags.ga4}`);
+    }
+
+    if (tags.clarity) {
+      // Clarity queues calls on the stub until their loader replaces it.
+      const clarity: ClarityStub = Object.assign(
+        function () {
+          // eslint-disable-next-line prefer-rest-params
+          (clarity.q = clarity.q || []).push(arguments);
+        },
+        { q: [] as unknown[] },
+      );
+      window.clarity = window.clarity || clarity;
+      appendScript(`https://www.clarity.ms/tag/${tags.clarity}`);
+    }
+
+    if (tags.gtm) {
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push({ "gtm.start": Date.now(), event: "gtm.js" });
+      appendScript(`https://www.googletagmanager.com/gtm.js?id=${tags.gtm}`);
+    }
+
+    if (tags.cloudflare) {
+      appendScript("https://static.cloudflareinsights.com/beacon.min.js", {
+        "data-cf-beacon": JSON.stringify({ token: tags.cloudflare }),
+      });
+    }
+
+    if (tags.plausible?.src) {
+      appendScript(
+        tags.plausible.src,
+        tags.plausible.domain
+          ? { "data-domain": tags.plausible.domain }
+          : undefined,
+      );
+    }
+  }, []);
+
+  return null;
 }
