@@ -41,6 +41,9 @@ const HIGH_PRIORITY_ROUTES = new Set<string>([
 // metadata. If the route is also listed in STATIC_ROUTES, its entry is
 // upgraded in place instead of duplicated.
 const EXTRA_STATIC_ENTRIES: Array<{ path: string; lastModified: string; priority: number }> = [
+  // Planned ship date for the generator-page launch. The merge is gated on
+  // owner approval of the preview; if approval lands on a different day, this
+  // one line must be updated to the real launch date in the merge commit.
   { path: "/tiktok-transcript-generator", lastModified: "2026-10-27", priority: 0.9 },
 ];
 
