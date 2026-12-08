@@ -2,6 +2,7 @@
 
 Change: 新增 /guides/translate-tiktok-from-russian/ 教程页
 Task: task_0e7daa690e09494abce3 (预览、主人批准后合并上线并复验) · risk: low
+Follow-up task: task_57c7caf6d90843408f6a (CI 绿灯、预览、主人批准后合并上线并线上复验) · risk: low
 Pinned base: b2c76e9add4921bc8a43139d0329ff6441e55093
 
 This file is the append-only record for the release. It is written before the
@@ -26,6 +27,12 @@ already happened.
 - Quality review: PASS, no blocking issues — see `quality-review.md` in this
   directory (canonical, non-duplication vs the tool page, link reachability,
   JSON-LD mirroring, sitemap conventions).
+- Quality-review §8.1/§8.2 follow-up applied pre-release (commit 6115f67350f9
+  on the change branch): title shortened to the 54-char 'Translate TikTok
+  from Russian to English — Free Guide' and the meta description trimmed to
+  162 chars, keeping the query phrase and the free/online variants inside the
+  truncation-safe prefix. The guide page and sitemap entry above reflect this
+  shipped state.
 
 ## Release checklist
 
@@ -43,7 +50,8 @@ already happened.
 - Confirm the guide actually shipped on `2026-12-13` (GUIDE_LAUNCH_DATE); if
   the merge/launch lands on a different date, update the constant in
   `src/app/sitemap.ts` per the sitemap's real-release-date convention.
-- Optional: shorten the title / trim the description toward ~160 chars if SERP
-  truncation hurts CTR; add a single contextual tool→guide link later.
+- Title / description truncation: DONE pre-release (commit 6115f67350f9) —
+  54-char title and 162-char description as recorded above. Remaining
+  optional experiment: a single contextual tool→guide link on the tool page.
 - After indexing, watch which page ranks for the tool intent and consolidate
   per the standard playbook if the tool and guide swap positions.
