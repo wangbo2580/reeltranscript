@@ -67,7 +67,7 @@ export default function TranslateRussianTikTokPage() {
           It does not translate text burned into video frames, replace the soundtrack, clone the creator&apos;s voice, or certify a legal translation. It also does not claim that a viral Russian song or phrase can be reused commercially. Use rights-cleared material and verify consequential language with a qualified speaker.
         </p>
         <p>
-          For any source language, use the <Link href="/translate-tiktok-video-to-english" className="text-irislight">general TikTok-to-English page</Link>. For Spanish, French, German, Japanese, and other targets, use the <Link href="/tiktok-translator" className="text-irislight">main translator</Link> so one broad page remains the owner of the general translator query.
+          For any source language, use the <Link href="/translate-tiktok-video-to-english" className="text-irislight">general TikTok-to-English page</Link>. For Spanish, French, German, Japanese, and other targets, use the <Link href="/tiktok-translator" className="text-irislight">main translator</Link> so one broad page remains the owner of the general translator query. New to the product? The <Link href="/reeltranscript" className="text-irislight">ReelTranscript guide</Link> explains what the tool does and walks through the three-step workflow.
         </p>
 
         <h2>Frequently asked questions</h2>

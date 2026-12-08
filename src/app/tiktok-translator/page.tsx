@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { SeoLanding } from "@/components/sections/SeoLanding";
 import { safeJsonLd } from "@/lib/json-ld";
 import { PUBLIC_FEATURES } from "@/lib/site";
@@ -95,6 +96,11 @@ export default function TikTokTranslatorPage() {
           <li>Bilingual SRT with the source and translation in every cue</li>
           <li>Bilingual WebVTT for web video players</li>
         </ul>
+
+        <h2>What is ReelTranscript?</h2>
+        <p>
+          ReelTranscript turns a public TikTok or Reels link into editable text, translates the spoken audio, and exports subtitle files. Read the <Link href="/reeltranscript" className="text-irislight">ReelTranscript guide</Link> for the full three-step walkthrough.
+        </p>
 
         <h2>Frequently asked questions</h2>
         {FAQ.map((item) => (
