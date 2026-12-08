@@ -85,6 +85,11 @@
 		"UPLOAD_HOURLY_LIMIT": "12",
 		"UPLOAD_TTL_MINUTES": "30",
 		"PRELAUNCH_OPEN_ACCESS": "false",
+		// Analytics tags only load when NEXT_PUBLIC_BUILD_ENV=production. It is a
+		// BUILD-time var: the deploy/upload scripts in package.json export it before
+		// `next build` so it is inlined into the client bundle. Declared here as well
+		// for server-side reads. Preview/local builds intentionally leave it unset.
+		"NEXT_PUBLIC_BUILD_ENV": "production",
 		"NEXT_PUBLIC_GA_ID": "G-GKT8HWPBPM",
 		"FUNASR_BASE_URL": "https://dashscope-intl.aliyuncs.com",
 		"FUNASR_MODEL": "fun-asr",
