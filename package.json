@@ -12,8 +12,8 @@
     "test:node": "tsx --test tests/*.test.ts",
     "test:vitest": "vitest run",
     "check": "npm run typecheck && npm run lint && npm run test && npm run build",
-    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
-    "upload": "opennextjs-cloudflare build && opennextjs-cloudflare upload",
+    "deploy": "NEXT_PUBLIC_BUILD_ENV=production opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "upload": "NEXT_PUBLIC_BUILD_ENV=production opennextjs-cloudflare build && opennextjs-cloudflare upload",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "creem:setup-credit-product": "node scripts/creem/setup-credit-product.mjs",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv ./cloudflare-env.d.ts"
