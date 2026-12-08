@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { SITE } from "@/lib/site";
+import { PUBLIC_FEATURES, SITE } from "@/lib/site";
 import { STATIC_ROUTES } from "@/lib/seo-pages";
 
 const LAUNCH_TOOLS = [
@@ -40,6 +40,11 @@ const HIGH_PRIORITY_ROUTES = new Set<string>([
 // FAQ/schema, or body rewritten on this date (and the Instagram page was
 // released to the index). See operations/logs/operations-log.md.
 const ONPAGE_BATCH_DATE = "2026-12-06";
+
+// Date the Russian-to-English guide actually shipped. The earlier branch that
+// planned 2026-12-13 was withdrawn before release, so that date was never
+// used. Keep this on the real release date — never guess ahead.
+const GUIDE_LAUNCH_DATE = "2026-12-15";
 
 const TOOL_LAST_MODIFIED: Partial<Record<(typeof LAUNCH_TOOLS)[number], string>> = {
   // Titles shortened to fit 60 characters with the brand suffix; six tools
@@ -121,6 +126,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     })),
   ];
 
+  // Guides share the gate of the tool they teach: when the gate is off the
+  // page is noindex and must never get a sitemap entry.
   const guideEntries = [
     {
       url: `${SITE.url}/reeltranscript`,
@@ -128,6 +135,16 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly" as const,
       priority: 0.6,
     },
+    ...(PUBLIC_FEATURES.translator
+      ? [
+          {
+            url: `${SITE.url}/guides/translate-tiktok-from-russian`,
+            lastModified: GUIDE_LAUNCH_DATE,
+            changeFrequency: "monthly" as const,
+            priority: 0.6,
+          },
+        ]
+      : []),
   ];
 
   return [...staticEntries, ...guideEntries, ...toolEntries];
