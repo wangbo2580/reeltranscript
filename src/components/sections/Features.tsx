@@ -1,5 +1,6 @@
 import { SectionLabel } from "@/components/ui/SectionLabel";
 import { Button } from "@/components/ui/Button";
+import { TrackedLink } from "@/components/TrackedLink";
 
 const FEATURES = [
   {
@@ -41,9 +42,39 @@ export function Features() {
               <br />
               Keep the evidence attached.
             </h2>
-            <p className="mb-7 text-[15px] leading-[1.7] text-muted">
+            <p className="mb-4 text-[15px] leading-[1.7] text-muted">
               Start with the transcript users are searching for. Then review, export, save, or
               turn selected videos into a source-backed message brief.
+            </p>
+            <p className="mb-7 text-[13px] leading-[1.7] text-muted">
+              Need a different output from the same TikTok transcript? Open the{" "}
+              <TrackedLink
+                href="/tools"
+                eventName="workflow_path_click"
+                eventProps={{ source_page: "/", destination: "/tools", intent: "subtitle_tools", placement: "homepage_features" }}
+                className="text-irislight underline decoration-iris/35 underline-offset-4"
+              >
+                free subtitle and audio tools
+              </TrackedLink>
+              , browse the{" "}
+              <TrackedLink
+                href="/use-cases"
+                eventName="workflow_path_click"
+                eventProps={{ source_page: "/", destination: "/use-cases", intent: "workflow_guides", placement: "homepage_features" }}
+                className="text-irislight underline decoration-iris/35 underline-offset-4"
+              >
+                workflow and use-case guides
+              </TrackedLink>
+              , or read the{" "}
+              <TrackedLink
+                href="/blog"
+                eventName="workflow_path_click"
+                eventProps={{ source_page: "/", destination: "/blog", intent: "transcription_guides", placement: "homepage_features" }}
+                className="text-irislight underline decoration-iris/35 underline-offset-4"
+              >
+                TikTok transcription blog
+              </TrackedLink>
+              .
             </p>
             <Button href="#top">Generate a TikTok transcript — Free</Button>
           </div>
