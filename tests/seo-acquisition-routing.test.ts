@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import robots from "../src/app/robots";
 import sitemap from "../src/app/sitemap";
 import { BLOG_BODIES } from "../src/content/blog";
 import { USE_CASES } from "../src/content/use-cases";
@@ -14,6 +15,14 @@ import { toolJsonLd } from "../src/lib/tool-json-ld";
 // Instagram page was released to the index. Every URL whose own title,
 // description, FAQ/schema, or body changed in that batch carries this date.
 const ONPAGE_BATCH_DATE = "2026-12-06";
+
+// Sitemap coverage constants (kept in sync with src/app/sitemap.ts). /batch
+// and /library are nav-linked public product pages with no per-page release
+// metadata, so the sitemap dates them to the latest release traceable in this
+// repository (the 2026-12-15 Russian guide launch). The legal pages date to
+// the site's first published content.
+const APP_PAGES_DATE = "2026-12-15";
+const LEGAL_PAGES_DATE = "2026-06-16";
 
 test("the high-impression TikTok guide routes each acquisition intent to one owned page", () => {
   const guide = BLOG_BODIES["how-to-get-tiktok-transcript"];
@@ -182,5 +191,157 @@ test("every rendered tool page ships JSON-LD that mirrors its visible blocks", (
       tool.steps.map((step) => [Number(step.n), step.t, step.d]),
     );
     assert.equal(graph[3].mainEntity.length, tool.faqs.length);
+  }
+});
+
+// Full public route inventory behind https://reeltranscript.com: every page
+// rendered from src/app that a crawler may index — STATIC_ROUTES from
+// src/lib/seo-pages.ts, plus the tools hub with its 16 funnel tools, the
+// translator guide, and the nav-linked /batch and /library product pages.
+const EXPECTED_SITEMAP_PATHS = [
+  "",
+  "/tiktok-subtitle-downloader",
+  "/tiktok-translator",
+  "/translate-tiktok-video-to-english",
+  "/translate-tiktok-from-russian",
+  "/tiktok-transcript-with-timestamps",
+  "/tiktok-transcript-generator-alternatives",
+  "/instagram-transcript-generator",
+  "/tiktok-script-extractor",
+  "/tiktok-transcript-api",
+  "/use-cases",
+  "/use-cases/tiktok-video-to-text",
+  "/use-cases/tiktok-transcript-for-chatgpt",
+  "/use-cases/tiktok-competitor-analysis",
+  "/use-cases/tiktok-ad-transcript",
+  "/use-cases/tiktok-hook-analysis",
+  "/use-cases/tiktok-content-repurposing",
+  "/use-cases/batch-tiktok-transcription",
+  "/use-cases/tiktok-transcript-for-ugc-agencies",
+  "/use-cases/tiktok-transcript-for-research",
+  "/blog",
+  "/blog/how-to-get-tiktok-transcript",
+  "/blog/instagram-reel-to-text",
+  "/blog/transcribe-tiktok-video",
+  "/privacy",
+  "/terms",
+  "/refund",
+  "/cookie-policy",
+  "/disclaimer",
+  "/dmca",
+  "/batch",
+  "/library",
+  "/reeltranscript",
+  "/guides/translate-tiktok-from-russian",
+  "/tools",
+  "/tools/srt-to-txt",
+  "/tools/srt-to-vtt",
+  "/tools/vtt-to-txt",
+  "/tools/vtt-to-srt",
+  "/tools/srt-to-word",
+  "/tools/vtt-to-word",
+  "/tools/srt-to-pdf",
+  "/tools/vtt-to-pdf",
+  "/tools/subtitle-converter",
+  "/tools/srt-editor",
+  "/tools/mp3-to-text",
+  "/tools/audio-extractor",
+  "/tools/video-to-mp3",
+  "/tools/remove-timestamps-from-transcript",
+  "/tools/merge-srt-files",
+  "/tools/srt-time-shifter",
+];
+
+// Addresses that must never appear in the sitemap: workspace and payment-return
+// pages carrying noindex metadata, the protected admin path, the disabled
+// duplicate tool slug, and redirect-only sources from next.config.ts.
+const FORBIDDEN_SITEMAP_PATHS = [
+  "/account",
+  "/pro/success",
+  "/admin/feedback",
+  "/tools/extract-audio-from-video",
+  "/tiktok-to-text",
+  "/tiktok-audio-to-text",
+  "/tiktok-transcript-for-creators",
+  "/tiktok-transcript-for-research",
+  "/blog/tiktok-script-extractor",
+  "/instagram",
+  "/reel-transcript",
+  "/transcribe-instagram-video",
+  "/facebook",
+  "/compare/reeltranscript-vs-tokscript",
+];
+
+test("the sitemap covers the full public route inventory exactly once", () => {
+  const entries = sitemap();
+  const actual = entries.map((entry) => entry.url);
+  const expected = EXPECTED_SITEMAP_PATHS.map((path) => `https://reeltranscript.com${path}`);
+
+  assert.deepEqual([...actual].sort(), [...expected].sort());
+  assert.equal(new Set(actual).size, actual.length, "the sitemap contains duplicate URLs");
+  for (const url of actual) {
+    assert.ok(url.startsWith("https://reeltranscript.com"), `unexpected origin: ${url}`);
+  }
+});
+
+test("every sitemap URL carries a parseable calendar-date lastmod", () => {
+  for (const entry of sitemap()) {
+    assert.ok(
+      typeof entry.lastModified === "string" && /^\d{4}-\d{2}-\d{2}$/.test(entry.lastModified),
+      `missing or malformed lastModified for ${entry.url}`,
+    );
+    assert.ok(
+      !Number.isNaN(new Date(`${entry.lastModified}T00:00:00Z`).getTime()),
+      `unparseable lastModified for ${entry.url}`,
+    );
+  }
+});
+
+test("noindex, workspace, admin, and redirect-only addresses stay out of the sitemap", () => {
+  const urls = new Set(sitemap().map((entry) => entry.url));
+  for (const path of FORBIDDEN_SITEMAP_PATHS) {
+    assert.ok(!urls.has(`https://reeltranscript.com${path}`), `${path} must not be in the sitemap`);
+  }
+});
+
+test("the nav-linked /batch and /library pages joined the sitemap with traceable dates", () => {
+  const entries = sitemap();
+  for (const path of ["/batch", "/library"]) {
+    const entry = entries.find((item) => item.url === `https://reeltranscript.com${path}`);
+    assert.ok(entry, `missing sitemap entry for ${path}`);
+    assert.equal(entry.lastModified, APP_PAGES_DATE);
+    assert.equal(entry.priority, 0.5);
+  }
+});
+
+test("the legal pages carry lastmod dates for the first time", () => {
+  const entries = sitemap();
+  for (const path of ["/privacy", "/terms", "/refund", "/cookie-policy", "/disclaimer", "/dmca"]) {
+    const entry = entries.find((item) => item.url === `https://reeltranscript.com${path}`);
+    assert.ok(entry, `missing sitemap entry for ${path}`);
+    assert.equal(entry.lastModified, LEGAL_PAGES_DATE);
+  }
+});
+
+test("robots.ts stays consistent with the sitemap it advertises", () => {
+  const routes = robots();
+  const rule = Array.isArray(routes.rules) ? routes.rules[0] : routes.rules;
+  assert.ok(rule, "robots.ts must define crawl rules");
+  assert.equal(routes.sitemap, "https://reeltranscript.com/sitemap.xml");
+
+  const disallowList = Array.isArray(rule.disallow)
+    ? rule.disallow
+    : rule.disallow
+      ? [rule.disallow]
+      : [];
+  const disallowed = disallowList.map((prefix) => prefix.replace(/\/+$/, ""));
+  for (const entry of sitemap()) {
+    const path = entry.url.slice("https://reeltranscript.com".length) || "/";
+    for (const prefix of disallowed) {
+      assert.ok(
+        !path.startsWith(prefix),
+        `${path} is both sitemap-listed and disallowed by robots.txt`,
+      );
+    }
   }
 });

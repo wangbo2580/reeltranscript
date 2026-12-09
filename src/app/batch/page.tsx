@@ -3,12 +3,28 @@ import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { BatchWorkspace } from "@/components/batch/BatchWorkspace";
 import { ResearchExample } from "@/components/batch/ResearchExample";
+import { SITE } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Short-Video Message Audit — Evidence Matrix",
-  description: "Compare source-linked hooks, audience pains, offers, proof, and calls to action across selected TikTok or Reel URLs.",
+  title: "Batch Transcribe TikTok & Reel Videos — Evidence Matrix",
+  description:
+    "Transcribe multiple public TikTok or Reel URLs in one batch — 3 free, 10 with Pro — and export a source-linked evidence report comparing hooks, pains, offers, and proof.",
   alternates: { canonical: "/batch" },
   robots: { index: false, follow: false },
+  openGraph: {
+    title: "Batch Transcribe TikTok & Reel Videos — Evidence Matrix",
+    description:
+      "Transcribe several public TikTok or Instagram Reel URLs in one batch and export a source-linked evidence report with hooks, pains, offers, and proof.",
+    url: `${SITE.url}/batch`,
+    siteName: SITE.name,
+    type: "website",
+  },
+  twitter: {
+    card: "summary",
+    title: "Batch Transcribe TikTok & Reel Videos — Evidence Matrix",
+    description:
+      "Transcribe multiple public TikTok or Reel URLs in one batch and export a source-linked evidence report.",
+  },
 };
 
 export default function BatchPage() {

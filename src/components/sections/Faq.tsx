@@ -5,8 +5,13 @@ import { SectionLabel } from "@/components/ui/SectionLabel";
 import { FAQS } from "@/lib/site";
 import { trackEvent } from "@/lib/analytics";
 
-export function Faq() {
+// Local shape of one FAQ entry — mirrors the entries in the site FAQS list so
+// extra per-page FAQs can be passed in without a named type export.
+type Faq = { q: string; a: string };
+
+export function Faq({ extraFaqs }: { extraFaqs?: Faq[] }) {
   const [open, setOpen] = useState<number | null>(0);
+  const faqs: Faq[] = [...FAQS, ...(extraFaqs ?? [])];
 
   return (
     <section id="faq" className="scroll-mt-20 px-6 py-[88px]">
@@ -17,7 +22,7 @@ export function Faq() {
         </h2>
 
         <div>
-          {FAQS.map((item, i) => {
+          {faqs.map((item, i) => {
             const isOpen = open === i;
             return (
               <div key={item.q} className="border-b border-linesub py-5">
