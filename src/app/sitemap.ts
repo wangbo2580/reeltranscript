@@ -34,12 +34,18 @@ const HIGH_PRIORITY_ROUTES = new Set<string>([
   "/translate-tiktok-video-to-english",
   "/tiktok-transcript-with-timestamps",
   "/tiktok-transcript-generator-alternatives",
+  "/tiktok-transcript-generator",
 ]);
 
 // 2026-12-06 on-page batch: every URL below had its own title, description,
 // FAQ/schema, or body rewritten on this date (and the Instagram page was
 // released to the index). See operations/logs/operations-log.md.
 const ONPAGE_BATCH_DATE = "2026-12-06";
+
+// /tiktok-transcript-generator re-landed on main (the earlier branch was
+// abandoned over merge conflicts) and mounts here with its actual approved
+// release date. Keep this at or after the real merge date; never backdate it.
+const TIKTOK_TRANSCRIPT_GENERATOR_LAUNCH_DATE = "2026-12-13";
 
 const TOOL_LAST_MODIFIED: Partial<Record<(typeof LAUNCH_TOOLS)[number], string>> = {
   // Titles shortened to fit 60 characters with the brand suffix; six tools
@@ -97,7 +103,13 @@ const LAST_MODIFIED: Partial<Record<(typeof STATIC_ROUTES)[number], string>> = {
 };
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const staticEntries = STATIC_ROUTES.filter((route) => !SITEMAP_EXCLUDE.has(route)).map(
+  // Routes mounted individually below are withheld here so the URL is never
+  // emitted twice, even if it later graduates into STATIC_ROUTES.
+  const dedicatedRoutes = new Set<string>(["/tiktok-transcript-generator"]);
+
+  const staticEntries = STATIC_ROUTES.filter(
+    (route) => !SITEMAP_EXCLUDE.has(route) && !dedicatedRoutes.has(route),
+  ).map(
     (route) => ({
       url: `${SITE.url}${route === "/" ? "" : route}`,
       ...(LAST_MODIFIED[route] ? { lastModified: LAST_MODIFIED[route] } : {}),
@@ -130,5 +142,16 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
   ];
 
-  return [...staticEntries, ...guideEntries, ...toolEntries];
+  // Exactly one mount for the re-landed tool page; getRoutePriority puts it
+  // in the same 0.9 tier as the other TikTok transcript tool pages.
+  const launchEntries: MetadataRoute.Sitemap = [
+    {
+      url: `${SITE.url}/tiktok-transcript-generator`,
+      lastModified: TIKTOK_TRANSCRIPT_GENERATOR_LAUNCH_DATE,
+      changeFrequency: "monthly",
+      priority: getRoutePriority("/tiktok-transcript-generator"),
+    },
+  ];
+
+  return [...staticEntries, ...launchEntries, ...guideEntries, ...toolEntries];
 }
