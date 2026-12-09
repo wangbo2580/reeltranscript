@@ -12,8 +12,29 @@ import { FinalCta } from "@/components/sections/FinalCta";
 import Link from "next/link";
 import { Divider } from "@/components/ui/Divider";
 import { FileTranscribeTool } from "@/components/tools/FileTranscribeTool";
-import { SITE, FAQS } from "@/lib/site";
+import { SITE, FAQS, type Faq } from "@/lib/site";
 import { safeJsonLd } from "@/lib/json-ld";
+
+// Homepage-only FAQ additions targeting the primary keyword. Rendered by the
+// Faq section and mirrored in the FAQPage JSON-LD below so both stay in sync.
+const HOME_FAQ_EXTRAS: Faq[] = [
+  {
+    q: "What is a TikTok transcript generator?",
+    a: "A TikTok transcript generator converts the spoken audio of a TikTok video into written text. ReelTranscript's generator takes any public TikTok URL, auto-detects the language across 30+ supported languages, and returns editable text — with SRT/VTT subtitle export when timing is available. It also maps what was actually said (Hook, audience pain, offer, proof, and CTA) back to transcript evidence, so the output is reviewable rather than a black-box summary.",
+  },
+  {
+    q: "Is this TikTok transcript generator free?",
+    a: "Yes. You can generate three transcripts per day from public TikTok links or Instagram Reels without an account, with TXT export included. Free signed-in accounts can save up to 20 items to the Library, and a minute pack or Pro unlocks longer videos, subtitle export, and 10-link campaign audits.",
+  },
+  {
+    q: "Does the TikTok transcript generator include timestamps?",
+    a: "The free tier always returns the plain transcript text with TXT export. Timed SRT and VTT subtitle files unlock with a minute pack or Pro whenever timing is available for the source video, so you can turn the same transcript into captions for TikTok, YouTube Shorts, or Reels.",
+  },
+  {
+    q: "What can I do with a generated TikTok transcript?",
+    a: "Common workflows include competitor research and ad review, hook and CTA analysis, repurposing a video into blog posts or newsletters, translating TikTok speech into English, and making short-video content searchable and accessible. Each workflow is documented step by step in the use-cases and blog guides linked on this page.",
+  },
+];
 
 const jsonLd = {
   "@context": "https://schema.org",
@@ -66,7 +87,7 @@ const jsonLd = {
       "@type": "FAQPage",
       "@id": `${SITE.url}/#faq`,
       isPartOf: { "@id": `${SITE.url}/#website` },
-      mainEntity: FAQS.map((f) => ({
+      mainEntity: [...FAQS, ...HOME_FAQ_EXTRAS].map((f) => ({
         "@type": "Question",
         name: f.q,
         acceptedAnswer: { "@type": "Answer", text: f.a },
@@ -119,7 +140,68 @@ export default function HomePage() {
         <Divider />
         <Pricing />
         <Divider />
-        <Faq />
+        <section id="about-generator" className="px-6 py-[72px]">
+          <div className="mx-auto grid max-w-[1100px] grid-cols-1 items-start gap-12 lg:grid-cols-[minmax(0,1fr)_320px]">
+            <div>
+              <h2 className="text-3xl font-bold tracking-[-0.03em] text-ink">
+                Inside the ReelTranscript TikTok transcript generator
+              </h2>
+              <div className="mt-5 space-y-4 text-[15px] leading-[1.75] text-body">
+                <p>
+                  ReelTranscript is a free <strong>TikTok transcript generator</strong> that turns a
+                  public TikTok link into editable, reviewable text in seconds. Paste the URL, and
+                  the generator fetches the public video audio, auto-detects the language across
+                  30+ supported languages, and returns a clean transcript you can copy, download as
+                  TXT, or export as SRT/VTT subtitles when timing is available.
+                </p>
+                <p>
+                  Unlike a plain speech-to-text utility, this TikTok transcript generator maps what
+                  was actually said — Hook, audience pain, offer or solution, proof, and CTA — back
+                  to transcript evidence. That makes it useful for competitor research, ad review,
+                  hook analysis, and repurposing: every claim in your brief links to the exact words
+                  in the source video, not to a guess.
+                </p>
+                <p>
+                  The generator also handles public Instagram Reels, uploaded audio files (MP3,
+                  M4A, WAV, AAC, OGG), and one-click TikTok-to-English translation, so one workflow
+                  covers transcription, subtitling, and bilingual review without juggling separate
+                  tools.
+                </p>
+              </div>
+            </div>
+            <nav aria-label="Explore ReelTranscript" className="flex flex-col gap-3">
+              <p className="text-xs font-bold uppercase tracking-[0.07em] text-iris">Explore</p>
+              {[
+                {
+                  href: "/tools",
+                  title: "Free subtitle & audio tools",
+                  desc: "Convert SRT/VTT/TXT, extract audio from video, and repair subtitle files in your browser.",
+                },
+                {
+                  href: "/use-cases",
+                  title: "Workflows & use cases",
+                  desc: "Step-by-step recipes for research, ad review, hook analysis, and repurposing.",
+                },
+                {
+                  href: "/blog",
+                  title: "Guides & blog",
+                  desc: "Fix failed links, improve accuracy, and move from spoken words to subtitles.",
+                },
+              ].map((l) => (
+                <Link
+                  key={l.href}
+                  href={l.href}
+                  className="block rounded-xl border border-line bg-surface p-[18px] transition-colors hover:border-iris"
+                >
+                  <span className="mb-1 block text-sm font-semibold text-body">{l.title}</span>
+                  <span className="block text-[13px] leading-[1.6] text-muted">{l.desc}</span>
+                </Link>
+              ))}
+            </nav>
+          </div>
+        </section>
+        <Divider />
+        <Faq extraFaqs={HOME_FAQ_EXTRAS} />
         <FinalCta />
       </main>
       <Footer />
