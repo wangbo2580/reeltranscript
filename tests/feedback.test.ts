@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { adminFeedbackGate } from "../src/middleware";
 import { parseFeedbackInput } from "../src/server/feedback";
+import { signSession } from "../src/server/session";
 
 test("feedback accepts a structured positive result without free-form text", () => {
   const parsed = parseFeedbackInput({
@@ -136,4 +138,128 @@ test("cancellation feedback accepts a structured reason without requiring free-f
   assert.equal(parsed.value.context.pagePath, "/account");
   assert.equal(parsed.value.message, null);
   assert.equal(parsed.value.useAccountEmail, true);
+});
+
+const ADMIN_GATE_SECRET = "test-session-secret";
+const ADMIN_EMAILS = ["admin@reeltranscript.com"];
+
+function gateSession(input: { uid?: string; email?: string | null } = {}): Promise<string> {
+  return signSession(
+    {
+      uid: input.uid ?? "user_admin",
+      email: input.email ?? "admin@reeltranscript.com",
+      plan: "pro",
+      exp: Math.floor(Date.now() / 1000) + 3600,
+    },
+    ADMIN_GATE_SECRET,
+  );
+}
+
+test("admin gate blocks anonymous and forged sessions on the admin feedback paths", async () => {
+  assert.deepEqual(
+    await adminFeedbackGate({
+      pathname: "/admin/feedback",
+      sessionToken: null,
+      sessionSecret: ADMIN_GATE_SECRET,
+      adminEmails: ADMIN_EMAILS,
+    }),
+    { action: "block" },
+  );
+  assert.deepEqual(
+    await adminFeedbackGate({
+      pathname: "/api/admin/feedback",
+      sessionToken: "forged.token.value",
+      sessionSecret: ADMIN_GATE_SECRET,
+      adminEmails: ADMIN_EMAILS,
+    }),
+    { action: "block" },
+  );
+});
+
+test("admin gate blocks access when the session secret or allowlist is not configured", async () => {
+  const token = await gateSession();
+  assert.deepEqual(
+    await adminFeedbackGate({
+      pathname: "/admin/feedback",
+      sessionToken: token,
+      sessionSecret: undefined,
+      adminEmails: ADMIN_EMAILS,
+    }),
+    { action: "block" },
+  );
+  assert.deepEqual(
+    await adminFeedbackGate({
+      pathname: "/api/admin/feedback",
+      sessionToken: token,
+      sessionSecret: ADMIN_GATE_SECRET,
+      adminEmails: [],
+    }),
+    { action: "block" },
+  );
+});
+
+test("admin gate blocks signed-in non-admin and prelaunch sessions", async () => {
+  const creator = await gateSession({ uid: "user_creator", email: "creator@example.com" });
+  assert.deepEqual(
+    await adminFeedbackGate({
+      pathname: "/admin/feedback",
+      sessionToken: creator,
+      sessionSecret: ADMIN_GATE_SECRET,
+      adminEmails: ADMIN_EMAILS,
+    }),
+    { action: "block" },
+  );
+  const prelaunch = await gateSession({ uid: "prelaunch_abcdef", email: null });
+  assert.deepEqual(
+    await adminFeedbackGate({
+      pathname: "/api/admin/feedback",
+      sessionToken: prelaunch,
+      sessionSecret: ADMIN_GATE_SECRET,
+      adminEmails: ADMIN_EMAILS,
+    }),
+    { action: "block" },
+  );
+});
+
+test("admin gate passes an allowlisted admin session through for page and api", async () => {
+  const token = await gateSession({ email: "Admin@ReelTranscript.com" });
+  assert.deepEqual(
+    await adminFeedbackGate({
+      pathname: "/admin/feedback",
+      sessionToken: token,
+      sessionSecret: ADMIN_GATE_SECRET,
+      adminEmails: ADMIN_EMAILS,
+    }),
+    { action: "next" },
+  );
+  assert.deepEqual(
+    await adminFeedbackGate({
+      pathname: "/api/admin/feedback",
+      sessionToken: token,
+      sessionSecret: ADMIN_GATE_SECRET,
+      adminEmails: ADMIN_EMAILS,
+    }),
+    { action: "next" },
+  );
+});
+
+test("admin gate ignores public paths including the feedback submit endpoint", async () => {
+  assert.deepEqual(
+    await adminFeedbackGate({
+      pathname: "/api/feedback",
+      sessionToken: null,
+      sessionSecret: ADMIN_GATE_SECRET,
+      adminEmails: ADMIN_EMAILS,
+    }),
+    { action: "next" },
+  );
+  assert.deepEqual(
+    await adminFeedbackGate({
+      pathname: "/",
+      sessionToken: null,
+      sessionSecret: null,
+      adminEmails: [],
+    }),
+    { action: "next" },
+  );
 });
