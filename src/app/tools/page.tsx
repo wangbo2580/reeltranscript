@@ -92,6 +92,14 @@ export default function ToolsIndexPage() {
                 <span className="block text-sm font-bold text-ink">Translate the spoken audio</span>
                 <span className="mt-1 block text-xs leading-5 text-muted">Review the source and English text together, then export bilingual subtitles when timestamps are available.</span>
               </Link>
+              <Link href="/tiktok-script-generator" className="rounded-xl border border-line bg-surface p-4 transition-colors hover:border-iris">
+                <span className="block text-sm font-bold text-ink">Generate a video script</span>
+                <span className="mt-1 block text-xs leading-5 text-muted">Turn a public TikTok link into a transcript and a ready-to-edit script draft.</span>
+              </Link>
+              <Link href="/translate-tiktok-from-russian" className="rounded-xl border border-line bg-surface p-4 transition-colors hover:border-iris">
+                <span className="block text-sm font-bold text-ink">Translate a Russian TikTok</span>
+                <span className="mt-1 block text-xs leading-5 text-muted">Follow the step-by-step guide to transcribe Russian speech into English text.</span>
+              </Link>
             </div>
           </div>
         </section>
