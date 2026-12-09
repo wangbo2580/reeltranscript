@@ -2,8 +2,12 @@
 
 import { useState } from "react";
 import { SectionLabel } from "@/components/ui/SectionLabel";
-import { FAQS, type Faq } from "@/lib/site";
+import { FAQS } from "@/lib/site";
 import { trackEvent } from "@/lib/analytics";
+
+// Local shape of one FAQ entry — mirrors the entries in the site FAQS list so
+// extra per-page FAQs can be passed in without a named type export.
+type Faq = { q: string; a: string };
 
 export function Faq({ extraFaqs }: { extraFaqs?: Faq[] }) {
   const [open, setOpen] = useState<number | null>(0);

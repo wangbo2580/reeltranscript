@@ -12,12 +12,14 @@ import { FinalCta } from "@/components/sections/FinalCta";
 import Link from "next/link";
 import { Divider } from "@/components/ui/Divider";
 import { FileTranscribeTool } from "@/components/tools/FileTranscribeTool";
-import { SITE, FAQS, type Faq } from "@/lib/site";
+import { SITE, FAQS } from "@/lib/site";
 import { safeJsonLd } from "@/lib/json-ld";
 
 // Homepage-only FAQ additions targeting the primary keyword. Rendered by the
 // Faq section and mirrored in the FAQPage JSON-LD below so both stay in sync.
-const HOME_FAQ_EXTRAS: Faq[] = [
+// Typed structurally (same { q, a } shape as the site FAQS) so the page does
+// not depend on a named Faq type export.
+const HOME_FAQ_EXTRAS: { q: string; a: string }[] = [
   {
     q: "What is a TikTok transcript generator?",
     a: "A TikTok transcript generator converts the spoken audio of a TikTok video into written text. ReelTranscript's generator takes any public TikTok URL, auto-detects the language across 30+ supported languages, and returns editable text — with SRT/VTT subtitle export when timing is available. It also maps what was actually said (Hook, audience pain, offer, proof, and CTA) back to transcript evidence, so the output is reviewable rather than a black-box summary.",
