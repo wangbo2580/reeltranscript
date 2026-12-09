@@ -1,6 +1,7 @@
 // Shared client flow for local-file transcription: upload to /api/upload
 // (temporary R2 storage), then transcribe via /api/transcribe with the same
 // ASR, quota, and /api/export/* endpoints used by URL transcription.
+import { trackEvent } from "@/lib/analytics";
 export type UploadedTranscript = {
   transcript: string;
   language?: string;
@@ -37,6 +38,12 @@ export async function uploadAndTranscribe(
   filename: string,
   options: { durationSec?: number } = {},
 ): Promise<UploadedTranscript> {
+  trackEvent("transcript_submit", {
+    platform: "upload",
+    surface: "upload_tool",
+    workflow_mode: "single",
+    outcome: "started",
+  });
   const form = new FormData();
   form.append("file", blob, filename);
   const up = await fetch("/api/upload", { method: "POST", body: form });
@@ -57,9 +64,24 @@ export async function uploadAndTranscribe(
     body: JSON.stringify({ fileKey, durationSec, workflowMode: "single" }),
   });
   if (!res.ok) {
+    trackEvent("transcription_failed", {
+      platform: "upload",
+      surface: "upload_tool",
+      workflow_mode: "single",
+      outcome: "failed",
+      http_status: res.status,
+    });
     throw new Error(await errorMessage(res, "Transcription failed. Please try another file."));
   }
-  return (await res.json()) as UploadedTranscript;
+  const result = (await res.json()) as UploadedTranscript;
+  trackEvent("transcription_completed", {
+    platform: "upload",
+    surface: "upload_tool",
+    workflow_mode: "single",
+    outcome: "succeeded",
+    duration_sec: result.durationSec,
+  });
+  return result;
 }
 
 // Download a gated timestamped subtitle export from /api/export/srt or /api/export/vtt.
@@ -71,6 +93,14 @@ export async function downloadSubtitleExport(
   if (!result.timestamps?.length) {
     throw new Error("No timestamps were returned for this transcript.");
   }
+  trackEvent("result_download", {
+    platform: "upload",
+    surface: "upload_tool",
+    workflow_mode: "single",
+    format,
+    result_type: "transcript",
+    outcome: "succeeded",
+  });
   const response = await fetch(`/api/export/${format}`, {
     method: "POST",
     credentials: "include",
