@@ -25,6 +25,13 @@ const LAUNCH_TOOLS = [
 // after its functional review (see operations/logs/operations-log.md).
 const SITEMAP_EXCLUDE = new Set<string>();
 
+// Public product pages rendered outside STATIC_ROUTES but linked from the main
+// nav. Both are indexable, so they belong in the sitemap. Workspace and
+// payment-return pages (/account, /pro/success) stay out: they carry noindex
+// metadata (see robots.ts), and a noindex URL must never be sitemap-listed.
+// /admin/feedback is a protected management path, never a sitemap entry.
+const PUBLIC_APP_ROUTES = ["/batch", "/library"] as const;
+
 const HIGH_PRIORITY_ROUTES = new Set<string>([
   "/instagram-transcript-generator",
   "/tiktok-script-extractor",
@@ -45,6 +52,16 @@ const ONPAGE_BATCH_DATE = "2026-12-06";
 // planned 2026-12-13 was withdrawn before release, so that date was never
 // used. Keep this on the real release date — never guess ahead.
 const GUIDE_LAUNCH_DATE = "2026-12-15";
+
+// Fallback for any URL whose own release date is not traceable: the latest
+// date recorded in this repository. Never the build or request time — that
+// would make every crawl look like an update — and never a future guess.
+const TRACEABLE_FALLBACK_DATE = GUIDE_LAUNCH_DATE;
+
+// Legal pages have been public since the site's first published content (the
+// earliest BLOG_POSTS date) and their text has not been re-dated since. Move
+// a legal entry forward only when its text actually changes.
+const LEGAL_LAUNCH_DATE = "2026-06-16";
 
 const TOOL_LAST_MODIFIED: Partial<Record<(typeof LAUNCH_TOOLS)[number], string>> = {
   // Titles shortened to fit 60 characters with the brand suffix; six tools
@@ -99,32 +116,41 @@ const LAST_MODIFIED: Partial<Record<(typeof STATIC_ROUTES)[number], string>> = {
   ...Object.fromEntries(
     STATIC_ROUTES.filter((route) => route.startsWith("/use-cases/")).map((route) => [route, ONPAGE_BATCH_DATE]),
   ),
+  // No per-page legal metadata exists; see LEGAL_LAUNCH_DATE above.
+  "/privacy": LEGAL_LAUNCH_DATE,
+  "/terms": LEGAL_LAUNCH_DATE,
+  "/refund": LEGAL_LAUNCH_DATE,
+  "/cookie-policy": LEGAL_LAUNCH_DATE,
+  "/disclaimer": LEGAL_LAUNCH_DATE,
+  "/dmca": LEGAL_LAUNCH_DATE,
+};
+
+const APP_ROUTE_LAST_MODIFIED: Record<(typeof PUBLIC_APP_ROUTES)[number], string> = {
+  // Neither page has a logged content change yet, so both carry the latest
+  // traceable repository release date until their own changes are logged.
+  "/batch": TRACEABLE_FALLBACK_DATE,
+  "/library": TRACEABLE_FALLBACK_DATE,
 };
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const staticEntries = STATIC_ROUTES.filter((route) => !SITEMAP_EXCLUDE.has(route)).map(
     (route) => ({
       url: `${SITE.url}${route === "/" ? "" : route}`,
-      ...(LAST_MODIFIED[route] ? { lastModified: LAST_MODIFIED[route] } : {}),
+      // Every published URL carries a lastmod: its own date when traceable,
+      // otherwise TRACEABLE_FALLBACK_DATE, so a future route can never ship
+      // without one.
+      lastModified: LAST_MODIFIED[route] ?? TRACEABLE_FALLBACK_DATE,
       changeFrequency: (route === "/" ? "weekly" : "monthly") as "weekly" | "monthly",
       priority: getRoutePriority(route),
     }),
   );
 
-  const toolEntries = [
-    {
-      url: `${SITE.url}/tools`,
-      lastModified: "2026-10-11",
-      changeFrequency: "monthly" as const,
-      priority: 0.7,
-    },
-    ...LAUNCH_TOOLS.map((slug) => ({
-      url: `${SITE.url}/tools/${slug}`,
-      ...(TOOL_LAST_MODIFIED[slug] ? { lastModified: TOOL_LAST_MODIFIED[slug] } : {}),
-      changeFrequency: "monthly" as const,
-      priority: 0.65,
-    })),
-  ];
+  const appEntries = PUBLIC_APP_ROUTES.map((route) => ({
+    url: `${SITE.url}${route}`,
+    lastModified: APP_ROUTE_LAST_MODIFIED[route],
+    changeFrequency: "monthly" as const,
+    priority: 0.5,
+  }));
 
   // Guides share the gate of the tool they teach: when the gate is off the
   // page is noindex and must never get a sitemap entry.
@@ -147,5 +173,20 @@ export default function sitemap(): MetadataRoute.Sitemap {
       : []),
   ];
 
-  return [...staticEntries, ...guideEntries, ...toolEntries];
+  const toolEntries = [
+    {
+      url: `${SITE.url}/tools`,
+      lastModified: "2026-10-11",
+      changeFrequency: "monthly" as const,
+      priority: 0.7,
+    },
+    ...LAUNCH_TOOLS.map((slug) => ({
+      url: `${SITE.url}/tools/${slug}`,
+      lastModified: TOOL_LAST_MODIFIED[slug] ?? TRACEABLE_FALLBACK_DATE,
+      changeFrequency: "monthly" as const,
+      priority: 0.65,
+    })),
+  ];
+
+  return [...staticEntries, ...appEntries, ...guideEntries, ...toolEntries];
 }
