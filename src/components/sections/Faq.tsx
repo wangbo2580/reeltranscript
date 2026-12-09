@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import { SectionLabel } from "@/components/ui/SectionLabel";
-import { FAQS } from "@/lib/site";
+import { FAQS, type Faq } from "@/lib/site";
 import { trackEvent } from "@/lib/analytics";
 
-export function Faq() {
+export function Faq({ extraFaqs }: { extraFaqs?: Faq[] }) {
   const [open, setOpen] = useState<number | null>(0);
+  const faqs: Faq[] = [...FAQS, ...(extraFaqs ?? [])];
 
   return (
     <section id="faq" className="scroll-mt-20 px-6 py-[88px]">
@@ -17,7 +18,7 @@ export function Faq() {
         </h2>
 
         <div>
-          {FAQS.map((item, i) => {
+          {faqs.map((item, i) => {
             const isOpen = open === i;
             return (
               <div key={item.q} className="border-b border-linesub py-5">
