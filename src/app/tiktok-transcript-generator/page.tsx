@@ -22,28 +22,97 @@ const CANONICAL_URL = `https://${CANONICAL_HOST}${PATH}`;
 
 // Page-local FAQ. Question stems deliberately differ from the homepage FAQ
 // extras and the alternatives guide; every answer mirrors copy visible here.
-const FAQ = [
+// Answers render as ReactNode so key answers can carry internal links to the
+// companion workflow pages; each item keeps an `aText` plain-text twin so the
+// JSON-LD FAQPage below mirrors exactly what is visible.
+const FAQ: { q: string; a: React.ReactNode; aText: string }[] = [
   {
     q: "Is this generator free, and does it run online?",
-    a: "Yes on both counts. It runs in the browser against the public audio of the video you link: nothing to install, and no account for the free tier of three transcripts per day, up to five minutes each, with TXT copy and download included.",
+    a: (
+      <>
+        Yes on both counts. It runs in the browser against the public audio of the video you
+        link: nothing to install, and no account for the free tier of three transcripts per day,
+        up to five minutes each, with TXT copy and download included. The{" "}
+        <Link href="/tiktok-transcript-generator-alternatives" className="text-irislight">
+          tool comparison
+        </Link>{" "}
+        sets these limits beside other options.
+      </>
+    ),
+    aText:
+      "Yes on both counts. It runs in the browser against the public audio of the video you link: nothing to install, and no account for the free tier of three transcripts per day, up to five minutes each, with TXT copy and download included. The tool comparison sets these limits beside other options.",
   },
   {
     q: "Which TikTok links work with it?",
-    a: "Public videos in the standard tiktok.com/@creator/video/ format. Private accounts, deleted posts, and region-locked videos cannot be fetched, and the tool reports the failure rather than returning invented text.",
+    a: (
+      <>
+        Public videos in the standard tiktok.com/@creator/video/ format. Private accounts,
+        deleted posts, and region-locked videos cannot be fetched, and the tool reports the
+        failure rather than returning invented text.
+      </>
+    ),
+    aText:
+      "Public videos in the standard tiktok.com/@creator/video/ format. Private accounts, deleted posts, and region-locked videos cannot be fetched, and the tool reports the failure rather than returning invented text.",
   },
   {
     q: "Can I get subtitles from the same transcript?",
-    a: "When transcription returns timed segments, the result can switch to a timestamped view, and clean SRT or VTT subtitle files unlock with a minute pack or Pro. Plain TXT copy and download stay free.",
+    a: (
+      <>
+        When transcription returns timed segments, the result can switch to a timestamped view,
+        and clean SRT or VTT subtitle files unlock with a minute pack or Pro. Plain TXT copy and
+        download stay free. The{" "}
+        <Link href="/tiktok-subtitle-downloader" className="text-irislight">
+          subtitle downloader workflow
+        </Link>{" "}
+        covers turning the same timing data into caption files.
+      </>
+    ),
+    aText:
+      "When transcription returns timed segments, the result can switch to a timestamped view, and clean SRT or VTT subtitle files unlock with a minute pack or Pro. Plain TXT copy and download stay free. The subtitle downloader workflow covers turning the same timing data into caption files.",
   },
   {
     q: "When is the script extractor a better fit?",
-    a: "When the job is an audit rather than plain text. The extractor reviews the same transcript for its Hook, Problem, Solution, Proof, and CTA and ties every field to an evidence line, which suits ad review and hook study.",
+    a: (
+      <>
+        When the job is an audit rather than plain text. The{" "}
+        <Link href="/tiktok-script-extractor" className="text-irislight">
+          script extractor
+        </Link>{" "}
+        reviews the same transcript for its Hook, Problem, Solution, Proof, and CTA and ties
+        every field to an evidence line, which suits ad review and hook study.
+      </>
+    ),
+    aText:
+      "When the job is an audit rather than plain text. The script extractor reviews the same transcript for its Hook, Problem, Solution, Proof, and CTA and ties every field to an evidence line, which suits ad review and hook study.",
   },
   {
     q: "How do I verify a quote against the video?",
-    a: "Open the timestamped transcript workflow, which pairs every spoken segment with its source time so you can check the wording and jump back to the exact moment before you publish or cite.",
+    a: (
+      <>
+        Open the{" "}
+        <Link href="/tiktok-transcript-with-timestamps" className="text-irislight">
+          timestamped transcript workflow
+        </Link>
+        , which pairs every spoken segment with its source time so you can check the wording and
+        jump back to the exact moment before you publish or cite.
+      </>
+    ),
+    aText:
+      "Open the timestamped transcript workflow, which pairs every spoken segment with its source time so you can check the wording and jump back to the exact moment before you publish or cite.",
   },
 ];
+
+// Illustrative plain-text sample for the example-output block. Fictional
+// wording, no real creator, no fabricated metrics — this page is positioned on
+// clean transcript notes, so the sample deliberately shows plain text without
+// timestamps (the subtitle/translation page covers the timed formats).
+const SAMPLE_TRANSCRIPT = `Transcript — plain text
+Detected language: English
+
+I used to lose the best customer questions after answering them.
+Now I save one useful answer and turn it into a short product demo.
+The question gives me the opening, and the answer gives me the steps.
+I check the wording before sharing the clip with my team.`;
 
 // JSON-LD mirrors only the copy visible on this page.
 const jsonLd = {
@@ -70,7 +139,7 @@ const jsonLd = {
       mainEntity: FAQ.map((item) => ({
         "@type": "Question",
         name: item.q,
-        acceptedAnswer: { "@type": "Answer", text: item.a },
+        acceptedAnswer: { "@type": "Answer", text: item.aText },
       })),
     },
   ],
@@ -156,6 +225,10 @@ export default function TikTokTranscriptGeneratorPage() {
             </ol>
 
             <h2>What the generator returns</h2>
+            <p>
+              This page is deliberately focused on plain-text transcript notes: the spoken words
+              as clean, editable copy you can quote, study, or repurpose. The result includes:
+            </p>
             <ul>
               <li>
                 <strong>Editable text:</strong> clean transcript copy with TXT export, free on
@@ -174,6 +247,123 @@ export default function TikTokTranscriptGeneratorPage() {
                 you choose to save it to your Library.
               </li>
             </ul>
+
+            <h2>What the plain-text output looks like</h2>
+            <p>
+              The block below is an illustrative sample of the output format — it is not a real
+              creator&apos;s video and carries no performance claims. The generator returns the
+              spoken words as editable plain text and labels the detected language; if a link
+              cannot be fetched, it reports the failure instead of inventing text.
+            </p>
+            <div className="my-6 rounded-xl border border-line bg-surface p-5">
+              <div className="mb-3 text-xs font-bold uppercase tracking-[0.08em] text-irislight">
+                Example output · illustrative only
+              </div>
+              <pre className="whitespace-pre-wrap font-mono text-[13px] leading-6 text-body">
+                {SAMPLE_TRANSCRIPT}
+              </pre>
+            </div>
+
+            <h2>Free vs Pro limits</h2>
+            <p>
+              The free tier covers a daily habit with no account. Pro removes the daily cap for
+              recurring work, and a one-time 200-minute pack covers occasional subtitle exports
+              without a subscription.
+            </p>
+            <div className="my-6 overflow-x-auto rounded-xl border border-line">
+              <table className="w-full min-w-[480px] border-collapse text-left text-sm">
+                <thead>
+                  <tr className="bg-iris/[0.08]">
+                    <th scope="col" className="border-b border-linesub px-4 py-3 font-semibold text-ink">
+                      What you get
+                    </th>
+                    <th scope="col" className="border-b border-linesub px-4 py-3 font-semibold text-ink">
+                      Free
+                    </th>
+                    <th scope="col" className="border-b border-linesub px-4 py-3 font-semibold text-ink">
+                      Pro
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="text-muted">
+                  <tr>
+                    <th scope="row" className="border-b border-linesub px-4 py-3 font-normal text-body">
+                      Transcripts
+                    </th>
+                    <td className="border-b border-linesub px-4 py-3">3 per day, no account</td>
+                    <td className="border-b border-linesub px-4 py-3">300 per month</td>
+                  </tr>
+                  <tr>
+                    <th scope="row" className="border-b border-linesub px-4 py-3 font-normal text-body">
+                      Max length per video
+                    </th>
+                    <td className="border-b border-linesub px-4 py-3">5 minutes</td>
+                    <td className="border-b border-linesub px-4 py-3">60 minutes</td>
+                  </tr>
+                  <tr>
+                    <th scope="row" className="border-b border-linesub px-4 py-3 font-normal text-body">
+                      Transcription minutes
+                    </th>
+                    <td className="border-b border-linesub px-4 py-3">Covered by the daily cap</td>
+                    <td className="border-b border-linesub px-4 py-3">900 per month</td>
+                  </tr>
+                  <tr>
+                    <th scope="row" className="border-b border-linesub px-4 py-3 font-normal text-body">
+                      Plain-text TXT copy and download
+                    </th>
+                    <td className="border-b border-linesub px-4 py-3">Included</td>
+                    <td className="border-b border-linesub px-4 py-3">Included</td>
+                  </tr>
+                  <tr>
+                    <th scope="row" className="border-b border-linesub px-4 py-3 font-normal text-body">
+                      SRT / VTT subtitle exports
+                    </th>
+                    <td className="border-b border-linesub px-4 py-3">
+                      With the one-time 200-minute pack
+                    </td>
+                    <td className="border-b border-linesub px-4 py-3">Included</td>
+                  </tr>
+                  <tr>
+                    <th scope="row" className="px-4 py-3 font-normal text-body">
+                      Library saves
+                    </th>
+                    <td className="px-4 py-3">Up to 20 items</td>
+                    <td className="px-4 py-3">Unlimited</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p className="text-[13px] text-muted">
+              Pro is $8/month or $59/year. Pro transcripts and minutes reset each UTC month, and
+              the earlier of the two limits applies.
+            </p>
+
+            <h2>Privacy and security</h2>
+            <ul>
+              <li>
+                The generator reads the public audio of the link you paste during your browser
+                session. Nothing is installed, and no microphone or file access is used.
+              </li>
+              <li>
+                Fetched audio is stored only temporarily: ownership checks plus a 30-minute
+                time-to-live delete it, and a one-day bucket lifecycle rule acts as a backstop.
+              </li>
+              <li>
+                Your transcript stays on your device unless you explicitly save it to your
+                Library.
+              </li>
+              <li>
+                Operational metrics are daily aggregate counters only — they never store a URL,
+                transcript text, account id, email, or raw IP address.
+              </li>
+            </ul>
+            <p>
+              The full data-handling details live in the{" "}
+              <Link href="/privacy" className="text-irislight">
+                Privacy Policy
+              </Link>
+              .
+            </p>
 
             <h2>Where to take the transcript next</h2>
             <p>This page produces the transcript itself. The companion workflows build on the same text:</p>
