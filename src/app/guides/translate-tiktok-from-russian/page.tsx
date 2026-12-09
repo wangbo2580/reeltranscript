@@ -179,6 +179,30 @@ export default function TranslateTikTokFromRussianGuidePage() {
             <p className="mt-1 text-gray-700">{item.a}</p>
           </div>
         ))}
+
+        <h2 className="mt-12 text-2xl font-bold">Next steps</h2>
+        <ul className="mt-3 list-disc space-y-1 pl-6 text-gray-700">
+          <li>
+            See every spoken segment beside its source time in the{" "}
+            <Link href="/tiktok-transcript-with-timestamps" className="text-irislight">
+              TikTok transcript with timestamps
+            </Link>{" "}
+            workflow
+          </li>
+          <li>
+            Turn the English transcript into caption files with the{" "}
+            <Link href="/tiktok-subtitle-downloader" className="text-irislight">
+              TikTok subtitle downloader
+            </Link>
+          </li>
+          <li>
+            Translating a video from another language? The{" "}
+            <Link href="/translate-tiktok-video-to-english" className="text-irislight">
+              general TikTok-to-English translation page
+            </Link>{" "}
+            covers any source language
+          </li>
+        </ul>
       </main>
     </>
   );
