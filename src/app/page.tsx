@@ -36,6 +36,14 @@ const HOME_FAQ_EXTRAS: { q: string; a: string }[] = [
     q: "What can I do with a generated TikTok transcript?",
     a: "Common workflows include competitor research and ad review, hook and CTA analysis, repurposing a video into blog posts or newsletters, translating TikTok speech into English, and making short-video content searchable and accessible. Each workflow is documented step by step in the use-cases and blog guides linked on this page.",
   },
+  {
+    q: "How accurate is the TikTok transcript generator?",
+    a: "Accuracy is best on clear single-speaker audio and drops with loud background music, overlapping speakers, and strong accents. Proper nouns, brand names, and slang are the weakest spots on any TikTok transcript generator, which is why ReelTranscript returns editable text with timestamps when available: you check the risky lines against the video instead of trusting a black-box result.",
+  },
+  {
+    q: "What should I use after the TikTok transcript generator?",
+    a: "It depends on the output you need. The free tools hub converts and repairs subtitle files and transcribes uploaded audio, the use-cases library documents competitor research, ad review, hook analysis, and repurposing workflows step by step, and the blog compares transcription methods and fixes failed links. All three build on the same TikTok transcript generator on this page, so there is no duplicate tool to choose between.",
+  },
 ];
 
 const jsonLd = {
@@ -168,6 +176,22 @@ export default function HomePage() {
                   M4A, WAV, AAC, OGG), and one-click TikTok-to-English translation, so one workflow
                   covers transcription, subtitling, and bilingual review without juggling separate
                   tools.
+                </p>
+                <p>
+                  One transcript also feeds a wider toolkit. The{" "}
+                  <Link href="/tools" className="font-semibold text-irislight hover:underline">
+                    free subtitle &amp; audio tools
+                  </Link>{" "}
+                  convert and repair SRT/VTT files and transcribe uploaded audio, the{" "}
+                  <Link href="/use-cases" className="font-semibold text-irislight hover:underline">
+                    use-case workflows
+                  </Link>{" "}
+                  document competitor research, ad review, and repurposing step by step, and the{" "}
+                  <Link href="/blog" className="font-semibold text-irislight hover:underline">
+                    transcription guides
+                  </Link>{" "}
+                  compare methods and fix failed links — all built on the same TikTok transcript
+                  generator rather than duplicate pages.
                 </p>
               </div>
             </div>
