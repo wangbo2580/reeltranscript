@@ -1,9 +1,9 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
-import { CANONICAL_HOST, needsCanonicalRedirect } from "@/lib/canonical-host";
-import { SESSION_COOKIE } from "@/server/auth";
-import { verifySession } from "@/server/session";
+import { CANONICAL_HOST, needsCanonicalRedirect } from "./lib/canonical-host";
+import { SESSION_COOKIE } from "./server/auth";
+import { verifySession } from "./server/session";
 
 /**
  * Admin gate for /admin/feedback and /api/admin/feedback.
