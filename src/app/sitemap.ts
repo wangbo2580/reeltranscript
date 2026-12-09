@@ -214,6 +214,17 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.9,
   };
 
+  // One explicit mount for the /tiktok-script-generator tool page: same 0.9
+  // priority and monthly cadence as the other TikTok tool landing pages. Its
+  // own release date is not traceable yet, so it carries the latest traceable
+  // repository date until the page's launch is logged.
+  const scriptGeneratorEntry = {
+    url: `${SITE.url}/tiktok-script-generator`,
+    lastModified: TRACEABLE_FALLBACK_DATE,
+    changeFrequency: "monthly" as const,
+    priority: 0.9,
+  };
+
   // One explicit mount for the /tiktok-video-transcript-generator tool page:
   // same 0.9 priority and monthly cadence as the other TikTok tool landing
   // pages. Its own release date is not traceable yet, so it carries the
@@ -225,5 +236,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.9,
   };
 
-  return [...staticEntries, generatorEntry, videoGeneratorEntry, ...appEntries, ...guideEntries, ...toolEntries];
+  return [...staticEntries, generatorEntry, videoGeneratorEntry, scriptGeneratorEntry, ...appEntries, ...guideEntries, ...toolEntries];
 }
