@@ -53,6 +53,17 @@ const ONPAGE_BATCH_DATE = "2026-12-06";
 // used. Keep this on the real release date — never guess ahead.
 const GUIDE_LAUNCH_DATE = "2026-12-15";
 
+// Date the /tiktok-transcript-generator tool page was approved for launch.
+// An earlier branch carrying the same route was withdrawn for merge conflicts,
+// so the page ships fresh from the current trunk; this entry carries that
+// release's approval day. Move it only to the day the page actually goes
+// live — never earlier than this change's merge, never the build time.
+const GENERATOR_LAUNCH_DATE = "2026-12-22";
+
+// Typed as string so the STATIC_ROUTES dedupe filter below stays valid even
+// though the route is not part of that literal union yet.
+const GENERATOR_ROUTE: string = "/tiktok-transcript-generator";
+
 // Fallback for any URL whose own release date is not traceable: the latest
 // date recorded in this repository. Never the build or request time — that
 // would make every crawl look like an update — and never a future guess.
@@ -133,7 +144,12 @@ const APP_ROUTE_LAST_MODIFIED: Record<(typeof PUBLIC_APP_ROUTES)[number], string
 };
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const staticEntries = STATIC_ROUTES.filter((route) => !SITEMAP_EXCLUDE.has(route)).map(
+  // The generator URL is mounted exactly once by its own entry below. Skipping
+  // it here as well keeps the sitemap duplicate-free even if STATIC_ROUTES in
+  // seo-pages.ts gains the same route later.
+  const staticEntries = STATIC_ROUTES.filter(
+    (route) => !SITEMAP_EXCLUDE.has(route) && route !== GENERATOR_ROUTE,
+  ).map(
     (route) => ({
       url: `${SITE.url}${route === "/" ? "" : route}`,
       // Every published URL carries a lastmod: its own date when traceable,
@@ -188,5 +204,15 @@ export default function sitemap(): MetadataRoute.Sitemap {
     })),
   ];
 
-  return [...staticEntries, ...appEntries, ...guideEntries, ...toolEntries];
+  // One explicit mount for the new generator tool page: same 0.9 priority and
+  // monthly cadence as the other TikTok tool landing pages, and its own
+  // approved launch date as lastModified.
+  const generatorEntry = {
+    url: `${SITE.url}${GENERATOR_ROUTE}`,
+    lastModified: GENERATOR_LAUNCH_DATE,
+    changeFrequency: "monthly" as const,
+    priority: 0.9,
+  };
+
+  return [...staticEntries, generatorEntry, ...appEntries, ...guideEntries, ...toolEntries];
 }
