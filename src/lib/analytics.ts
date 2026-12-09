@@ -25,6 +25,39 @@ const MAX_PENDING_GA_EVENTS = 50;
 export const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_ID || "G-GKT8HWPBPM";
 export const GA_READY_EVENT = "rt-ga-ready";
 
+/**
+ * Canonical GA4 key-conversion events for the tool funnel. Each fires once per
+ * user action: a submitted transcription, a successful transcription, and a
+ * copied or downloaded result. Register these exact names as key events in the
+ * GA4 admin console.
+ */
+export const KEY_CONVERSION_EVENTS = {
+  submitTranscribe: "submit_transcribe",
+  transcribeSuccess: "transcribe_success",
+  resultCopyOrDownload: "result_copy_or_download",
+} as const;
+
+export type KeyConversionEvent =
+  (typeof KEY_CONVERSION_EVENTS)[keyof typeof KEY_CONVERSION_EVENTS];
+
+/**
+ * Every tool surface already reports these funnel events through trackEvent
+ * (homepage tool, upload tools, batch workspace, transcript and translation
+ * results), so the canonical key-conversion event is derived here in one place
+ * and stays consistent across all paths.
+ */
+const KEY_CONVERSION_ALIASES: Record<string, KeyConversionEvent> = {
+  transcript_submit: KEY_CONVERSION_EVENTS.submitTranscribe,
+  transcription_completed: KEY_CONVERSION_EVENTS.transcribeSuccess,
+  result_copy: KEY_CONVERSION_EVENTS.resultCopyOrDownload,
+  result_download: KEY_CONVERSION_EVENTS.resultCopyOrDownload,
+};
+
+/** Canonical key-conversion event for a funnel event name, if it maps to one. */
+export function keyConversionFor(name: string): KeyConversionEvent | undefined {
+  return KEY_CONVERSION_ALIASES[name];
+}
+
 let analyticsContext: PlausibleProps = {};
 const pendingGaEvents: Array<{ name: string; props: EventProps }> = [];
 
@@ -182,20 +215,28 @@ export function flushPendingGaEvents(): void {
   }
 }
 
-export function trackEvent(name: string, props?: EventProps): void {
-  if (typeof window === "undefined") return;
-  const eventProps: EventProps = { ...analyticsContext, ...props };
-  const plausibleProps = scalarProps(eventProps);
+function emitClientEvent(name: string, props: EventProps): void {
+  const plausibleProps = scalarProps(props);
   plausibleClient()(name, Object.keys(plausibleProps).length ? { props: plausibleProps } : undefined);
   if (window.gtag) {
-    window.gtag("event", name, eventProps);
+    window.gtag("event", name, props);
   } else if (
     hasAcceptedCookieAnalytics() &&
     pendingGaEvents.length < MAX_PENDING_GA_EVENTS
   ) {
     // Preserve events emitted during hydration while the consented GA script loads.
-    pendingGaEvents.push({ name, props: eventProps });
+    pendingGaEvents.push({ name, props });
   }
+}
+
+export function trackEvent(name: string, props?: EventProps): void {
+  if (typeof window === "undefined") return;
+  const eventProps: EventProps = { ...analyticsContext, ...props };
+  emitClientEvent(name, eventProps);
+  // Mirror each tool-funnel action onto its canonical GA4 key-conversion event
+  // so the funnel is visible in GA4 on every tool path.
+  const keyConversion = KEY_CONVERSION_ALIASES[name];
+  if (keyConversion) emitClientEvent(keyConversion, eventProps);
 }
 
 export function trackEventOncePerSession(name: string, props?: EventProps): void {

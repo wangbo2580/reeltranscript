@@ -36,11 +36,12 @@ async function errorMessage(response: Response, fallback: string): Promise<strin
 export async function uploadAndTranscribe(
   blob: Blob,
   filename: string,
-  options: { durationSec?: number } = {},
+  options: { durationSec?: number; surface?: string } = {},
 ): Promise<UploadedTranscript> {
+  const surface = options.surface ?? "upload_tool";
   trackEvent("transcript_submit", {
     platform: "upload",
-    surface: "upload_tool",
+    surface,
     workflow_mode: "single",
     outcome: "started",
   });
@@ -66,7 +67,7 @@ export async function uploadAndTranscribe(
   if (!res.ok) {
     trackEvent("transcription_failed", {
       platform: "upload",
-      surface: "upload_tool",
+      surface,
       workflow_mode: "single",
       outcome: "failed",
       http_status: res.status,
@@ -76,7 +77,7 @@ export async function uploadAndTranscribe(
   const result = (await res.json()) as UploadedTranscript;
   trackEvent("transcription_completed", {
     platform: "upload",
-    surface: "upload_tool",
+    surface,
     workflow_mode: "single",
     outcome: "succeeded",
     duration_sec: result.durationSec,
@@ -89,13 +90,14 @@ export async function downloadSubtitleExport(
   format: "srt" | "vtt",
   result: UploadedTranscript,
   filename = "transcript",
+  options: { surface?: string } = {},
 ): Promise<void> {
   if (!result.timestamps?.length) {
     throw new Error("No timestamps were returned for this transcript.");
   }
   trackEvent("result_download", {
     platform: "upload",
-    surface: "upload_tool",
+    surface: options.surface ?? "upload_tool",
     workflow_mode: "single",
     format,
     result_type: "transcript",

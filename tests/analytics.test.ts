@@ -3,8 +3,11 @@ import test from "node:test";
 import {
   ensureGoogleTagQueue,
   failureCategory,
+  KEY_CONVERSION_EVENTS,
+  keyConversionFor,
   safePagePath,
   trafficClassFromSearch,
+  trackEvent,
 } from "../src/lib/analytics";
 
 test("analytics failure categories never expose raw source data", () => {
@@ -50,4 +53,46 @@ test("GA4 queue preserves the arguments-object command contract", () => {
     "transcription_completed",
     { outcome: "succeeded" },
   ]);
+});
+
+test("key conversion event names follow the GA4 contract", () => {
+  assert.deepEqual(KEY_CONVERSION_EVENTS, {
+    submitTranscribe: "submit_transcribe",
+    transcribeSuccess: "transcribe_success",
+    resultCopyOrDownload: "result_copy_or_download",
+  });
+  assert.equal(keyConversionFor("transcript_submit"), "submit_transcribe");
+  assert.equal(keyConversionFor("transcription_completed"), "transcribe_success");
+  assert.equal(keyConversionFor("result_copy"), "result_copy_or_download");
+  assert.equal(keyConversionFor("result_download"), "result_copy_or_download");
+  assert.equal(keyConversionFor("faq_open"), undefined);
+});
+
+test("each tool action mirrors onto exactly one canonical GA4 key event", () => {
+  const windowTarget: {
+    dataLayer?: unknown[];
+    gtag?: (...args: unknown[]) => void;
+  } = {};
+  const globalWithWindow = globalThis as unknown as { window?: unknown };
+  const previousWindow = globalWithWindow.window;
+  globalWithWindow.window = windowTarget;
+  try {
+    ensureGoogleTagQueue(windowTarget);
+    trackEvent("transcript_submit", { outcome: "started" });
+    trackEvent("result_download", { format: "txt" });
+    trackEvent("faq_open", { question: "q" });
+
+    const commands = (windowTarget.dataLayer ?? []).map((entry) =>
+      Array.from(entry as IArguments),
+    );
+    assert.deepEqual(commands, [
+      ["event", "transcript_submit", { outcome: "started" }],
+      ["event", "submit_transcribe", { outcome: "started" }],
+      ["event", "result_download", { format: "txt" }],
+      ["event", "result_copy_or_download", { format: "txt" }],
+      ["event", "faq_open", { question: "q" }],
+    ]);
+  } finally {
+    globalWithWindow.window = previousWindow;
+  }
 });
