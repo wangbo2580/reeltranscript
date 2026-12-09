@@ -198,28 +198,19 @@ export function AudioExtractTool({ slug, bridge }: Props) {
     setTranscriptStatus("working");
     setTranscript(null);
     setTranscriptError("");
-    trackEvent("transcript_submit", {
-      platform: "upload",
-      surface: slug,
-      workflow_mode: "single",
-      outcome: "started",
-    });
     try {
       const durationSec = await readAudioDuration(blob);
       if (seq !== transcribeSeq.current) return;
+      // uploadAndTranscribe owns the submit/success funnel events; passing this
+      // tool's surface keeps exactly one event (and one GA4 key conversion) per
+      // action instead of the previous duplicates.
       const result = await uploadAndTranscribe(blob, downloadName() || "extracted-audio.wav", {
         durationSec,
+        surface: slug,
       });
       if (seq !== transcribeSeq.current) return;
       setTranscript(result);
       setTranscriptStatus("done");
-      trackEvent("transcription_completed", {
-        platform: "upload",
-        surface: slug,
-        workflow_mode: "single",
-        outcome: "succeeded",
-        duration_sec: result.durationSec,
-      });
     } catch (err) {
       if (seq !== transcribeSeq.current) return;
       const message =
@@ -274,14 +265,9 @@ export function AudioExtractTool({ slug, bridge }: Props) {
     if (!transcript) return;
     setExportingFormat(format);
     try {
-      await downloadSubtitleExport(format, transcript, "transcript");
-      trackEvent("result_download", {
-        platform: "upload",
-        surface: slug,
-        workflow_mode: "single",
-        format,
-        outcome: "succeeded",
-      });
+      // downloadSubtitleExport reports the result_download funnel event; pass
+      // this tool's surface so the action reports exactly once.
+      await downloadSubtitleExport(format, transcript, "transcript", { surface: slug });
     } catch (err) {
       setTranscriptError(
         err instanceof Error ? err.message : `${format.toUpperCase()} export failed.`,
