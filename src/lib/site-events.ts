@@ -71,14 +71,28 @@ export function reportSiteEvent(
     path: window.location.pathname || "/",
     props: { ...analyticsTagsProps(), ...scalarProps(props) },
   };
+  // Every recorded event also lands in Clarity: the event itself, then the
+  // funnel step under the same name, so Studio can open recordings filtered on
+  // one step. Keep both calls literal on window.clarity — no aliasing, no
+  // wrapper — so they survive bundling and can be found in the live scripts;
+  // the optional call is a no-op wherever the production-only Clarity tag is
+  // absent (preview and dev never load it, see Analytics.tsx).
+  window.clarity?.("event", name);
+  window.clarity?.("set", "funnel_step", name);
   void fetch(SITE_EVENTS_ENDPOINT, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(payload),
     keepalive: true,
-  }).catch(() => {
-    // Measurement must never break the product; failures are dropped silently.
-  });
+  })
+    .then((response) => {
+      // A keepalive fetch whose response is never read stays open, so the page
+      // never goes network idle and idle-waiting tools time out; cancel it.
+      void response.body?.cancel();
+    })
+    .catch(() => {
+      // Measurement must never break the product; failures are dropped silently.
+    });
 }
 
 type PlausibleFn = (

@@ -1,6 +1,10 @@
 import { getEnv } from "@/server/env";
 import { errorJson, json } from "@/server/http";
-import { parseSiteEventInput, recordSiteEvent } from "@/server/site-events";
+import {
+  SERVER_ONLY_EVENT_NAMES,
+  parseSiteEventInput,
+  recordSiteEvent,
+} from "@/server/site-events";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +33,15 @@ export async function POST(req: Request): Promise<Response> {
   // Everything is validated before any insert, so invalid payloads never add rows.
   const parsed = parseSiteEventInput(input);
   if (!parsed.ok) return errorJson(parsed.error, 400);
+
+  // Payment events belong to the Worker alone: the billing routes and the
+  // payment webhook write purchase/refund/checkout_started/checkout_completed
+  // straight into shipsite_events with 'evs_' ids. A page-reported payment is
+  // no payment, so the browser endpoint refuses these names with a 400 and
+  // stores nothing.
+  if (SERVER_ONLY_EVENT_NAMES.has(parsed.value.name)) {
+    return errorJson("Event name is reserved for server-side reporting.", 400);
+  }
 
   try {
     const id = await recordSiteEvent(env, parsed.value);

@@ -31,12 +31,19 @@ export type SiteEventName = (typeof SITE_EVENT_NAMES)[number];
 const MAX_PROPS_JSON_CHARS = 2_000;
 const MAX_ANALYTICS_TAGS = 8;
 const MAX_TAG_CHARS = 64;
-const EVENT_NAME_PATTERN = /^[a-z][a-z0-9_]{0,63}$/;
+// Row contract from the Events plan: name matches ^[a-z][a-z0-9_]{1,39}$.
+const EVENT_NAME_PATTERN = /^[a-z][a-z0-9_]{1,39}$/;
 
 export type SiteEventInput = {
   name: string;
   path: string;
   propsJson: string | null;
+  /**
+   * The visit's id exactly as the page sent it (16 lowercase hex), present
+   * only when the site measures by session after consent; absent otherwise,
+   * so the row's sid column stays NULL for anonymous counts.
+   */
+  sid?: string;
 };
 
 export type SiteEventParseResult =
@@ -99,27 +106,68 @@ export function parseSiteEventInput(input: unknown): SiteEventParseResult {
     }
   }
 
-  return { ok: true, value: { name, path: cleanPath(body.path), propsJson } };
+  // sid rides along only when it is exactly the plan's visit-id shape
+  // (16 lowercase hex characters); anything else is dropped, never stored.
+  const sid =
+    typeof body.sid === "string" && /^[0-9a-f]{16}$/.test(body.sid)
+      ? body.sid
+      : undefined;
+
+  return {
+    ok: true,
+    value: {
+      name,
+      path: cleanPath(body.path),
+      propsJson,
+      ...(sid ? { sid } : {}),
+    },
+  };
 }
 
-/** 'evt_' + 16 lowercase hex chars, exactly as the shipsite_events schema expects. */
-function newEventId(): string {
+/**
+ * Payment events are the Worker's alone: the billing routes and the payment
+ * webhook write them straight into shipsite_events (never via the browser
+ * route, which refuses the names). Their rows carry 'evs_' + 16 hex ids so
+ * Shipsite counts payments only from provider-confirmed writes; every
+ * browser-reported row keeps the 'evt_' prefix.
+ */
+export const SERVER_ONLY_EVENT_NAMES: ReadonlySet<string> = new Set([
+  "purchase",
+  "refund",
+  "checkout_started",
+  "checkout_completed",
+]);
+
+/** 'evt_'/'evs_' + 16 lowercase hex chars, exactly as the shipsite_events schema expects. */
+function newEventId(prefix: "evt_" | "evs_"): string {
   const bytes = new Uint8Array(8);
   crypto.getRandomValues(bytes);
   let hex = "";
   for (const byte of bytes) hex += byte.toString(16).padStart(2, "0");
-  return `evt_${hex}`;
+  return `${prefix}${hex}`;
 }
 
 /** Single write path: stamps occurred_at and inserts one shipsite_events row. */
 export async function recordSiteEvent(env: SiteEventEnv, event: SiteEventInput): Promise<string> {
-  const id = newEventId();
-  await env.DB.prepare(
-    `INSERT INTO shipsite_events (id, name, path, props, occurred_at)
-     VALUES (?1, ?2, ?3, ?4, ?5)`,
-  )
-    .bind(id, event.name, event.path, event.propsJson, new Date().toISOString())
-    .run();
+  const id = newEventId(SERVER_ONLY_EVENT_NAMES.has(event.name) ? "evs_" : "evt_");
+  const occurredAt = new Date().toISOString();
+  // The sid column lands via migrations/0013_site_events_fix.sql; rows carry it
+  // only when the page sent a visit id at all, else it stays NULL.
+  if (event.sid) {
+    await env.DB.prepare(
+      `INSERT INTO shipsite_events (id, name, path, props, occurred_at, sid)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6)`,
+    )
+      .bind(id, event.name, event.path, event.propsJson, occurredAt, event.sid)
+      .run();
+  } else {
+    await env.DB.prepare(
+      `INSERT INTO shipsite_events (id, name, path, props, occurred_at)
+       VALUES (?1, ?2, ?3, ?4, ?5)`,
+    )
+      .bind(id, event.name, event.path, event.propsJson, occurredAt)
+      .run();
+  }
   return id;
 }
 
