@@ -76,19 +76,21 @@ const FAQ = [
 ];
 
 export const metadata: Metadata = {
-  title: "TikTok Transcript Generator Alternatives",
+  title: "TikTok Transcript Generator Alternatives: 5 Free Tools Compared",
   description:
-    "Compare five TikTok transcript tools by free limits, pricing model, timestamps, translation, batch workflow, and best-fit use case.",
+    "Compare five TikTok transcript generator alternatives by free daily limits, pricing, timestamps, and translation — including a free generator you can try now with no account.",
   alternates: { canonical: PATH },
   openGraph: {
-    title: "TikTok Transcript Generator Alternatives",
-    description: "A source-linked comparison of five TikTok transcript and translation workflows.",
+    title: "TikTok Transcript Generator Alternatives: 5 Free Tools Compared",
+    description:
+      "Compare five TikTok transcript generator alternatives by free daily limits, pricing, timestamps, and translation — including a free generator you can try now with no account.",
     url: PATH,
   },
   twitter: {
     card: "summary_large_image",
-    title: "TikTok Transcript Generator Alternatives",
-    description: "A source-linked comparison of five TikTok transcript and translation workflows.",
+    title: "TikTok Transcript Generator Alternatives: 5 Free Tools Compared",
+    description:
+      "Compare five TikTok transcript generator alternatives by free daily limits, pricing, timestamps, and translation — including a free generator you can try now with no account.",
   },
 };
 
