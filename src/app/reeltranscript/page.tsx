@@ -6,71 +6,120 @@ import { PRICE, SITE } from "@/lib/site";
 
 const PATH = "/reeltranscript";
 
-// Every Q&A here is also rendered as visible copy below — structured data must
-// never claim content the visitor cannot see.
-const FAQ = [
+// Guide page for the vertical long-tail query "reeltranscript": searchers want
+// to turn Instagram Reels (and other short videos) into text. The outline is
+// fixed by the growth plan — what it is, three-step usage, an example result,
+// free vs Pro comparison, and an FAQ that links to the two transcription tool
+// pages. The conversion path is the embedded transcriber at the top of the
+// page; when the free quota runs out, the tool's existing upgrade prompt and
+// pricing anchor take over — no new payment logic lives on this page.
+
+// FAQ answers render as ReactNode so two answers can carry internal links to
+// the companion tool pages; each item keeps an `aText` plain-text twin so the
+// JSON-LD FAQPage below mirrors exactly what is visible.
+const FAQ: { q: string; a: React.ReactNode; aText: string }[] = [
   {
-    q: "Does reeltranscript keep timestamps?",
-    a: "When the transcription step returns reliable segment times, the result can be read in a timestamped view so each spoken line sits beside its start time. Plain TXT export ignores timing; timed SRT and VTT subtitle exports are available on the minute pack or Pro when timing exists for that clip.",
+    q: "What is a reel transcript?",
+    a: "It is the spoken audio of a Reel or short video returned as editable text. Audio cannot be skimmed, quoted, or pasted into a brief, so a reel transcript turns the words into copy you can read, search, translate, and reuse.",
+    aText:
+      "It is the spoken audio of a Reel or short video returned as editable text. Audio cannot be skimmed, quoted, or pasted into a brief, so a reel transcript turns the words into copy you can read, search, translate, and reuse.",
   },
   {
-    q: "How do I export the transcript?",
-    a: "Once the result appears, copy it to your clipboard or download it as a .txt file — both are free. Timed subtitle formats (.srt and .vtt) are part of the paid plans and are offered only when the provider actually returns reliable timestamps.",
+    q: "How do I transcribe an Instagram Reel?",
+    a: (
+      <>
+        Copy the Reel&apos;s link, paste it into the tool at the top of this page, and press
+        Transcribe Now. The{" "}
+        <Link href="/instagram-transcript-generator" className="text-irislight">
+          Instagram transcript generator
+        </Link>{" "}
+        covers the same workflow in more detail, including which Reel links work and why some
+        fail.
+      </>
+    ),
+    aText:
+      "Copy the Reel's link, paste it into the tool at the top of this page, and press Transcribe Now. The Instagram transcript generator covers the same workflow in more detail, including which Reel links work and why some fail.",
   },
   {
-    q: "Which languages does reeltranscript support?",
-    a: "Speech in 30+ languages is detected automatically — you do not pick the language by hand. Heavy background music, overlapping speakers, and strong accents can reduce accuracy, so review names and numbers before publishing.",
-  },
-  {
-    q: "Does reeltranscript translate the transcript?",
-    a: "Yes. The dedicated Russian-to-English page transcribes the Russian audio first, then aligns the English translation to the same timestamps so both can be reviewed against the video. Timed bilingual .srt and .vtt exports are part of the paid plans and are offered only when reliable timing exists.",
+    q: "Does reeltranscript work for TikTok videos too?",
+    a: (
+      <>
+        Yes. The same tool accepts public TikTok links, and the{" "}
+        <Link href="/tiktok-transcript-generator" className="text-irislight">
+          TikTok transcript generator
+        </Link>{" "}
+        page walks through that workflow step by step, with the same free limits.
+      </>
+    ),
+    aText:
+      "Yes. The same tool accepts public TikTok links, and the TikTok transcript generator page walks through that workflow step by step, with the same free limits.",
   },
   {
     q: "Is reeltranscript free to use?",
-    a: `Yes. The free tier gives you three transcripts per day, up to five minutes each, with no account and no credit card. A one-time 200-minute pack is ${PRICE.creditPack} for occasional longer work, and Pro is ${PRICE.proMonthly}/month for 300 transcripts, 900 minutes, and clips up to 60 minutes.`,
+    a: `Yes. The free tier gives you three transcripts per day, up to five minutes each, with no account and no credit card. TXT copy and download are included on every result.`,
+    aText: `Yes. The free tier gives you three transcripts per day, up to five minutes each, with no account and no credit card. TXT copy and download are included on every result.`,
+  },
+  {
+    q: "What happens when the free quota runs out?",
+    a: `The tool shows its existing upgrade prompt: continue with the one-time 200-minute pack (${PRICE.creditPack}) or Pro (${PRICE.proMonthly}/month, ${PRICE.proAnnual}/year), which link to the plan comparison. You are only ever asked to pay after a result exists, never before.`,
+    aText: `The tool shows its existing upgrade prompt: continue with the one-time 200-minute pack (${PRICE.creditPack}) or Pro (${PRICE.proMonthly}/month, ${PRICE.proAnnual}/year), which link to the plan comparison. You are only ever asked to pay after a result exists, never before.`,
+  },
+  {
+    q: "Do you store my video or transcript?",
+    a: "No. The source media is fetched to produce the transcript and is not retained. Transcripts are saved to your Library only if you are signed in and choose to save them. Operational metrics are daily aggregate counters only — they never store a URL, transcript text, account id, email, or raw IP address.",
+    aText:
+      "No. The source media is fetched to produce the transcript and is not retained. Transcripts are saved to your Library only if you are signed in and choose to save them. Operational metrics are daily aggregate counters only — they never store a URL, transcript text, account id, email, or raw IP address.",
+  },
+  {
+    q: "Can I get timestamps and subtitle files?",
+    a: "When the transcription step returns reliable segment times, the result can switch to a timestamped view. Timed .srt and .vtt subtitle exports belong to the paid plans and are offered only when reliable timing exists for that clip; TXT copy and download stay free.",
+    aText:
+      "When the transcription step returns reliable segment times, the result can switch to a timestamped view. Timed .srt and .vtt subtitle exports belong to the paid plans and are offered only when reliable timing exists for that clip; TXT copy and download stay free.",
   },
 ];
 
-// Three-step tutorial. Every step ends with the two conversion exits required by
-// the growth plan: the free transcriber on the main tool page, and the
-// Russian-to-English translator page.
+// Three-step tutorial, per the outline.
 const STEPS = [
   {
-    name: "Copy the video link",
-    text: "Open the TikTok or Instagram Reel, tap Share, and choose Copy link. The link must point to the individual video — a profile or explore page will not work.",
-    toolCta: "open the free transcription tool",
-    translateCta: "or translate a Russian TikTok to English",
+    name: "Copy the Reel link",
+    text: "Open the Instagram Reel (or TikTok), tap Share, and choose Copy link. The link must point to the individual video — a profile or explore page will not work.",
   },
   {
-    name: "Paste it and run the transcription",
-    text: "Paste the public link into the tool and start — the box at the top of this page is the same free transcriber as the homepage. Speech language is detected automatically across 30+ languages, and the free tier needs no account and no card.",
-    toolCta: "start a free transcription on the homepage tool",
-    translateCta: "or go straight to the Russian-to-English translator",
+    name: "Paste it and press Transcribe Now",
+    text: "Paste the public link into the tool at the top of this page and start. It is the same free transcriber as the homepage: spoken language is detected automatically across 30+ languages, and the free tier needs no account and no card.",
   },
   {
-    name: "Read, translate, and export",
-    text: "Scan the plain-text or timestamped view, then copy or download the transcript as TXT. Need it in English? Translate the result — timed .srt and .vtt subtitle exports come with the minute pack or Pro when the clip has reliable timing.",
-    toolCta: "transcribe another video free",
-    translateCta: "or translate this transcript from Russian to English",
+    name: "Read, copy, or download",
+    text: "Read the transcript on screen, copy it, or download it as a .txt file. Switch to the timestamped view when the source provides segment timing; timed .srt and .vtt subtitle exports come with the minute pack or Pro.",
   },
 ];
 
+// Illustrative plain-text sample for the example-output block. Fictional
+// wording, no real creator, no fabricated metrics or accuracy claims.
+const SAMPLE_TRANSCRIPT = `Transcript — plain text
+Detected language: English
+
+I used to lose the best customer questions after answering them.
+Now I save one useful answer and turn it into a short product demo.
+The question gives me the opening, and the answer gives me the steps.
+I check the wording before sharing the clip with my team.`;
+
 export const metadata: Metadata = {
-  title: "reeltranscript — Turn Reels and TikToks Into Text",
+  title: "reeltranscript — Turn Instagram Reels Into Text",
   description:
-    "reeltranscript is the free guide and tool for turning public Reels and TikToks into text. Paste a link, follow the step-by-step tutorial, and get an editable transcript with translation, timestamps, subtitle exports, and 30+ languages.",
+    "reeltranscript is the guide and free tool for turning Instagram Reels and short videos into text. Follow the three steps, see an example result, compare free limits vs Pro, and get your questions answered.",
   alternates: { canonical: PATH },
   openGraph: {
-    title: "reeltranscript — Turn Reels and TikToks Into Text",
+    title: "reeltranscript — Turn Instagram Reels Into Text",
     description:
-      "Paste a public Reel or TikTok link and turn its spoken audio into editable text — step-by-step guide and free tool.",
+      "Paste a public Reel link and turn its spoken audio into editable text — three-step guide, example output, and free limits explained.",
     url: PATH,
   },
   twitter: {
     card: "summary_large_image",
-    title: "reeltranscript — Turn Reels and TikToks Into Text",
+    title: "reeltranscript — Turn Instagram Reels Into Text",
     description:
-      "Paste a public Reel or TikTok link and turn its spoken audio into editable text — step-by-step guide and free tool.",
+      "Paste a public Reel link and turn its spoken audio into editable text — three-step guide, example output, and free limits explained.",
   },
 };
 
@@ -85,14 +134,14 @@ export default function ReelTranscriptGuidePage() {
         operatingSystem: "Web",
         url: `${SITE.url}${PATH}`,
         description:
-          "Turn public TikTok and Instagram Reel links into editable text transcripts with translation, timestamps, exports, and automatic language detection.",
+          "Turn public Instagram Reel and TikTok links into editable text transcripts, with automatic language detection, timestamps when available, and TXT export.",
         offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
         featureList: [
-          "Transcribe public TikTok and Instagram Reel links to text",
-          "Translate a transcript, for example Russian TikTok speech into an aligned English transcript",
+          "Transcribe public Instagram Reel and TikTok links to text",
+          "Automatic speech-language detection across 30+ languages",
           "Timestamped reading view when reliable segment times exist",
           "TXT copy and download on the free tier; SRT and VTT on paid plans",
-          "Automatic speech-language detection across 30+ languages",
+          "No account required on the free tier",
         ],
       },
       {
@@ -100,7 +149,7 @@ export default function ReelTranscriptGuidePage() {
         mainEntity: FAQ.map((item) => ({
           "@type": "Question",
           name: item.q,
-          acceptedAnswer: { "@type": "Answer", text: item.a },
+          acceptedAnswer: { "@type": "Answer", text: item.aText },
         })),
       },
     ],
@@ -113,30 +162,26 @@ export default function ReelTranscriptGuidePage() {
         dangerouslySetInnerHTML={{ __html: safeJsonLd(structuredData) }}
       />
       <SeoLanding
-        h1="reeltranscript"
-        h1Accent="— Turn a Reel Into Text"
-        subhead="Paste a public TikTok or Instagram Reel link and get the spoken words back as editable text — then translate or export them. This guide explains what reeltranscript is and how to use it, step by step."
-        placeholder="https://www.tiktok.com/@creator/video/..."
-        platform="TikTok or Instagram"
+        h1="Reeltranscript"
+        h1Accent="— Turn Instagram Reels Into Text"
+        subhead="Searchers for reeltranscript want the words out of a Reel or short video. This guide explains what a reel transcript is, walks through the three steps, shows an example result, and compares the free limits with Pro."
+        placeholder="https://www.instagram.com/reel/..."
+        platform="Instagram"
         currentSlug={PATH}
         defaultViewMode="timestamped"
         relatedHrefs={[
-          "/translate-tiktok-from-russian",
+          "/instagram-transcript-generator",
           "/tiktok-transcript-with-timestamps",
           "/tiktok-script-extractor",
         ]}
       >
         <h2>What is reeltranscript?</h2>
         <p>
-          reeltranscript is the tool behind this page: paste a public TikTok or Instagram Reel
+          reeltranscript is the tool behind this page: paste a public Instagram Reel (or TikTok)
           link and it returns the spoken audio as text you can read, search, quote, and reuse.
-          People searching the word usually want one of three things from that link — the words
-          back as an editable transcript, an English translation when the speech is in another
-          language, or subtitle files they can drop into an editor. Audio alone cannot be
-          skimmed, quoted, or pasted into a brief, so the tool turns the link into a clean
-          transcript, adds a timestamped reading view when the source provides reliable timing,
-          aligns an English translation to the same segments, and exports timed .srt and .vtt
-          subtitles on the paid plans.
+          Audio on its own cannot be skimmed, cited, or pasted into a brief, so the tool turns
+          the link into a clean transcript, adds a timestamped reading view when the source
+          provides reliable timing, and exports TXT free on every result.
         </p>
         <p>
           It runs in the browser with nothing to install. No account is needed on the free tier,
@@ -144,12 +189,7 @@ export default function ReelTranscriptGuidePage() {
           and region-locked media cannot be accessed.
         </p>
 
-        <h2>How to turn a TikTok or Instagram Reel into text</h2>
-        <p>
-          Three steps take a link to an editable transcript. Each step ends with two direct
-          exits: the free transcriber on the main tool page, and the Russian-to-English
-          translator for foreign speech.
-        </p>
+        <h2>How to turn a Reel into text in three steps</h2>
         <ol>
           {STEPS.map((step, i) => (
             <li key={step.name}>
@@ -157,133 +197,158 @@ export default function ReelTranscriptGuidePage() {
                 Step {i + 1} — {step.name}.
               </strong>{" "}
               {step.text}
-              <span className="mt-1 block text-[15px]">
-                Continue:{" "}
-                <Link href="/" className="text-irislight">
-                  {step.toolCta}
-                </Link>{" "}
-                ·{" "}
-                <Link href="/translate-tiktok-from-russian" className="text-irislight">
-                  {step.translateCta}
-                </Link>
-              </span>
             </li>
           ))}
         </ol>
-        <p>
-          The tool box at the top of this page is the same one on the{" "}
-          <Link href="/" className="text-irislight">ReelTranscript homepage</Link> — paste a
-          link and the free transcription starts immediately.
+        <p className="mt-4">
+          <Link
+            href="#transcript-tool"
+            className="inline-flex min-h-10 items-center justify-center rounded-lg bg-iris px-5 text-sm font-semibold text-white transition hover:bg-irisdeep"
+          >
+            Transcribe Now — Free
+          </Link>{" "}
+          <span className="text-[13px] text-muted">
+            jumps to the tool at the top of this page.
+          </span>
         </p>
 
-        <h2>Timestamps, translation, and exports</h2>
-        <ul>
-          <li>
-            <strong>Timestamps.</strong> When the transcription returns reliable segment times,
-            the timestamped view keeps each spoken line beside its start time. Want the words
-            without timing? The{" "}
-            <Link href="/tools/remove-timestamps-from-transcript" className="text-irislight">
-              timestamp remover
-            </Link>{" "}
-            strips timecodes from an existing transcript locally.
-          </li>
-          <li>
-            <strong>Translation.</strong> Turn spoken Russian into an aligned English transcript
-            on the{" "}
-            <Link href="/translate-tiktok-from-russian" className="text-irislight">
-              Russian TikTok translator
-            </Link>{" "}
-            page, or pick another target language on the{" "}
-            <Link href="/tiktok-translator" className="text-irislight">
-              main translator
-            </Link>
-            . The source line stays beside the translation so both can be audited against the
-            video.
-          </li>
-          <li>
-            <strong>Exports.</strong> Copy or download TXT free on every result. Timed .srt and
-            .vtt subtitle files belong to the paid plans; for subtitle-first workflows, continue
-            to the{" "}
-            <Link href="/tiktok-transcript-with-timestamps" className="text-irislight">
-              TikTok transcript with timestamps
-            </Link>{" "}
-            page.
-          </li>
-        </ul>
-
-        <h2>Free limits, minute packs, and Pro</h2>
+        <h2>What the result looks like</h2>
         <p>
-          Free covers three transcripts per day, up to five minutes each, as copy-paste-ready
-          TXT — no account, no card, and you can copy or download the full result. The upgrade
-          point appears only where the free quota runs out: the one-time 200-minute pack (
-          {PRICE.creditPack}) covers occasional longer videos and timed .srt/.vtt subtitle
-          exports, and Pro ({PRICE.proMonthly}/month) adds 300 transcripts, 900 minutes, videos
-          up to 60 minutes, batch audits, and an unlimited Library. You are only ever asked to
-          pay after a result exists, never before.
+          The block below is an illustrative sample of the output format — it is not a real
+          creator&apos;s video and carries no performance claims. If a link cannot be fetched,
+          the tool reports the failure instead of inventing text.
         </p>
+        <div className="my-6 rounded-xl border border-line bg-surface p-5">
+          <div className="mb-3 text-xs font-bold uppercase tracking-[0.08em] text-irislight">
+            Example output · illustrative only
+          </div>
+          <pre className="whitespace-pre-wrap font-mono text-[13px] leading-6 text-body">
+            {SAMPLE_TRANSCRIPT}
+          </pre>
+        </div>
         <p>
-          Hitting the limit mid-project?{" "}
+          When the transcription returns reliable segment times, the result can switch to a
+          timestamped view so each spoken line sits beside its start time — useful for checking
+          quotes against the video before you publish.
+        </p>
+
+        <h2>Free vs Pro</h2>
+        <p>
+          The free tier covers a daily habit with no account. When the daily quota is used up,
+          the tool shows its existing upgrade prompt — nothing on this page adds new payment
+          steps. A one-time 200-minute pack covers occasional longer videos, and Pro removes the
+          daily cap for recurring work.
+        </p>
+        <div className="my-6 overflow-x-auto rounded-xl border border-line">
+          <table className="w-full min-w-[480px] border-collapse text-left text-sm">
+            <thead>
+              <tr className="bg-iris/[0.08]">
+                <th scope="col" className="border-b border-linesub px-4 py-3 font-semibold text-ink">
+                  What you get
+                </th>
+                <th scope="col" className="border-b border-linesub px-4 py-3 font-semibold text-ink">
+                  Free
+                </th>
+                <th scope="col" className="border-b border-linesub px-4 py-3 font-semibold text-ink">
+                  Pro
+                </th>
+              </tr>
+            </thead>
+            <tbody className="text-muted">
+              <tr>
+                <th scope="row" className="border-b border-linesub px-4 py-3 font-normal text-body">
+                  Transcripts
+                </th>
+                <td className="border-b border-linesub px-4 py-3">3 per day, no account</td>
+                <td className="border-b border-linesub px-4 py-3">300 per month</td>
+              </tr>
+              <tr>
+                <th scope="row" className="border-b border-linesub px-4 py-3 font-normal text-body">
+                  Max length per video
+                </th>
+                <td className="border-b border-linesub px-4 py-3">5 minutes</td>
+                <td className="border-b border-linesub px-4 py-3">60 minutes</td>
+              </tr>
+              <tr>
+                <th scope="row" className="border-b border-linesub px-4 py-3 font-normal text-body">
+                  Transcription minutes
+                </th>
+                <td className="border-b border-linesub px-4 py-3">Covered by the daily cap</td>
+                <td className="border-b border-linesub px-4 py-3">900 per month</td>
+              </tr>
+              <tr>
+                <th scope="row" className="border-b border-linesub px-4 py-3 font-normal text-body">
+                  Plain-text TXT copy and download
+                </th>
+                <td className="border-b border-linesub px-4 py-3">Included</td>
+                <td className="border-b border-linesub px-4 py-3">Included</td>
+              </tr>
+              <tr>
+                <th scope="row" className="border-b border-linesub px-4 py-3 font-normal text-body">
+                  SRT / VTT subtitle exports
+                </th>
+                <td className="border-b border-linesub px-4 py-3">
+                  With the one-time 200-minute pack
+                </td>
+                <td className="border-b border-linesub px-4 py-3">Included</td>
+              </tr>
+              <tr>
+                <th scope="row" className="px-4 py-3 font-normal text-body">
+                  Library saves
+                </th>
+                <td className="px-4 py-3">Up to 20 items</td>
+                <td className="px-4 py-3">Unlimited</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p className="text-[13px] text-muted">
+          The 200-minute pack is a one-time {PRICE.creditPack}. Pro is {PRICE.proMonthly}/month
+          or {PRICE.proAnnual}/year.{" "}
           <Link href="/#pricing" className="text-irislight">
             Compare the minute pack and Pro
-          </Link>{" "}
-          before you start the next clip.
+          </Link>
+          .
         </p>
 
-        <h2>Related tools</h2>
+        <h2>Related tool guides</h2>
         <ul>
           <li>
-            <Link href="/tiktok-transcript-with-timestamps" className="text-irislight">
-              TikTok Transcript with Timestamps
+            <Link href="/instagram-transcript-generator" className="text-irislight">
+              Instagram Transcript Generator
             </Link>{" "}
-            — read every spoken segment beside its source time.
+            — the Reel-specific workflow, including which links work and what to do when a
+            transcript comes back thin or empty.
           </li>
           <li>
-            <Link href="/translate-tiktok-from-russian" className="text-irislight">
-              Translate Russian TikTok to English
+            <Link href="/tiktok-transcript-generator" className="text-irislight">
+              TikTok Transcript Generator
             </Link>{" "}
-            — turn Russian speech into an aligned, timestamped English transcript.
-          </li>
-          <li>
-            <Link href="/tiktok-translator" className="text-irislight">
-              TikTok Translator
-            </Link>{" "}
-            — choose any target language and export bilingual subtitles.
-          </li>
-          <li>
-            <Link href="/tiktok-script-extractor" className="text-irislight">
-              TikTok Script Extractor
-            </Link>{" "}
-            — pull the spoken script and review Hook, Problem, Solution, Proof, and CTA against
-            the transcript.
-          </li>
-          <li>
-            <Link href="/tools" className="text-irislight">
-              Free video &amp; subtitle tools
-            </Link>{" "}
-            — convert SRT/VTT/TXT, extract audio, repair timing, and more, all in the browser.
-          </li>
-          <li>
-            <Link href="/" className="text-irislight">
-              ReelTranscript homepage
-            </Link>{" "}
-            — the free TikTok transcription tool where every workflow starts.
+            — the same free tool applied to public TikTok links.
           </li>
         </ul>
 
-        <h2>Honest limits</h2>
+        <h2>Privacy and honest limits</h2>
         <p>
           Only publicly viewable videos are supported, and we never ask for platform
           credentials. The source media is fetched to produce the transcript and is not
           retained; transcripts are stored only when a signed-in user explicitly saves them to
-          the Library. Transcripts are AI-generated — verify names, numbers, and quotations
-          against the video before use.
+          the Library. Operational metrics are daily aggregate counters only — they never store
+          a URL, transcript text, account id, email, or raw IP address.
+        </p>
+        <p>
+          Transcripts are AI-generated — expect the usual machine-transcription mistakes on
+          proper nouns, slang, and strong accents, and verify names, numbers, and quotations
+          against the video before use. ReelTranscript is not affiliated with, endorsed by, or
+          sponsored by TikTok, Instagram, or Meta.
         </p>
 
         <h2>Frequently asked questions</h2>
         {FAQ.map((item) => (
-          <p key={item.q}>
-            <strong>{item.q}</strong> {item.a}
-          </p>
+          <div key={item.q}>
+            <h3>{item.q}</h3>
+            <p>{item.a}</p>
+          </div>
         ))}
       </SeoLanding>
     </>
