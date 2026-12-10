@@ -145,6 +145,22 @@ test("site_events route answers 201 with the insert's id and no-store caching", 
   assert.match(routeSource, /"cache-control": "no-store"/);
 });
 
+test("site_events route is pinned to the Node runtime OpenNext/Cloudflare executes", () => {
+  assert.match(routeSource, /export const runtime = "nodejs";/);
+});
+
+test("site_events route never answers a 5xx: write failures are logged and acknowledged 2xx", () => {
+  assert.match(routeSource, /console\.error\("site event insert failed", error\)/);
+  assert.match(
+    routeSource,
+    /json\(\{ success: false \}, 202, \{ "cache-control": "no-store" \}\)/,
+  );
+  assert.ok(
+    !routeSource.includes("500"),
+    "measurement must never fail the caller: a write that cannot land is logged and answered 2xx",
+  );
+});
+
 // --- Validation + recorder: exercised against a fake D1 binding ------------
 
 type FakeStatement = { sql: string; bound: unknown[] };
@@ -184,6 +200,22 @@ test("parseSiteEventInput accepts the documented payload and bounds it for inser
   });
   assert.ok(hostilePath.ok);
   assert.equal(hostilePath.value.path, "/");
+});
+
+test("parseSiteEventInput accepts an optional occurred_at and lets the Worker stamp the row time", () => {
+  const parsed = parseSiteEventInput({
+    name: "page_view",
+    path: "/",
+    occurred_at: "2024-01-01T00:00:00.000Z",
+  });
+  assert.ok(parsed.ok);
+  // The client clock is never trusted: occurred_at is dropped here and the
+  // recorder stamps its own ISO time at insert.
+  assert.deepEqual(parsed.value, {
+    name: "page_view",
+    path: "/",
+    propsJson: null,
+  });
 });
 
 test("parseSiteEventInput rejects malformed payloads before any row can be written", () => {
@@ -290,6 +322,28 @@ test("migration 0012 creates shipsite_events with the exact columns the recorder
   assert.match(
     recorderSource,
     /INSERT INTO shipsite_events \(id, name, path, props, occurred_at\)/,
+  );
+});
+
+test("migration 0014 lands shipsite_events idempotently beside 0012/0013", () => {
+  const landingSource = readFileSync(
+    path.join(repoRoot, "migrations", "0014_site_events_landing.sql"),
+    "utf8",
+  );
+  assert.match(landingSource, /CREATE TABLE IF NOT EXISTS shipsite_events/);
+  assert.match(landingSource, /id\s+TEXT PRIMARY KEY/);
+  assert.match(landingSource, /name\s+TEXT NOT NULL/);
+  assert.match(landingSource, /path\s+TEXT NOT NULL/);
+  assert.match(landingSource, /props\s+TEXT/);
+  assert.match(landingSource, /occurred_at TEXT NOT NULL DEFAULT/);
+  assert.match(landingSource, /sid\s+TEXT/);
+  assert.match(
+    landingSource,
+    /CREATE INDEX IF NOT EXISTS idx_shipsite_events_name_occurred/,
+  );
+  assert.match(
+    landingSource,
+    /CREATE INDEX IF NOT EXISTS idx_shipsite_events_occurred/,
   );
 });
 
