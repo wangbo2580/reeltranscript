@@ -241,6 +241,20 @@ export default function RealTikTokTranscriptGuidePage() {
               TikTok subtitle downloader
             </Link>
           </li>
+          <li>
+            Need subtitles or translations from the same video? The{" "}
+            <Link href="/tiktok-video-transcript-generator" className="text-irislight">
+              TikTok video transcript generator
+            </Link>{" "}
+            exports the spoken words as translated SRT, bilingual SRT, or WebVTT
+          </li>
+          <li>
+            Comparing tools first? The{" "}
+            <Link href="/tiktok-transcript-generator-alternatives" className="text-irislight">
+              TikTok transcript generator alternatives
+            </Link>{" "}
+            compare free daily limits, pricing models, and exports
+          </li>
         </ul>
       </main>
     </>

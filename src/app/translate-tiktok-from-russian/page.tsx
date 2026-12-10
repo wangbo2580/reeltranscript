@@ -14,13 +14,13 @@ const FAQ = [
 ];
 
 export const metadata: Metadata = {
-  title: "Translate TikTok from Russian: Free, Step-by-Step, No App",
+  title: "Translate Russian TikTok Videos to English — Free, No Signup",
   description:
-    "Translate TikTok from Russian to English free, step by step, no app: paste the URL to get a timestamped Russian transcript with an aligned English translation.",
+    "Paste a Russian TikTok link and get an English translation beside the timestamped Russian transcript — free to try, no account, bilingual SRT export.",
   alternates: { canonical: PATH },
   robots: PUBLIC_FEATURES.translator ? { index: true, follow: true } : { index: false, follow: false },
-  openGraph: { title: "Translate TikTok from Russian: Free, Step-by-Step, No App", description: "Translate TikTok from Russian to English free, step by step, no app: paste the URL to get a timestamped Russian transcript with an aligned English translation.", url: PATH },
-  twitter: { card: "summary_large_image", title: "Translate TikTok from Russian: Free, Step-by-Step, No App", description: "Translate TikTok from Russian to English free, step by step, no app: paste the URL to get a timestamped Russian transcript with an aligned English translation." },
+  openGraph: { title: "Translate Russian TikTok Videos to English — Free, No Signup", description: "Paste a Russian TikTok link and get an English translation beside the timestamped Russian transcript — free to try, no account, bilingual SRT export.", url: PATH },
+  twitter: { card: "summary_large_image", title: "Translate Russian TikTok Videos to English — Free, No Signup", description: "Paste a Russian TikTok link and get an English translation beside the timestamped Russian transcript — free to try, no account, bilingual SRT export." },
 };
 
 export default function TranslateRussianTikTokPage() {
@@ -92,7 +92,7 @@ export default function TranslateRussianTikTokPage() {
           It does not translate text burned into video frames, replace the soundtrack, clone the creator&apos;s voice, or certify a legal translation. It also does not claim that a viral Russian song or phrase can be reused commercially. Use rights-cleared material and verify consequential language with a qualified speaker.
         </p>
         <p>
-          If you only need the Russian words without a translation, the <Link href="/" className="text-irislight">TikTok transcript generator</Link> covers three free transcriptions a day, the <Link href="/tiktok-transcript-with-timestamps" className="text-irislight">timestamped transcript page</Link> reads the source segment by segment, and the <Link href="/tiktok-script-extractor" className="text-irislight">script extractor</Link> drafts the Hook, Problem, Solution, Proof, and CTA structure. For any source language, use the <Link href="/translate-tiktok-video-to-english" className="text-irislight">general TikTok-to-English page</Link>; for Spanish, French, German, Japanese, and other targets, use the <Link href="/tiktok-translator" className="text-irislight">main translator</Link> so one broad page remains the owner of the general translator query. You can also browse every <Link href="/tools" className="text-irislight">free subtitle and transcription tool</Link>, and the <Link href="/reeltranscript" className="text-irislight">ReelTranscript guide</Link> explains the three-step product workflow.
+          If you only need the Russian words without a translation, the <Link href="/tiktok-transcript-generator" className="text-irislight">TikTok transcript generator</Link> covers three free transcriptions a day, the <Link href="/tiktok-transcript-with-timestamps" className="text-irislight">timestamped transcript page</Link> reads the source segment by segment, and the <Link href="/tiktok-script-extractor" className="text-irislight">script extractor</Link> drafts the Hook, Problem, Solution, Proof, and CTA structure. For any source language, use the <Link href="/translate-tiktok-video-to-english" className="text-irislight">general TikTok-to-English page</Link>; for Spanish, French, German, Japanese, and other targets, use the <Link href="/tiktok-translator" className="text-irislight">main translator</Link> so one broad page remains the owner of the general translator query. You can also browse every <Link href="/tools" className="text-irislight">free subtitle and transcription tool</Link>, and the <Link href="/reeltranscript" className="text-irislight">ReelTranscript guide</Link> explains the three-step product workflow.
         </p>
 
         <h2>Frequently asked questions</h2>

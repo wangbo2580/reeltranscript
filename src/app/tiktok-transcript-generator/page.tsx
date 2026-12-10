@@ -13,9 +13,9 @@ import { CANONICAL_HOST } from "@/lib/canonical-host";
 // repeat the homepage product page, /tiktok-transcript-generator-alternatives,
 // or the blog tutorials.
 const PATH = "/tiktok-transcript-generator";
-const TITLE = "Free Online TikTok Transcript Generator";
+const TITLE = "TikTok Transcript Generator — Free Online, No Sign-Up";
 const DESCRIPTION =
-  "Turn a public TikTok link into editable transcript text with a free, online generator — three transcripts a day without an account, TXT copy and download included.";
+  "This free online TikTok transcript generator turns any public TikTok link into editable transcript text — three transcripts a day without an account, TXT copy and download included.";
 
 // Self-referencing canonical pinned to the production host.
 const CANONICAL_URL = `https://${CANONICAL_HOST}${PATH}`;
@@ -27,12 +27,13 @@ const CANONICAL_URL = `https://${CANONICAL_HOST}${PATH}`;
 // JSON-LD FAQPage below mirrors exactly what is visible.
 const FAQ: { q: string; a: React.ReactNode; aText: string }[] = [
   {
-    q: "Is this generator free, and does it run online?",
+    q: "Is this TikTok transcript generator free, and does it run online?",
     a: (
       <>
-        Yes on both counts. It runs in the browser against the public audio of the video you
-        link: nothing to install, and no account for the free tier of three transcripts per day,
-        up to five minutes each, with TXT copy and download included. The{" "}
+        Yes on both counts. The TikTok transcript generator runs in the browser against the
+        public audio of the video you link: nothing to install, and no account for the free tier
+        of three transcripts per day, up to five minutes each, with TXT copy and download
+        included. The{" "}
         <Link href="/tiktok-transcript-generator-alternatives" className="text-irislight">
           tool comparison
         </Link>{" "}
@@ -40,10 +41,10 @@ const FAQ: { q: string; a: React.ReactNode; aText: string }[] = [
       </>
     ),
     aText:
-      "Yes on both counts. It runs in the browser against the public audio of the video you link: nothing to install, and no account for the free tier of three transcripts per day, up to five minutes each, with TXT copy and download included. The tool comparison sets these limits beside other options.",
+      "Yes on both counts. The TikTok transcript generator runs in the browser against the public audio of the video you link: nothing to install, and no account for the free tier of three transcripts per day, up to five minutes each, with TXT copy and download included. The tool comparison sets these limits beside other options.",
   },
   {
-    q: "Which TikTok links work with it?",
+    q: "Which links work with the TikTok transcript generator?",
     a: (
       <>
         Public videos in the standard tiktok.com/@creator/video/ format. Private accounts,
@@ -178,11 +179,12 @@ export default function TikTokTranscriptGeneratorPage() {
               <SectionLabel>Free &amp; Online</SectionLabel>
             </div>
             <h1 className="h-display mx-auto mb-4 max-w-[900px] text-[2rem] font-extrabold text-ink sm:text-[2.6rem] lg:text-[3.2rem]">
-              Free Online TikTok Transcript <span className="text-irislight">Generator</span>
+              TikTok Transcript <span className="text-irislight">Generator</span> — Free Online
             </h1>
             <p className="mx-auto mb-8 max-w-[620px] text-[17px] leading-[1.7] text-muted">
-              Paste a public TikTok link and generate editable transcript text in your browser —
-              no sign-up, no install, TXT copy and download included.
+              Paste a public TikTok link into this TikTok transcript generator and get editable
+              transcript text in your browser — no sign-up, no install, TXT copy and download
+              included.
             </p>
             <div className="mx-auto max-w-[960px]">
               {/* compact gives this page the seo_page analytics surface and skips
@@ -210,7 +212,13 @@ export default function TikTokTranscriptGeneratorPage() {
             alternatives comparison, or the blog tutorials. */}
         <section className="px-6 py-[72px]">
           <article className="legal-prose mx-auto max-w-[760px]">
-            <h2>Generate a TikTok transcript in three steps</h2>
+            <p>
+              This TikTok transcript generator — also usable as a TikTok transcript maker or a
+              TikTok video-to-text tool — turns one public TikTok link into clean, editable
+              transcript text. Paste the link above, generate the transcript, and copy or
+              download it: free, no account required.
+            </p>
+            <h2>How to generate a TikTok transcript in three steps</h2>
             <ol>
               <li>Copy the public URL of the TikTok video and paste it into the field above.</li>
               <li>
@@ -224,7 +232,7 @@ export default function TikTokTranscriptGeneratorPage() {
               </li>
             </ol>
 
-            <h2>What the generator returns</h2>
+            <h2>What the TikTok transcript generator returns</h2>
             <p>
               This page is deliberately focused on plain-text transcript notes: the spoken words
               as clean, editable copy you can quote, study, or repurpose. The result includes:
@@ -386,6 +394,20 @@ export default function TikTokTranscriptGeneratorPage() {
               <li>
                 <Link href="/tiktok-transcript-generator-alternatives" className="text-irislight">TikTok Transcript Tool Comparison</Link>{" "}
                 compares free limits, pricing models, and exports if you are evaluating workflows.
+              </li>
+              <li>
+                <Link href="/tiktok-video-transcript-generator" className="text-irislight">TikTok Video Transcript Generator</Link>{" "}
+                exports the same spoken words as translated SRT, bilingual SRT, or WebVTT when the
+                job needs subtitle files.
+              </li>
+              <li>
+                The <Link href="/guides/real-tiktok-transcript" className="text-irislight">real TikTok transcript guide</Link>{" "}
+                shows two quick checks that a generated transcript is faithful to the audio and
+                complete before you quote it.
+              </li>
+              <li>
+                Working with Russian speech? The <Link href="/translate-tiktok-from-russian" className="text-irislight">Translate Russian TikTok to English</Link>{" "}
+                workflow adds an English translation aligned to the same timestamps.
               </li>
             </ul>
 
