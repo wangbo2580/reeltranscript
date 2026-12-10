@@ -236,5 +236,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.9,
   };
 
-  return [...staticEntries, generatorEntry, videoGeneratorEntry, scriptGeneratorEntry, ...appEntries, ...guideEntries, ...toolEntries];
+  // One explicit mount for the /tiktok-transcript-extractor tool page: same
+  // 0.9 priority and monthly cadence as the other TikTok tool landing pages.
+  // The page ships with this change and has no separately logged launch day
+  // yet, so it carries the latest traceable repository date per the fallback
+  // rule above. Move it to the real release date once that day is logged —
+  // never the build time, never a future guess.
+  const extractorEntry = {
+    url: `${SITE.url}/tiktok-transcript-extractor`,
+    lastModified: TRACEABLE_FALLBACK_DATE,
+    changeFrequency: "monthly" as const,
+    priority: 0.9,
+  };
+
+  return [...staticEntries, generatorEntry, videoGeneratorEntry, scriptGeneratorEntry, extractorEntry, ...appEntries, ...guideEntries, ...toolEntries];
 }

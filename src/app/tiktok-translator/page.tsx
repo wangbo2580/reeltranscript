@@ -99,7 +99,7 @@ export default function TikTokTranslatorPage() {
 
         <h2>What is ReelTranscript?</h2>
         <p>
-          ReelTranscript turns a public TikTok or Reels link into editable text, translates the spoken audio, and exports subtitle files. Read the <Link href="/reeltranscript" className="text-irislight">ReelTranscript guide</Link> for the full three-step walkthrough.
+          ReelTranscript turns a public TikTok or Reels link into editable text, translates the spoken audio, and exports subtitle files. If you only need the spoken words without translation, the free <Link href="/tiktok-transcript-extractor" className="text-irislight">tiktok transcript extractor</Link> returns clean, editable text from the same public link. Read the <Link href="/reeltranscript" className="text-irislight">ReelTranscript guide</Link> for the full three-step walkthrough.
         </p>
 
         <h2>Frequently asked questions</h2>
