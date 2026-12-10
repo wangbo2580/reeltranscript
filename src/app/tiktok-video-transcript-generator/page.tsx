@@ -345,6 +345,11 @@ export default function TikTokVideoTranscriptGeneratorPage() {
                 turns timed segments into editable SRT, VTT, or TXT caption files for editors and
                 players.
               </li>
+              <li>
+                Before you quote the result, the{" "}
+                <Link href="/guides/real-tiktok-transcript" className="text-irislight">real TikTok transcript guide</Link>{" "}
+                shows two quick checks that the text is faithful to the audio and complete.
+              </li>
               {PUBLIC_FEATURES.translator ? (
                 <li>
                   <Link href="/translate-tiktok-video-to-english" className="text-irislight">Translate TikTok to English</Link>{" "}
