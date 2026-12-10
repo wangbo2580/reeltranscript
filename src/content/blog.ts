@@ -37,7 +37,7 @@ These are not four names for the same page. Transcript, subtitle export, transla
 
 ## 1. A transcript tool
 
-Paste the video link into [ReelTranscript](/), let it process the audio, and you get text you can copy plus a downloadable file. Nothing to install, and the free tier is three videos a day with no account.
+Paste the video link into [ReelTranscript](/), let it process the audio, and you get text you can copy plus a downloadable file. Nothing to install, and the free tier is three videos a day with no account. If the job is purely pulling the spoken words out of one video, the [TikTok transcript extractor](/tiktok-transcript-extractor) is the same engine framed around exactly that task.
 
 **Best for:** speed, videos that are not yours, and getting a file you can actually reuse — a caption, a brief, a subtitle file.
 
