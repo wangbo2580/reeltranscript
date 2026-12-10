@@ -53,6 +53,10 @@ const ONPAGE_BATCH_DATE = "2026-12-06";
 // used. Keep this on the real release date — never guess ahead.
 const GUIDE_LAUNCH_DATE = "2026-12-15";
 
+// Date the real-transcript guide shipped (2026-12-10 growth batch: a new
+// guide page covering the "real transcript" query, mounted explicitly below).
+const REAL_TRANSCRIPT_GUIDE_LAUNCH_DATE = "2026-12-10";
+
 // Date the /tiktok-transcript-generator tool page was approved for launch.
 // An earlier branch carrying the same route was withdrawn for merge conflicts,
 // so the page ships fresh from the current trunk; this entry carries that
@@ -174,6 +178,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     {
       url: `${SITE.url}/reeltranscript`,
       lastModified: "2026-12-01",
+      changeFrequency: "monthly" as const,
+      priority: 0.6,
+    },
+    {
+      url: `${SITE.url}/guides/real-tiktok-transcript`,
+      lastModified: REAL_TRANSCRIPT_GUIDE_LAUNCH_DATE,
       changeFrequency: "monthly" as const,
       priority: 0.6,
     },
