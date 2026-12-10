@@ -379,6 +379,11 @@ export default function TikTokTranscriptGeneratorPage() {
                 transcript evidence.
               </li>
               <li>
+                <Link href="/tiktok-transcript-extractor" className="text-irislight">TikTok Transcript Extractor</Link>{" "}
+                pulls the spoken words out of the same public link as clean, editable text with a
+                free online workflow.
+              </li>
+              <li>
                 <Link href="/tiktok-transcript-generator-alternatives" className="text-irislight">TikTok Transcript Tool Comparison</Link>{" "}
                 compares free limits, pricing models, and exports if you are evaluating workflows.
               </li>

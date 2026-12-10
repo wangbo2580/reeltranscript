@@ -100,6 +100,10 @@ export default function ToolsIndexPage() {
                 <span className="block text-sm font-bold text-ink">Translate a Russian TikTok</span>
                 <span className="mt-1 block text-xs leading-5 text-muted">Follow the step-by-step guide to transcribe Russian speech into English text.</span>
               </Link>
+              <Link href="/tiktok-transcript-extractor" className="rounded-xl border border-line bg-surface p-4 transition-colors hover:border-iris">
+                <span className="block text-sm font-bold text-ink">TikTok transcript extractor</span>
+                <span className="mt-1 block text-xs leading-5 text-muted">Get clean, editable spoken text from any public TikTok link — free, online, no signup.</span>
+              </Link>
             </div>
           </div>
         </section>
