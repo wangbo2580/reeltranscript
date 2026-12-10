@@ -395,6 +395,20 @@ export default function TikTokTranscriptGeneratorPage() {
                 <Link href="/tiktok-transcript-generator-alternatives" className="text-irislight">TikTok Transcript Tool Comparison</Link>{" "}
                 compares free limits, pricing models, and exports if you are evaluating workflows.
               </li>
+              <li>
+                <Link href="/tiktok-video-transcript-generator" className="text-irislight">TikTok Video Transcript Generator</Link>{" "}
+                exports the same spoken words as translated SRT, bilingual SRT, or WebVTT when the
+                job needs subtitle files.
+              </li>
+              <li>
+                The <Link href="/guides/real-tiktok-transcript" className="text-irislight">real TikTok transcript guide</Link>{" "}
+                shows two quick checks that a generated transcript is faithful to the audio and
+                complete before you quote it.
+              </li>
+              <li>
+                Working with Russian speech? The <Link href="/translate-tiktok-from-russian" className="text-irislight">Translate Russian TikTok to English</Link>{" "}
+                workflow adds an English translation aligned to the same timestamps.
+              </li>
             </ul>
 
             <h2>Frequently asked questions</h2>

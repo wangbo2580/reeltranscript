@@ -15,7 +15,7 @@ const OPTIONS = [
     freeAccess: "3 transcripts per day without an account; 1 translated TikTok per day",
     paidAccess: "$8/month or $59/year for higher transcript, translation, batch, and library limits",
     workflow: "Single URL, subtitle exports, script evidence, saved library, and batch comparison",
-    href: "/",
+    href: "/tiktok-transcript-generator",
     internal: true,
   },
   {
@@ -190,7 +190,7 @@ export default function TikTokTranscriptGeneratorAlternativesPage() {
               ReelTranscript is designed for people who need more than a text box after transcription. Use the <Link href="/tiktok-transcript-with-timestamps">timestamped transcript workflow</Link> to review uncertain lines, the <Link href="/translate-tiktok-video-to-english">TikTok-to-English translator</Link> for bilingual output, or the <Link href="/batch">evidence matrix</Link> to keep each public URL, source status, transcript, and script field attached to the right video.
             </p>
             <p>
-              Agencies can follow the <Link href="/use-cases/tiktok-transcript-for-ugc-agencies">UGC agency workflow</Link> to turn a batch into a reviewable client handoff. If you only need the spoken words from one clip, start with the <Link href="/">free TikTok transcript generator</Link> and avoid paying for workflow depth you will not use.
+              Agencies can follow the <Link href="/use-cases/tiktok-transcript-for-ugc-agencies">UGC agency workflow</Link> to turn a batch into a reviewable client handoff. If you only need the spoken words from one clip, start with the <Link href="/tiktok-transcript-generator">free TikTok transcript generator</Link> and avoid paying for workflow depth you will not use.
             </p>
 
             <h2>A fair same-video evaluation</h2>
@@ -201,6 +201,19 @@ export default function TikTokTranscriptGeneratorAlternativesPage() {
               <li>Check timestamps, editability, exports, batch provenance, privacy terms, and billing behavior.</li>
               <li>Repeat the test when a provider, plan, or critical workflow changes.</li>
             </ol>
+
+            <h2>Related tools and guides</h2>
+            <ul>
+              <li>
+                <Link href="/tiktok-transcript-generator">TikTok Transcript Generator</Link> — the free generator in the table above: three transcripts a day with no account.
+              </li>
+              <li>
+                <Link href="/tiktok-video-transcript-generator">TikTok Video Transcript Generator</Link> — exports one video as timed subtitles and translations.
+              </li>
+              <li>
+                <Link href="/guides/real-tiktok-transcript">Real TikTok Transcript guide</Link> — two quick checks that a transcript is faithful to the audio and complete.
+              </li>
+            </ul>
 
             <h2>Frequently asked questions</h2>
             {FAQ.map((item) => <div key={item.q}><h3>{item.q}</h3><p>{item.a}</p></div>)}
