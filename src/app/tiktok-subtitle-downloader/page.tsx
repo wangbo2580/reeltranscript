@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { SeoLanding } from "@/components/sections/SeoLanding";
 import { safeJsonLd } from "@/lib/json-ld";
 
@@ -91,6 +92,14 @@ export default function TikTokSubtitleDownloaderPage() {
           <li>WebVTT for web players and browser-based video workflows</li>
           <li>TXT for scripts, notes, search, and repurposing</li>
         </ul>
+        <p>
+          If you only need the words themselves, the{" "}
+          <Link href="/tiktok-transcript-extractor" className="text-irislight">
+            TikTok transcript extractor
+          </Link>{" "}
+          returns the spoken text from the same public link as plain, editable copy — no timing
+          or caption steps in between.
+        </p>
 
         <h2>Keep the subtitle track editable</h2>
         <p>
