@@ -14,13 +14,13 @@ const FAQ = [
 ];
 
 export const metadata: Metadata = {
-  title: "Translate TikTok from Russian to English — Free",
+  title: "Translate TikTok from Russian: Free, Step-by-Step, No App",
   description:
-    "Translate a TikTok from Russian to English free online. ReelTranscript transcribes the spoken Russian audio, aligns the English translation by timestamp, and exports bilingual subtitles.",
+    "Translate TikTok from Russian to English free, step by step, no app: paste the URL to get a timestamped Russian transcript with an aligned English translation.",
   alternates: { canonical: PATH },
   robots: PUBLIC_FEATURES.translator ? { index: true, follow: true } : { index: false, follow: false },
-  openGraph: { title: "Translate TikTok from Russian to English", description: "Turn spoken Russian in a public TikTok into a timestamped bilingual transcript you can review and export.", url: PATH },
-  twitter: { card: "summary_large_image", title: "Translate TikTok from Russian to English", description: "Turn spoken Russian in a public TikTok into a timestamped bilingual transcript you can review and export." },
+  openGraph: { title: "Translate TikTok from Russian: Free, Step-by-Step, No App", description: "Translate TikTok from Russian to English free, step by step, no app: paste the URL to get a timestamped Russian transcript with an aligned English translation.", url: PATH },
+  twitter: { card: "summary_large_image", title: "Translate TikTok from Russian: Free, Step-by-Step, No App", description: "Translate TikTok from Russian to English free, step by step, no app: paste the URL to get a timestamped Russian transcript with an aligned English translation." },
 };
 
 export default function TranslateRussianTikTokPage() {
