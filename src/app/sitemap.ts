@@ -57,6 +57,11 @@ const GUIDE_LAUNCH_DATE = "2026-12-15";
 // guide page covering the "real transcript" query, mounted explicitly below).
 const REAL_TRANSCRIPT_GUIDE_LAUNCH_DATE = "2026-12-10";
 
+// Date the /tiktok-video-to-text-converter tool page ships: the 2026-12-11
+// growth batch added the page to cover the "tiktok video to text converter"
+// query, which previously had no landing page on the site or in the sitemap.
+const VIDEO_TO_TEXT_LAUNCH_DATE = "2026-12-11";
+
 // Date the /tiktok-transcript-generator tool page was approved for launch.
 // An earlier branch carrying the same route was withdrawn for merge conflicts,
 // so the page ships fresh from the current trunk; this entry carries that
@@ -259,5 +264,16 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.9,
   };
 
-  return [...staticEntries, generatorEntry, videoGeneratorEntry, scriptGeneratorEntry, extractorEntry, ...appEntries, ...guideEntries, ...toolEntries];
+  // One explicit mount for the /tiktok-video-to-text-converter tool page: same
+  // 0.9 priority and monthly cadence as the other TikTok tool landing pages.
+  // It ships with the 2026-12-11 growth batch, so it carries that change's
+  // release day rather than the fallback date.
+  const videoToTextConverterEntry = {
+    url: `${SITE.url}/tiktok-video-to-text-converter`,
+    lastModified: VIDEO_TO_TEXT_LAUNCH_DATE,
+    changeFrequency: "monthly" as const,
+    priority: 0.9,
+  };
+
+  return [...staticEntries, generatorEntry, videoGeneratorEntry, scriptGeneratorEntry, extractorEntry, videoToTextConverterEntry, ...appEntries, ...guideEntries, ...toolEntries];
 }
