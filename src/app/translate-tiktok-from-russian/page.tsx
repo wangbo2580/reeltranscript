@@ -7,6 +7,7 @@ import { PUBLIC_FEATURES, SITE } from "@/lib/site";
 const PATH = "/translate-tiktok-from-russian";
 const FAQ = [
   { q: "How do I translate a Russian TikTok to English?", a: "Paste the public video URL into the translator at the top of this page, keep English as the target, and run it. The source language is detected from the spoken audio, so verify that the returned source transcript is Russian before relying on the translation." },
+  { q: "Do I need to set the language to Russian manually?", a: "No. The spoken language is detected from the audio, and Russian shows up as the source transcript beside each English line. You only pick English as the target. If the detected source is not Russian, the audio is likely not Russian speech — re-check the video before trusting the translation." },
   { q: "Does it work when the TikTok has no captions?", a: "It can transcribe reachable public audio before translating, so platform captions are not required. Silent, private, deleted, restricted, or unreachable videos will not produce a usable result." },
   { q: "Can it translate Russian slang and names correctly?", a: "It can produce a useful draft, but transliteration, slang, names, mixed Russian-English speech, and cultural references need manual review against the audio and context." },
   { q: "Can I export Russian and English together?", a: "Yes. The bilingual subtitle export places the Russian source line and English translation in the same timed cue. SRT and VTT export unlock with a one-time minute pack or Pro; copying the TXT transcript stays free." },
@@ -49,6 +50,11 @@ export default function TranslateRussianTikTokPage() {
         <h2>How to translate a TikTok from Russian, step by step</h2>
         <p>
           The translator at the top of this page handles both halves of the job. It transcribes the spoken Russian audio first, then translates each timed segment into English — one tool runs the whole walkthrough below.
+        </p>
+        <p>
+          Quick answer: paste the public TikTok URL into the tool above, keep <strong>English</strong> as the target language, run the job, confirm the source transcript reads as Russian, review the English lines against it, then copy the text or export bilingual subtitles. Prefer a guided walkthrough? The{" "}
+          <Link href="/guides/translate-tiktok-from-russian" className="text-irislight">step-by-step guide to translating a TikTok from Russian</Link>{" "}
+          covers the same five steps with review tips for names, slang, and numbers.
         </p>
         <ol>
           <li>Copy the public TikTok video URL, paste it into the tool above, and keep <strong>English</strong> selected as the target language.</li>
