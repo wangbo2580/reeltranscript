@@ -377,6 +377,11 @@ export default function TikTokTranscriptGeneratorPage() {
             <p>This page produces the transcript itself. The companion workflows build on the same text:</p>
             <ul>
               <li>
+                <Link href="/tiktok-video-to-text-converter" className="text-irislight">TikTok Video to Text Converter</Link>{" "}
+                approaches the same job as a video-to-text conversion: paste a public link and
+                convert the video — or just its audio — into editable text.
+              </li>
+              <li>
                 <Link href="/tiktok-transcript-with-timestamps" className="text-irislight">TikTok Transcript with Timestamps</Link>{" "}
                 keeps every spoken segment beside its source time, so quotes and claims stay
                 anchored to the moment they were said.

@@ -61,6 +61,13 @@ export const USE_CASES: UseCasePage[] = [
     guardrailHeading: "Review before publishing",
     guardrail:
       "AI transcription can mishear names, slang, music-heavy sections, and people speaking at the same time. Verify important quotations against the source and use only videos and outputs you have the right to reuse.",
+    actionLinks: [
+      {
+        href: "/tiktok-video-to-text-converter",
+        title: "Open the TikTok video to text converter",
+        description: "Convert a public TikTok video — or its audio — into editable text straight from the link.",
+      },
+    ],
     related: ["tiktok-transcript-for-chatgpt", "tiktok-content-repurposing", "batch-tiktok-transcription"],
     faqs: [
       { q: "Can I convert a TikTok link directly to text?", a: "Yes, when the individual video is public and reachable. Private, removed, age-restricted, region-blocked, silent, or photo-only posts may not produce a transcript." },
