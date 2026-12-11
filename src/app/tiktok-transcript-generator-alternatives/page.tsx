@@ -76,21 +76,21 @@ const FAQ = [
 ];
 
 export const metadata: Metadata = {
-  title: "TikTok Transcript Generator Alternatives: 5 Free Tools Compared",
+  title: "TikTok Script Generator Alternatives: 5 Free Tools Compared",
   description:
-    "Compare five TikTok transcript generator alternatives by free daily limits, pricing, timestamps, and translation — including a free generator you can try now with no account.",
+    "Side-by-side comparison of 5 TikTok script generator alternatives — free limits, pricing, exports. ReelTranscript free: 3 transcripts a day, no account.",
   alternates: { canonical: PATH },
   openGraph: {
-    title: "TikTok Transcript Generator Alternatives: 5 Free Tools Compared",
+    title: "TikTok Script Generator Alternatives: 5 Free Tools Compared",
     description:
-      "Compare five TikTok transcript generator alternatives by free daily limits, pricing, timestamps, and translation — including a free generator you can try now with no account.",
+      "Side-by-side comparison of 5 TikTok script generator alternatives — free limits, pricing, exports. ReelTranscript free: 3 transcripts a day, no account.",
     url: PATH,
   },
   twitter: {
     card: "summary_large_image",
-    title: "TikTok Transcript Generator Alternatives: 5 Free Tools Compared",
+    title: "TikTok Script Generator Alternatives: 5 Free Tools Compared",
     description:
-      "Compare five TikTok transcript generator alternatives by free daily limits, pricing, timestamps, and translation — including a free generator you can try now with no account.",
+      "Side-by-side comparison of 5 TikTok script generator alternatives — free limits, pricing, exports. ReelTranscript free: 3 transcripts a day, no account.",
   },
 };
 
