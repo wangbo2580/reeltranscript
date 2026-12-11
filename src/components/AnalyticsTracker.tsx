@@ -13,7 +13,7 @@ import {
   trackEventOncePerSession,
   trackEventOncePerSessionWithKey,
 } from "@/lib/analytics";
-import { installSiteEventBridge, reportSiteEvent } from "@/lib/site-events";
+import { installSiteEventBridge, reportPageView } from "@/lib/site-events";
 import { useAuth } from "@/lib/useAuth";
 
 const AUTH_EVENT_COOKIE = "rt_auth_event";
@@ -60,18 +60,14 @@ export function AnalyticsTracker() {
     installSiteEventBridge();
   }, []);
 
-  // site_events page_view fires on client-side route changes only — never on
-  // the initial page load, which the server-side record already captures.
+  // site_events page_view fires once per navigation, including the initial
+  // page load — that first row is the visit the live home page records. The
+  // ref dedupes re-renders and StrictMode's double-invoked effects, so one
+  // path emits exactly one page_view.
   useEffect(() => {
-    if (lastSiteEventPath.current === null) {
-      lastSiteEventPath.current = pathname;
-      return;
-    }
     if (lastSiteEventPath.current === pathname) return;
     lastSiteEventPath.current = pathname;
-    reportSiteEvent("page_view", {
-      page_path: safePagePath(window.location),
-    });
+    reportPageView();
   }, [pathname]);
 
   const syncGa = useCallback(() => {
