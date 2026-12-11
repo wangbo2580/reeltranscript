@@ -1,6 +1,10 @@
 // Client reporter for the site's own event record (site_events).
 // POSTs one row per event to /api/_site/events exactly when the event happens;
-// never batches on page load. Attribution context comes from analyticsTags.
+// never batches on page load. The analytics tag ids are read from
+// lib/site-config.json (key analyticsTags), the one place this site keeps its
+// own settings, and are never hardcoded here.
+
+import siteConfig from "../../lib/site-config.json";
 
 const SITE_EVENTS_ENDPOINT = "/api/_site/events";
 
@@ -35,11 +39,13 @@ const KEY_SITE_EVENTS: ReadonlySet<string> = new Set([
 type SiteEventProps = Record<string, string | number | boolean | undefined>;
 
 /**
- * Attribution tags installed on the page (analyticsTags) flow into props so
- * server-side rows keep the same bounded context the client trackers have.
+ * The analytics tag ids configured in lib/site-config.json (key analyticsTags)
+ * flow into props so the site's own rows keep the same bounded context the
+ * client trackers have. Read once from the settings file — not from a window
+ * global and not hardcoded.
  */
 function analyticsTagsProps(): SiteEventProps {
-  const tags = (window as unknown as { analyticsTags?: unknown }).analyticsTags;
+  const tags: unknown = siteConfig.analyticsTags;
   if (!tags || typeof tags !== "object") return {};
   const props: SiteEventProps = {};
   for (const [key, value] of Object.entries(tags as Record<string, unknown>)) {
@@ -93,6 +99,47 @@ export function reportSiteEvent(
     .catch(() => {
       // Measurement must never break the product; failures are dropped silently.
     });
+}
+
+/**
+ * page_view is reported once per navigation — including the first load of the
+ * document, which is the visit row the live home page records — at the moment
+ * the page is shown. The entrance marks the page view that opens a visit: the
+ * referrer is empty or another host and the page was not reloaded. Only the
+ * referrer's hostname and the address's utm_source are kept, never a full
+ * address or anything the visitor gave, and nothing is stored in the browser.
+ */
+let pageViewReported = false;
+
+export function reportPageView(): void {
+  if (typeof window === "undefined") return;
+  const props: SiteEventProps = {
+    page_path: window.location.pathname || "/",
+  };
+  if (!pageViewReported) {
+    pageViewReported = true;
+    let referrerHost: string | undefined;
+    try {
+      referrerHost = document.referrer
+        ? new URL(document.referrer).hostname
+        : undefined;
+    } catch {
+      referrerHost = undefined;
+    }
+    const sameHost = referrerHost === window.location.hostname;
+    const navigation = performance.getEntriesByType(
+      "navigation",
+    )[0] as PerformanceNavigationTiming | undefined;
+    if (navigation?.type !== "reload" && !sameHost) {
+      props.entrance = true;
+      if (referrerHost) props.referrer = referrerHost;
+      const utmSource = new URLSearchParams(window.location.search).get(
+        "utm_source",
+      );
+      if (utmSource) props.utm_source = utmSource;
+    }
+  }
+  reportSiteEvent("page_view", props);
 }
 
 type PlausibleFn = (
