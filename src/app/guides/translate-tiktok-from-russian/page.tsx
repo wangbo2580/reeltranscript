@@ -5,7 +5,7 @@ import { PUBLIC_FEATURES, SITE } from "@/lib/site";
 
 // Tutorial page for the Russian-to-English TikTok workflow. This guide is a
 // separate asset from the tool page (/translate-tiktok-from-russian): it
-// teaches the five-step process and links into the tool three times, but
+// teaches the five-step process and links into the tool four times, but
 // renders no interactive form itself. All JSON-LD below is derived from the
 // same constants that render the visible content.
 const PATH = "/guides/translate-tiktok-from-russian";
@@ -42,6 +42,10 @@ const FAQ = [
   {
     q: "Is it free to translate a TikTok from Russian to English?",
     a: "Yes. The free tier includes one translated TikTok per day and you can run it without an account. If you translate Russian videos regularly, Pro removes the daily translation limit.",
+  },
+  {
+    q: "What are the steps, in short?",
+    a: "Copy the public TikTok URL, paste it into the translator with English as the target, run the transcription and translation, review the English draft against the timestamped Russian transcript, then copy the text or export bilingual subtitles. Each step is detailed in the walkthrough below.",
   },
   {
     q: "Does the TikTok need Russian captions?",
@@ -116,6 +120,15 @@ export default function TranslateTikTokFromRussianGuidePage() {
           A five-step walkthrough for turning the spoken Russian audio in a public TikTok into an
           editable English transcript and bilingual subtitles — review every line against the source
           before you use it.
+        </p>
+        <p className="mt-3 text-lg text-gray-600">
+          Quick answer: copy the public TikTok URL, paste it into the{" "}
+          <Link href={TOOL_PATH} className="text-irislight">
+            Russian → English translator
+          </Link>
+          , keep English as the target language, run the job, check the English draft against the
+          timestamped Russian transcript, then copy the text or export bilingual SRT/VTT subtitles.
+          The five steps in detail follow below.
         </p>
         <div className="mt-6">
           <Link
