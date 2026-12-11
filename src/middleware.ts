@@ -76,6 +76,23 @@ function blockedResponse(): NextResponse {
   );
 }
 
+/**
+ * The site's event endpoint is public at /api/_site/events, but the App
+ * Router never registers underscore-prefixed folders, so the handler in
+ * src/app/api/_site/events stays inert. The identical handlers are
+ * re-exported (never duplicated) at src/app/api/site-events/route.ts, and
+ * this rewrite maps the public URL onto that routable path, so POST and the
+ * panel GET reach the same code with the method, body, headers, query, and
+ * response untouched. Middleware does not run again on internal rewrites,
+ * so there is no loop.
+ */
+function siteEventsRewrite(request: NextRequest): NextResponse | null {
+  if (request.nextUrl.pathname !== "/api/_site/events") return null;
+  const url = request.nextUrl.clone();
+  url.pathname = "/api/site-events";
+  return NextResponse.rewrite(url);
+}
+
 export async function middleware(request: NextRequest): Promise<NextResponse> {
   const requestHost = request.headers.get("host")?.split(":", 1)[0]?.toLowerCase();
   if (
@@ -92,6 +109,9 @@ export async function middleware(request: NextRequest): Promise<NextResponse> {
     canonicalUrl.port = "";
     return NextResponse.redirect(canonicalUrl, 308);
   }
+
+  const eventsRewrite = siteEventsRewrite(request);
+  if (eventsRewrite) return eventsRewrite;
 
   const decision = await adminFeedbackGate({
     pathname: request.nextUrl.pathname,
