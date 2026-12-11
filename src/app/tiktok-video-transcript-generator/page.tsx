@@ -331,6 +331,11 @@ export default function TikTokVideoTranscriptGeneratorPage() {
             <p>This page produces the text itself. The companion workflows build on the same result:</p>
             <ul>
               <li>
+                <Link href="/tiktok-video-to-text-converter" className="text-irislight">TikTok Video to Text Converter</Link>{" "}
+                is the focused video-to-text page: when the goal is plain converted text rather
+                than subtitle files or translations, start there.
+              </li>
+              <li>
                 <Link href="/tiktok-transcript-generator" className="text-irislight">TikTok Transcript Generator</Link>{" "}
                 is the plain-text sibling of this page: when you only need clean transcript notes
                 and not subtitles, translations, or file exports, use that workflow instead.
