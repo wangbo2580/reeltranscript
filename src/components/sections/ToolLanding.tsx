@@ -13,6 +13,7 @@ import {
 } from "@/lib/funnel-tools";
 import { safeJsonLd } from "@/lib/json-ld";
 import { toolJsonLd } from "@/lib/tool-json-ld";
+import { cuesToPlainText, parseSubtitles } from "@/lib/subtitles";
 
 type Props = {
   slug: string;
@@ -55,8 +56,54 @@ const LAUNCH_TOOL_HREFS = new Set([
   "/tools/srt-time-shifter",
 ]);
 
-export function ToolLanding({ slug, h1, h1Accent, subhead, steps, sections, faqs, tool }: Props) {
+const SINTEL_SAMPLE = `1
+00:00:01,000 --> 00:00:03,500
+This blade has
+a dark past.
+
+2
+00:00:04,000 --> 00:00:07,000
+It has shed much innocent blood.`;
+
+function SrtTextExample() {
+  const txt = cuesToPlainText(parseSubtitles(SINTEL_SAMPLE));
+  const blockClass = "overflow-x-auto whitespace-pre rounded-lg border border-linesub bg-canvas p-3 text-sm";
+  return (
+    <section aria-labelledby="srt-text-example">
+      <h2 id="srt-text-example">SRT to text: two captions from Sintel</h2>
+      <p>
+        Dialogue from <a href="https://durian.blender.org/">Sintel</a> by the Blender Foundation and the Durian team.
+        The film’s <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0 license</a> permits commercial reuse with attribution.
+        The timing and line breaks below are adapted for this example.
+      </p>
+      <h3>SRT input</h3>
+      <pre className={blockClass}>{SINTEL_SAMPLE}</pre>
+      <p><a href={`data:text/plain;charset=utf-8,${encodeURIComponent(SINTEL_SAMPLE)}`} download="sintel-example.srt">Download the example .srt</a> or paste the block above.</p>
+      <h3>TXT output</h3>
+      <pre className={blockClass}>{txt}</pre>
+      <p>The line break after “has” becomes a space. A single newline separates the two captions, with no blank line between them.</p>
+      <p>The words stay in file order: the caption about the blade comes first, followed by the caption about the blood. Cue numbers and timecodes are gone.</p>
+      <p>Need the timecodes for playback? Open the original file in the <Link href="/tools/subtitle-converter">subtitle converter</Link> and choose SRT or VTT instead of TXT.</p>
+    </section>
+  );
+}
+
+const SRT_TEXT_FAQS: ToolFaq[] = [
+  { q: "Do I need to install software or upload my file?", a: "No. Your browser reads the subtitle file and converts it on your device." },
+  { q: "Can I start with a video instead of subtitles?", a: "This tool reads existing captions. If you only have a video, transcribe its audio first." },
+  { q: "What encoding does the TXT download use?", a: "The download is UTF-8 plain text. You can open it in a text editor or a word processor." },
+];
+
+export function ToolLanding({ slug, h1, h1Accent, subhead, steps: defaultSteps, sections, faqs: defaultFaqs, tool }: Props) {
   const href = `/tools/${slug}`;
+  const isSrtText = slug === "srt-to-txt";
+  const steps = isSrtText ? [
+    { n: "1", t: "Choose or paste", d: "Open an .srt file, or paste its contents and select Convert to Text." },
+    { n: "2", t: "Review the words", d: "Edit the plain text in the result box if needed." },
+    { n: "3", t: "Copy or download", d: "Copy the result or save it as a .txt file." },
+  ] : defaultSteps;
+  const faqs = isSrtText ? SRT_TEXT_FAQS : defaultFaqs;
+  const visibleSections = isSrtText ? sections.filter((s) => s.heading === "Common uses") : sections;
   const preferredRelated = getTool(slug)?.relatedSlugs ?? [];
   const orderedRelated = [
     ...preferredRelated.map((relatedSlug) => `/tools/${relatedSlug}`),
@@ -93,9 +140,9 @@ export function ToolLanding({ slug, h1, h1Accent, subhead, steps, sections, faqs
               {h1} <span className="text-irislight">{h1Accent}</span>
             </h1>
             <p className="mx-auto mb-8 max-w-[620px] text-[17px] leading-[1.7] text-muted">
-              {subhead}
+              {isSrtText ? "Choose a subtitle file or paste its contents to convert SRT to TXT in your browser. Copy the words or download them without cue numbers or timecodes." : subhead}
             </p>
-            <div className="mx-auto max-w-[960px]">{tool}</div>
+            <div id={isSrtText ? "srt-input" : undefined} tabIndex={isSrtText ? -1 : undefined} className="mx-auto max-w-[960px]">{tool}</div>
             <p className="mt-4 text-[13px] text-muted">Free · No signup · Private</p>
           </div>
         </section>
@@ -121,14 +168,19 @@ export function ToolLanding({ slug, h1, h1Accent, subhead, steps, sections, faqs
         <section className="px-6 py-[72px]">
           <div className="mx-auto grid max-w-[1100px] grid-cols-1 items-start gap-12 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-16">
             <div className="legal-prose">
-              {sections.map((s) => (
+              {isSrtText && <SrtTextExample />}
+              {visibleSections.map((s) => (
                 <div key={s.heading}>
                   <h2>{s.heading}</h2>
                   {s.body && <p>{s.body}</p>}
                   {s.items && (
                     <ul>
                       {s.items.map((item) => (
-                        <li key={item}>{item}</li>
+                        <li key={item}>
+                          {slug === "subtitle-converter" && item === "Plain UTF-8 TXT without timing" ? (
+                            <>Plain UTF-8 TXT: <Link href="/tools/srt-to-txt">remove srt timecodes and keep just the text</Link></>
+                          ) : item}
+                        </li>
                       ))}
                     </ul>
                   )}
@@ -146,6 +198,7 @@ export function ToolLanding({ slug, h1, h1Accent, subhead, steps, sections, faqs
                   ))}
                 </>
               )}
+              {isSrtText && <p><a href="#srt-input">Back to the SRT to TXT converter</a></p>}
             </div>
 
             <aside>
