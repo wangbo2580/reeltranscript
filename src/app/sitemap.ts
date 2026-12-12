@@ -192,6 +192,17 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly" as const,
       priority: 0.6,
     },
+    // The reel-transcript guide teaches the home-page tool, which has no
+    // feature gate, so unlike the Russian guide below this entry is
+    // unconditional. The page ships with the current change and has no
+    // logged launch day yet, so it carries the latest traceable repository
+    // date per the fallback rule above.
+    {
+      url: `${SITE.url}/guides/reel-transcript`,
+      lastModified: TRACEABLE_FALLBACK_DATE,
+      changeFrequency: "monthly" as const,
+      priority: 0.6,
+    },
     ...(PUBLIC_FEATURES.translator
       ? [
           {
