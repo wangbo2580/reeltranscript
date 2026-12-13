@@ -8,6 +8,7 @@ import { TranscribeTool } from "@/components/TranscribeTool";
 import { safeJsonLd } from "@/lib/json-ld";
 import { SITE, PUBLIC_FEATURES } from "@/lib/site";
 import { CANONICAL_HOST } from "@/lib/canonical-host";
+import { SEARCH_INTENTS } from "@/lib/search-intents";
 
 // Standalone tool page for the "tiktok video to text converter" query and its
 // variants ("video to text", "tiktok audio to text converter"). GSC showed the
@@ -15,10 +16,7 @@ import { CANONICAL_HOST } from "@/lib/canonical-host";
 // the sibling generator pages; body copy is written fresh so it does not repeat
 // the homepage, /tiktok-transcript-generator, or
 // /tiktok-video-transcript-generator.
-const PATH = "/tiktok-video-to-text-converter";
-const TITLE = "TikTok Video to Text Converter — Free Online, No Sign-Up";
-const DESCRIPTION =
-  "Free TikTok video to text converter — converts the video and its audio to text from any public TikTok link. Copy or download TXT, no account needed.";
+const { owner: PATH, title: TITLE, description: DESCRIPTION } = SEARCH_INTENTS.videoToText;
 
 // Self-referencing canonical pinned to the production host.
 const CANONICAL_URL = `https://${CANONICAL_HOST}${PATH}`;
@@ -70,7 +68,7 @@ const FAQ: Faq[] = [
   },
   {
     q: "Is the converted text the same as TikTok's on-screen captions?",
-    a: "No. TikTok's own auto-captions can be missing, truncated, or awkward to copy, and text overlays are graphics rather than speech. This converter transcribes the spoken words from the audio itself, so you get the complete speech as editable text; captions baked into the video frames are not read.",
+    a: "No. The converter produces an editable draft from the spoken audio. It does not read text overlays or captions baked into the image, and it can miss words when the speech is hard to hear.",
   },
   {
     q: "Which TikTok links can be converted?",
@@ -94,6 +92,14 @@ const FAQ: Faq[] = [
   {
     q: "How accurate is the video-to-text conversion?",
     a: "Clear, single-speaker audio converts well. Music beds, overlapping speakers, heavy accents, and slang reduce accuracy, so review names, numbers, and quotes against the video before publishing or citing the text.",
+  },
+  {
+    q: "Can I open the converted text in Word or Google Docs?",
+    a: "Yes. Paste the copied text into a document or open the TXT file in a compatible editor. TXT carries the words and line breaks, not video timing or document styles. Add headings or bullets in the document and keep the source link alongside the text.",
+  },
+  {
+    q: "What if the instruction I need is only shown on screen?",
+    a: "The audio conversion will not include it. If you have permission to reuse it, add the on-screen information manually and label it separately so readers do not mistake it for something the speaker said.",
   },
 ];
 
@@ -164,8 +170,8 @@ export default function TikTokVideoToTextConverterPage() {
               TikTok Video to Text <span className="text-irislight">Converter</span> — Free Online
             </h1>
             <p className="mx-auto mb-8 max-w-[620px] text-[17px] leading-[1.7] text-muted">
-              Paste a public TikTok link and convert the video — or its audio — to editable text in
-              your browser. No sign-up, no install, TXT copy and download included.
+              Turn speech in a public TikTok video into editable text for a document, brief, or
+              set of notes. Copy the result or download TXT; no sign-up is needed to start.
             </p>
             <div className="mx-auto max-w-[960px]">
               {/* compact gives this page the seo_page analytics surface and skips
@@ -194,27 +200,24 @@ export default function TikTokVideoToTextConverterPage() {
         <section className="px-6 py-[72px]">
           <article className="legal-prose mx-auto max-w-[760px]">
             <p>
-              This TikTok video to text converter turns one public TikTok link into clean,
-              editable text. Paste the link above, run the conversion, and copy or download the
-              result — free, with no account. Because the text is produced from the video&apos;s
-              spoken audio, the same workflow also serves as a TikTok audio to text converter, and
-              it fits any video-to-text job where the spoken words matter more than the footage.
+              Use this converter when a video is the source but a document is the deliverable.
+              The result is an editable speech draft, not a summary of what happens on screen.
+              Keep that distinction when you turn a tutorial into instructions or an interview into notes.
             </p>
 
             <h2>How to convert a TikTok video to text in three steps</h2>
             <ol>
               <li>
-                Copy the public URL of the TikTok video and paste it into the field at the top of
-                this page.
+                Copy the link to the individual public TikTok and paste it into the field above.
+                Keep the URL with your notes so you can reopen the source later.
               </li>
               <li>
-                Select <strong>Transcribe Now — Free</strong>. The converter fetches the public
-                audio, auto-detects the language across 30+ supported languages, and returns the
-                spoken words as editable text.
+                Select <strong>Transcribe Now — Free</strong> and read the draft in plain text.
+                Check that the result contains the passage your document needs.
               </li>
               <li>
-                Copy the text, download it as TXT, or switch to the timestamped view when the
-                source provides segment timing.
+                Copy the relevant passage for a quick note, or download TXT to keep an unformatted
+                source copy. Edit a separate version when you need to reorganize the wording.
               </li>
             </ol>
 
@@ -259,6 +262,30 @@ export default function TikTokVideoToTextConverterPage() {
                 {SAMPLE_TEXT}
               </pre>
             </div>
+
+            <h2>Worked example: turn a video into a usable checklist</h2>
+            <p>
+              For the fictional plant-care clip above, keep the TXT as a source copy and make a
+              separate checklist: check the top two centimeters of soil, then choose a spot with
+              bright, indirect light. Those are rewritten instructions, not direct quotes. If the
+              video also shows a plant name on screen, add it as a separate observation rather
+              than silently inserting it into the transcript.
+            </p>
+            <ul>
+              <li><strong>Research notes:</strong> keep the exact passage beside the source URL, then put your interpretation in a separate field.</li>
+              <li><strong>Writing drafts:</strong> group related points under headings; keep the original TXT so you can check whether an edit changed the meaning.</li>
+              <li><strong>Team handoffs:</strong> paste the reviewed excerpt into the brief and link back to the clip so a teammate can verify it.</li>
+            </ul>
+
+            <h2>When the text is not what you expected</h2>
+            <p>
+              An empty draft on a music-only clip usually means there was no spoken instruction
+              to convert. If a file is needed for playback rather than for reading, use the
+              <Link href="/tiktok-subtitle-downloader" className="text-irislight"> subtitle downloader</Link>
+              {" "}and check that timing is available. If the source is a file on your device, use
+              the <Link href="/tools/audio-extractor" className="text-irislight">audio extractor</Link>
+              {" "}first, then transcribe the audio with <Link href="/tools/mp3-to-text" className="text-irislight">MP3 to Text</Link>.
+            </p>
 
             <h2>Free vs Pro limits</h2>
             <p>
@@ -362,12 +389,15 @@ export default function TikTokVideoToTextConverterPage() {
             </p>
 
             <h2>Where to take the converted text next</h2>
-            <p>This page produces the text itself. The companion workflows build on the same result:</p>
+            <p>
+              If you do not need to rework the result into a document, use the
+              {" "}<Link href="/tiktok-transcript" className="text-irislight">TikTok transcript reader</Link>
+              {" "}to get the spoken text and copy the passage you want.
+            </p>
             <ul>
               <li>
-                <Link href="/tiktok-transcript-generator" className="text-irislight">TikTok Transcript Generator</Link>{" "}
-                is the plain-text sibling page, with its own three-step guide and a free-vs-Pro
-                table for the same transcript workflow.
+                Use the <Link href="/tiktok-transcript-generator" className="text-irislight">TikTok Transcript Generator</Link>{" "}
+                when you need to diagnose a failed run or check the draft against the audio before editing it.
               </li>
               <li>
                 <Link href="/tiktok-video-transcript-generator" className="text-irislight">TikTok Video Transcript Generator</Link>{" "}

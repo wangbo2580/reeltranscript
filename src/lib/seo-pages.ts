@@ -12,7 +12,7 @@ export const SEO_CARDS: SeoCard[] = [
     title: SEARCH_INTENTS.transcriptGenerator.label,
     desc: "Turn a public TikTok into clean, editable transcript text with timestamps",
   },
-  { href: "/tiktok-subtitle-downloader", title: "TikTok Subtitle Downloader", desc: "Create and download editable SRT, VTT, or TXT captions" },
+  { href: SEARCH_INTENTS.subtitleDownloader.owner, title: SEARCH_INTENTS.subtitleDownloader.label, desc: "Create and download editable SRT, VTT, or TXT captions" },
   ...(PUBLIC_FEATURES.translator
     ? [{ href: "/tiktok-translator", title: "TikTok Translator", desc: "Translate timed speech and export bilingual subtitles" }]
     : []),
@@ -33,6 +33,8 @@ export const SEO_CARDS: SeoCard[] = [
   { href: "/tiktok-transcript-generator-alternatives", title: "TikTok Transcript Tool Comparison", desc: "Compare free limits, pricing, batch workflows, exports, and storage" },
   { href: "/instagram-transcript-generator", title: "Instagram Transcript", desc: "Turn a public Reel link into editable text, no account" },
   { href: "/tools/mp3-to-text", title: "MP3 to Text", desc: "Upload an audio file for transcription" },
+  { href: SEARCH_INTENTS.tiktokTranscript.owner, title: SEARCH_INTENTS.tiktokTranscript.label, desc: "Read the spoken words from a public TikTok link, copy a passage, or download TXT" },
+  { href: SEARCH_INTENTS.reelTranscriptReview.owner, title: SEARCH_INTENTS.reelTranscriptReview.label, desc: "Read our first-party assessment of features, limits, and who the tool suits" },
 ];
 
 // Blog posts (informational). Single source for the blog index + sitemap.
@@ -78,7 +80,9 @@ export const BLOG_POSTS: BlogMeta[] = [
 // Routes that exist as static pages (drives sitemap.ts).
 export const STATIC_ROUTES = [
   "/",
-  "/tiktok-subtitle-downloader",
+  SEARCH_INTENTS.subtitleDownloader.owner,
+  SEARCH_INTENTS.tiktokTranscript.owner,
+  SEARCH_INTENTS.reelTranscriptReview.owner,
   ...(PUBLIC_FEATURES.translator ? ["/tiktok-translator"] : []),
   ...(PUBLIC_FEATURES.translator
     ? ["/translate-tiktok-video-to-english", "/translate-tiktok-from-russian"]

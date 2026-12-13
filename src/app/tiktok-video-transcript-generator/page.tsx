@@ -8,15 +8,13 @@ import { TranscribeTool } from "@/components/TranscribeTool";
 import { safeJsonLd } from "@/lib/json-ld";
 import { SITE, PUBLIC_FEATURES } from "@/lib/site";
 import { CANONICAL_HOST } from "@/lib/canonical-host";
+import { SEARCH_INTENTS } from "@/lib/search-intents";
 
 // Standalone tool page for the "tiktok video transcript generator" query,
 // including its "free" variant. The reused TranscribeTool is the first screen;
 // body copy is written fresh so it does not repeat the homepage, the
 // /tiktok-transcript-generator page, or the blog tutorials.
-const PATH = "/tiktok-video-transcript-generator";
-const TITLE = "Free TikTok Video Transcript Generator";
-const DESCRIPTION =
-  "Paste a public TikTok video link and turn the spoken words into transcript text and timed subtitles — export translated SRT, bilingual SRT, or WebVTT. Free and online, with TXT copy and download and no account needed.";
+const { owner: PATH, title: TITLE, description: DESCRIPTION } = SEARCH_INTENTS.videoTranscriptGenerator;
 
 // Self-referencing canonical pinned to the production host.
 const CANONICAL_URL = `https://${CANONICAL_HOST}${PATH}`;
@@ -328,7 +326,11 @@ export default function TikTokVideoTranscriptGeneratorPage() {
             </p>
 
             <h2>Where to take the transcript next</h2>
-            <p>This page produces the text itself. The companion workflows build on the same result:</p>
+            <p>
+              If you only need to read the spoken words rather than prepare a timed or translated
+              subtitle file, use the <Link href="/tiktok-transcript" className="text-irislight">TikTok transcript tool</Link>
+              {" "}to read or copy the text directly.
+            </p>
             <ul>
               <li>
                 <Link href="/tiktok-video-to-text-converter" className="text-irislight">TikTok Video to Text Converter</Link>{" "}
@@ -337,8 +339,8 @@ export default function TikTokVideoTranscriptGeneratorPage() {
               </li>
               <li>
                 <Link href="/tiktok-transcript-generator" className="text-irislight">TikTok Transcript Generator</Link>{" "}
-                is the plain-text sibling of this page: when you only need clean transcript notes
-                and not subtitles, translations, or file exports, use that workflow instead.
+                walks through checking a generated draft against the audio, including what to do
+                when a line is missing or a key word is misheard.
               </li>
               <li>
                 <Link href="/tiktok-transcript-with-timestamps" className="text-irislight">TikTok Transcript with Timestamps</Link>{" "}

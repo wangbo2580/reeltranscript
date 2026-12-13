@@ -193,6 +193,10 @@ export default function TikTokTranscriptGeneratorAlternativesPage() {
               Agencies can follow the <Link href="/use-cases/tiktok-transcript-for-ugc-agencies">UGC agency workflow</Link> to turn a batch into a reviewable client handoff. If you only need the spoken words from one clip, start with the <Link href="/tiktok-transcript-generator">free TikTok transcript generator</Link> and avoid paying for workflow depth you will not use.
             </p>
 
+            <p>
+              For more detail on our own tool, see the <Link href="/reeltranscript-review">first-party ReelTranscript review</Link>. It explains the limits of its link-based workflow and what to test on your own clips; it is not an independent rating.
+            </p>
+
             <h2>A fair same-video evaluation</h2>
             <ol>
               <li>Use videos you own or are authorized to process, covering realistic languages, accents, music, names, and lengths.</li>

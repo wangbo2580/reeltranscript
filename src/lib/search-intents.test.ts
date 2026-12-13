@@ -20,6 +20,25 @@ describe("search intent ownership", () => {
     );
   });
 
+  it("separates reading, generation, subtitle export, text conversion and product evaluation", () => {
+    const expected = {
+      "tiktok transcript": "/tiktok-transcript",
+      "tiktok transcript generator": "/tiktok-transcript-generator",
+      "tiktok video transcript generator": "/tiktok-video-transcript-generator",
+      "tiktok video to text": "/tiktok-video-to-text-converter",
+      "tiktok subtitle downloader": "/tiktok-subtitle-downloader",
+      "reeltranscript review": "/reeltranscript-review",
+      "tiktok transcript without signup": "/",
+    };
+    const byQuery = new Map<string, string>();
+    for (const intent of Object.values(SEARCH_INTENTS)) {
+      for (const query of intent.queries) byQuery.set(query, intent.owner);
+    }
+    for (const [query, owner] of Object.entries(expected)) {
+      expect(byQuery.get(query)).toBe(owner);
+    }
+  });
+
   it("gives every new acquisition cluster one explicit canonical owner", () => {
     expect(SEARCH_INTENTS.translateToEnglish.owner).toBe(
       "/translate-tiktok-video-to-english",

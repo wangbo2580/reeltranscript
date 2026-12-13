@@ -7,15 +7,13 @@ import { TranscribeTool } from "@/components/TranscribeTool";
 import { safeJsonLd } from "@/lib/json-ld";
 import { SITE } from "@/lib/site";
 import { CANONICAL_HOST } from "@/lib/canonical-host";
+import { SEARCH_INTENTS } from "@/lib/search-intents";
 
 // Standalone tool page for the "tiktok transcript generator" query. The reused
 // TranscribeTool is the first screen; body copy is written fresh so it does not
 // repeat the homepage product page, /tiktok-transcript-generator-alternatives,
 // or the blog tutorials.
-const PATH = "/tiktok-transcript-generator";
-const TITLE = "TikTok Transcript Generator — Free Online, No Sign-Up";
-const DESCRIPTION =
-  "This free online TikTok transcript generator turns any public TikTok link into editable transcript text — three transcripts a day without an account, TXT copy and download included.";
+const { owner: PATH, title: TITLE, description: DESCRIPTION } = SEARCH_INTENTS.generatorWorkflow;
 
 // Self-referencing canonical pinned to the production host.
 const CANONICAL_URL = `https://${CANONICAL_HOST}${PATH}`;
@@ -101,19 +99,17 @@ const FAQ: { q: string; a: React.ReactNode; aText: string }[] = [
     aText:
       "Open the timestamped transcript workflow, which pairs every spoken segment with its source time so you can check the wording and jump back to the exact moment before you publish or cite.",
   },
+  ...[
+    {
+      q: "Should I regenerate a transcript that misheard a name?",
+      a: "Not for a single mistake. Replay the line at its source time if timing is available, then correct the confirmed spelling in your working copy. A repeat run on the same noisy audio may make the same mistake; if you have permission and a clearer recording, use that instead.",
+    },
+    {
+      q: "Why did a public video return fewer lines than I expected?",
+      a: "Check whether speech continues where the draft stops. A pause or a music-only section needs no transcript line, but overlapping speech or a loud soundtrack can hide words. Mark words you cannot verify as unclear rather than filling them in from context.",
+    },
+  ].map(({ q, a }) => ({ q, a, aText: a })),
 ];
-
-// Illustrative plain-text sample for the example-output block. Fictional
-// wording, no real creator, no fabricated metrics — this page is positioned on
-// clean transcript notes, so the sample deliberately shows plain text without
-// timestamps (the subtitle/translation page covers the timed formats).
-const SAMPLE_TRANSCRIPT = `Transcript — plain text
-Detected language: English
-
-I used to lose the best customer questions after answering them.
-Now I save one useful answer and turn it into a short product demo.
-The question gives me the opening, and the answer gives me the steps.
-I check the wording before sharing the clip with my team.`;
 
 // JSON-LD mirrors only the copy visible on this page.
 const jsonLd = {
@@ -182,9 +178,8 @@ export default function TikTokTranscriptGeneratorPage() {
               TikTok Transcript <span className="text-irislight">Generator</span> — Free Online
             </h1>
             <p className="mx-auto mb-8 max-w-[620px] text-[17px] leading-[1.7] text-muted">
-              Paste a public TikTok link into this TikTok transcript generator and get editable
-              transcript text in your browser — no sign-up, no install, TXT copy and download
-              included.
+              Generate a transcript from a public TikTok link, then check the lines you plan to
+              publish or cite. Start free without signing up; TXT copy and download are included.
             </p>
             <div className="mx-auto max-w-[960px]">
               {/* compact gives this page the seo_page analytics surface and skips
@@ -213,29 +208,22 @@ export default function TikTokTranscriptGeneratorPage() {
         <section className="px-6 py-[72px]">
           <article className="legal-prose mx-auto max-w-[760px]">
             <p>
-              This TikTok transcript generator — also usable as a TikTok transcript maker or a
-              TikTok video-to-text tool — turns one public TikTok link into clean, editable
-              transcript text. Paste the link above, generate the transcript, and copy or
-              download it: free, no account required.
+              A TikTok transcript generator gives you a first draft from the spoken audio. Use
+              this workflow when you need to check not just whether the tool returned text, but
+              whether it got the details right. If you just want to read or copy the words from
+              one clip, open the <Link href="/tiktok-transcript" className="text-irislight">TikTok transcript tool</Link>.
             </p>
             <h2>How to generate a TikTok transcript in three steps</h2>
             <ol>
-              <li>Copy the public URL of the TikTok video and paste it into the field above.</li>
-              <li>
-                Select <strong>Transcribe Now — Free</strong>. The generator fetches the public
-                audio, auto-detects the language across 30+ supported languages, and returns the
-                spoken words as editable text.
-              </li>
-              <li>
-                Copy the transcript, download it as TXT, or switch to the timestamped view when
-                the source provides segment timing.
-              </li>
+              <li>Use Share → Copy link on the individual public video. Play the original once before submitting so you know where speech starts and ends.</li>
+              <li>Select <strong>Transcribe Now — Free</strong>. Check the detected language against what you hear and scan the opening and closing lines before relying on the draft.</li>
+              <li>When timed segments are available, use them to locate doubtful lines. Compare the exact wording with the audio, then copy or download the reviewed text as TXT.</li>
             </ol>
 
             <h2>What the TikTok transcript generator returns</h2>
             <p>
-              This page is deliberately focused on plain-text transcript notes: the spoken words
-              as clean, editable copy you can quote, study, or repurpose. The result includes:
+              Check the language label and the draft against the original. Segment times, when
+              available, help you locate a phrase; they do not certify that the words are correct.
             </p>
             <ul>
               <li>
@@ -256,21 +244,24 @@ export default function TikTokTranscriptGeneratorPage() {
               </li>
             </ul>
 
-            <h2>What the plain-text output looks like</h2>
+            <h2>Worked example: check the line that changes the meaning</h2>
             <p>
-              The block below is an illustrative sample of the output format — it is not a real
-              creator&apos;s video and carries no performance claims. The generator returns the
-              spoken words as editable plain text and labels the detected language; if a link
-              cannot be fetched, it reports the failure instead of inventing text.
+              In a fictional product demo, the draft reads “Bake for fifty minutes” at 00:18.
+              Replay the instruction: if the speaker says “fifteen,” correct the number before
+              sharing the transcript. Then check the temperatures and other durations in that
+              clip. One wrong number matters more than several awkward commas. If the word is
+              still unclear after replaying it, flag it instead of guessing.
             </p>
-            <div className="my-6 rounded-xl border border-line bg-surface p-5">
-              <div className="mb-3 text-xs font-bold uppercase tracking-[0.08em] text-irislight">
-                Example output · illustrative only
-              </div>
-              <pre className="whitespace-pre-wrap font-mono text-[13px] leading-6 text-body">
-                {SAMPLE_TRANSCRIPT}
-              </pre>
-            </div>
+
+            <h2>Diagnose a failed or incomplete run</h2>
+            <ul>
+              <li><strong>No result:</strong> open the link in a signed-out browser to check that it points to a playable, public video rather than a profile or a restricted post.</li>
+              <li><strong>Missing lines:</strong> replay the gap to distinguish a pause from unrecognized speech. If you own the clip, start from a cleaner version without the music bed where possible.</li>
+              <li><strong>No timestamps:</strong> review the plain result while playing the source. Do not infer timecodes from line breaks or export it as if it were a timed track.</li>
+            </ul>
+            <p>
+              If you are evaluating the service itself, our <Link href="/reeltranscript-review" className="text-irislight">first-party ReelTranscript review</Link> explains what to test and when the free plan may be enough.
+            </p>
 
             <h2>Free vs Pro limits</h2>
             <p>
@@ -378,8 +369,7 @@ export default function TikTokTranscriptGeneratorPage() {
             <ul>
               <li>
                 <Link href="/tiktok-video-to-text-converter" className="text-irislight">TikTok Video to Text Converter</Link>{" "}
-                approaches the same job as a video-to-text conversion: paste a public link and
-                convert the video — or just its audio — into editable text.
+                shows how to turn the editable output into notes, briefs, or a writing draft.
               </li>
               <li>
                 <Link href="/tiktok-transcript-with-timestamps" className="text-irislight">TikTok Transcript with Timestamps</Link>{" "}
