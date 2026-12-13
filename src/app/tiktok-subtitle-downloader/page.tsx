@@ -2,17 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SeoLanding } from "@/components/sections/SeoLanding";
 import { safeJsonLd } from "@/lib/json-ld";
+import { SEARCH_INTENTS } from "@/lib/search-intents";
+import { SITE } from "@/lib/site";
+
+const { owner: PATH, title, description } = SEARCH_INTENTS.subtitleDownloader;
 
 export const metadata: Metadata = {
-  title: "TikTok Subtitle Downloader — SRT, VTT, TXT",
-  description:
-    "Paste a public TikTok URL, create editable timed captions, and download SRT, VTT, or TXT free. No signup for a single subtitle export.",
-  alternates: { canonical: "/tiktok-subtitle-downloader" },
-  openGraph: {
-    title: "TikTok Subtitle Downloader — SRT, VTT, TXT",
-    description: "Turn a public TikTok into editable AI-transcribed subtitles and download the file.",
-    url: "/tiktok-subtitle-downloader",
-  },
+  title,
+  description,
+  alternates: { canonical: PATH },
+  openGraph: { title, description, url: PATH },
+  twitter: { card: "summary_large_image", title, description },
 };
 
 const FAQ = [
@@ -43,7 +43,7 @@ export default function TikTokSubtitleDownloaderPage() {
         name: "ReelTranscript TikTok Subtitle Downloader",
         applicationCategory: "MultimediaApplication",
         operatingSystem: "Web",
-        url: "https://reeltranscript.com/tiktok-subtitle-downloader",
+        url: `${SITE.url}${PATH}`,
         offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
       },
       {
@@ -69,7 +69,7 @@ export default function TikTokSubtitleDownloaderPage() {
         subhead="Paste a public TikTok URL, review its timed AI transcription, and download an editable SRT, VTT, or TXT subtitle file."
         placeholder="https://www.tiktok.com/@creator/video/..."
         platform="TikTok"
-        currentSlug="/tiktok-subtitle-downloader"
+        currentSlug={PATH}
         toolMode="subtitle"
       >
         <h2>Download an editable subtitle file, not just a block of text</h2>

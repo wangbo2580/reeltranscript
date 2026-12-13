@@ -311,6 +311,12 @@ export default function ReelTranscriptGuidePage() {
           .
         </p>
 
+        <p>
+          Still deciding whether this fits your workflow? Our{" "}
+          <Link href="/reeltranscript-review" className="text-irislight">ReelTranscript review</Link>
+          {" "}is the product team&apos;s assessment of where it helps, where it falls short, and what to try before upgrading.
+        </p>
+
         <h2>Related tool guides</h2>
         <ul>
           <li>

@@ -6,7 +6,7 @@ import sitemap from "../src/app/sitemap";
 import { BLOG_BODIES } from "../src/content/blog";
 import { USE_CASES } from "../src/content/use-cases";
 import { FUNNEL_TOOLS } from "../src/lib/funnel-tools";
-import { BLOG_POSTS } from "../src/lib/seo-pages";
+import { BLOG_POSTS, STATIC_ROUTES } from "../src/lib/seo-pages";
 import { SEARCH_INTENTS } from "../src/lib/search-intents";
 import { toolJsonLd } from "../src/lib/tool-json-ld";
 
@@ -212,6 +212,10 @@ const EXPECTED_SITEMAP_PATHS = [
   "/tiktok-transcript-generator",
   "/tiktok-video-transcript-generator",
   "/tiktok-script-generator",
+  "/tiktok-transcript-extractor",
+  "/tiktok-video-to-text-converter",
+  "/tiktok-transcript",
+  "/reeltranscript-review",
   "/use-cases",
   "/use-cases/tiktok-video-to-text",
   "/use-cases/tiktok-transcript-for-chatgpt",
@@ -235,6 +239,8 @@ const EXPECTED_SITEMAP_PATHS = [
   "/batch",
   "/library",
   "/reeltranscript",
+  "/guides/real-tiktok-transcript",
+  "/guides/reel-transcript",
   "/guides/translate-tiktok-from-russian",
   "/tools",
   "/tools/srt-to-txt",
@@ -254,6 +260,50 @@ const EXPECTED_SITEMAP_PATHS = [
   "/tools/merge-srt-files",
   "/tools/srt-time-shifter",
 ];
+
+test("the new acquisition URLs have separate static registrations and contextual inbound links", () => {
+  const config = readFileSync(new URL("../next.config.ts", import.meta.url), "utf8");
+  const redirectConfig = config.slice(config.indexOf("async redirects()"));
+  const redirectSources = new Set([...redirectConfig.matchAll(/source: "([^"]+)"/g)].map((match) => match[1]));
+  const entries = sitemap();
+  const acquisitionLinks = [
+    [SEARCH_INTENTS.tiktokTranscript.owner, [
+      "/tiktok-transcript-generator", "/tiktok-video-transcript-generator", "/tiktok-video-to-text-converter",
+    ]],
+    [SEARCH_INTENTS.reelTranscriptReview.owner, [
+      "/reeltranscript", "/tiktok-transcript-generator-alternatives", "/tiktok-transcript-generator",
+    ]],
+  ] as const;
+
+  for (const [target, sources] of acquisitionLinks) {
+    assert.ok(!redirectSources.has(target), `${target} is a redirect source`);
+    assert.equal(STATIC_ROUTES.filter((route) => route === target).length, 1);
+    assert.equal(entries.filter((entry) => new URL(entry.url).pathname === target).length, 1);
+    assert.ok(new Set(sources).size >= 3, `${target} needs at least three source pages`);
+    for (const source of sources) {
+      const page = readFileSync(new URL(`../src/app${source}/page.tsx`, import.meta.url), "utf8");
+      assert.ok(
+        [...page.matchAll(/<p(?:\s[^>]*)?>[\s\S]*?<\/p>/g)].some(([paragraph]) =>
+          paragraph.includes(`<Link href="${target}"`),
+        ),
+        `${source} must link to ${target} in a body paragraph`,
+      );
+    }
+  }
+});
+
+test("subtitle downloader metadata states the free offer and real export formats", () => {
+  const intent = SEARCH_INTENTS.subtitleDownloader;
+  for (const copy of [intent.title, intent.description]) {
+    for (const term of [/\bfree\b/i, /\bSRT\b/, /\bVTT\b/]) assert.match(copy, term);
+    assert.doesNotMatch(copy, /unlimited/i);
+  }
+  assert.match(intent.description, /up to 3 short videos a day/i);
+  assert.match(intent.description, /when timestamps are available/i);
+  const page = readFileSync(new URL("../src/app/tiktok-subtitle-downloader/page.tsx", import.meta.url), "utf8");
+  assert.match(page, /\{ owner: PATH, title, description \} = SEARCH_INTENTS\.subtitleDownloader/);
+  assert.match(page, /export const metadata: Metadata = \{\s*title,\s*description,/);
+});
 
 // Addresses that must never appear in the sitemap: workspace and payment-return
 // pages carrying noindex metadata, the protected admin path, the disabled

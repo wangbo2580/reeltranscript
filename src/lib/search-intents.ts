@@ -16,12 +16,55 @@ export const SEARCH_INTENTS = {
     title: "Free TikTok Transcript Generator — No Login",
     description:
       "Paste a public TikTok URL and get clean, editable transcript text with timestamps when available. Free to start, with no account or credit card required.",
-    queries: [
-      "tiktok transcript generator",
-      "tiktok transcript",
-      "tiktok video transcript",
-      "tiktok transcript without signup",
-    ],
+    queries: ["reeltranscript transcription tool", "tiktok transcript without signup"],
+  },
+  tiktokTranscript: {
+    owner: "/tiktok-transcript",
+    label: "TikTok Transcript",
+    title: "TikTok Transcript — Read, Copy or Download",
+    description:
+      "Paste a public TikTok link to read its spoken words in one place. Copy a passage or download the transcript as TXT. Free to start, no signup.",
+    queries: ["tiktok transcript", "tiktok video transcript"],
+  },
+  generatorWorkflow: {
+    owner: "/tiktok-transcript-generator",
+    label: "TikTok Transcript Generator",
+    title: "TikTok Transcript Generator — Free Online",
+    description:
+      "Generate a transcript from public TikTok audio, check names and numbers against the source, and export TXT. Up to three short videos per day free, no signup.",
+    queries: ["tiktok transcript generator", "tiktok transcript maker"],
+  },
+  videoTranscriptGenerator: {
+    owner: "/tiktok-video-transcript-generator",
+    label: "TikTok Video Transcript Generator",
+    title: "Free TikTok Video Transcript Generator",
+    description:
+      "Transcribe a public TikTok video and explore timed, translated, or bilingual subtitle outputs. TXT is included; timed exports depend on timing and eligibility.",
+    queries: ["tiktok video transcript generator", "free tiktok video transcript generator"],
+  },
+  videoToText: {
+    owner: "/tiktok-video-to-text-converter",
+    label: "TikTok Video to Text Converter",
+    title: "Free TikTok Video to Text Converter",
+    description:
+      "Convert speech from a public TikTok video to editable text. Copy it into a document or download TXT for notes, briefs, or drafts. Free to start, no signup.",
+    queries: ["tiktok video to text", "tiktok video to text converter", "tiktok audio to text converter"],
+  },
+  subtitleDownloader: {
+    owner: "/tiktok-subtitle-downloader",
+    label: "TikTok Subtitle Downloader",
+    title: "Free TikTok Subtitle Downloader: SRT, VTT",
+    description:
+      "Create AI subtitles from a public TikTok for free, up to 3 short videos a day. Download TXT or export SRT or VTT when timestamps are available.",
+    queries: ["tiktok subtitle downloader", "download tiktok subtitles"],
+  },
+  reelTranscriptReview: {
+    owner: "/reeltranscript-review",
+    label: "ReelTranscript Review",
+    title: "ReelTranscript Review: Features & Limits",
+    description:
+      "A first-party ReelTranscript review: what the tool does, who it suits, where it falls short, and what to test on the free plan before paying.",
+    queries: ["reeltranscript review", "is reeltranscript worth it"],
   },
   scriptExtractor: {
     owner: "/tiktok-script-extractor",
