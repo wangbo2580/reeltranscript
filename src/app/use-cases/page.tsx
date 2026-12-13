@@ -35,10 +35,12 @@ export default function UseCasesPage() {
             <span className="text-sm font-bold text-ink">Extract a spoken script</span>
             <span className="mt-1 block text-xs leading-5 text-muted">Review Hook, Problem, Solution, Proof, and CTA against source evidence.</span>
           </Link>
-          <Link href="/tiktok-transcript-api" className="rounded-xl border border-line bg-surface p-4 transition-colors hover:border-iris">
-            <span className="text-sm font-bold text-ink">Request API early access</span>
+          <div className="relative rounded-xl border border-line bg-surface p-4 transition-colors hover:border-iris">
+            <Link href="/tiktok-transcript-api" className="text-sm font-bold text-ink after:absolute after:inset-0">
+              tiktok transcript api availability
+            </Link>
             <span className="mt-1 block text-xs leading-5 text-muted">Describe an agent, RAG, or automation workflow and expected volume.</span>
-          </Link>
+          </div>
         </nav>
         <div className="grid gap-4 sm:grid-cols-2">
           {USE_CASES.map((useCase) => (
