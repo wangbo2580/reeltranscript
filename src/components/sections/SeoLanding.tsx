@@ -5,6 +5,7 @@ import { Footer } from "@/components/layout/Footer";
 import { TranscribeTool } from "@/components/TranscribeTool";
 import { SectionLabel } from "@/components/ui/SectionLabel";
 import { SEO_CARDS } from "@/lib/seo-pages";
+import { SEARCH_INTENTS } from "@/lib/search-intents";
 import { PRICE } from "@/lib/site";
 import type { TranslationLanguage } from "@/lib/translation";
 import type { TranscriptViewMode } from "@/components/results/TranscriptBody";
@@ -36,6 +37,7 @@ export function SeoLanding({
   relatedHrefs,
   children,
 }: Props) {
+  const isScriptExtractor = currentSlug === SEARCH_INTENTS.scriptExtractor.owner;
   const relatedPool = relatedHrefs
     ? relatedHrefs
         .map((href) => SEO_CARDS.find((card) => card.href === href))
@@ -60,7 +62,7 @@ export function SeoLanding({
             <p className="mx-auto mb-8 max-w-[620px] text-[17px] leading-[1.7] text-muted">
               {subhead}
             </p>
-            <div className="mx-auto max-w-[960px]">
+            <div className={isScriptExtractor ? "mx-auto max-w-[960px] [&_form]:scroll-mt-24" : "mx-auto max-w-[960px]"}>
               <TranscribeTool
                 placeholder={placeholder}
                 compact
@@ -92,10 +94,14 @@ export function SeoLanding({
 
         {/* Content + sidebar */}
         <section className="px-6 py-[72px]">
-          <div className="mx-auto grid max-w-[1100px] grid-cols-1 items-start gap-12 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-16">
+          <div
+            className={isScriptExtractor
+              ? "mx-auto max-w-[760px]"
+              : "mx-auto grid max-w-[1100px] grid-cols-1 items-start gap-12 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-16"}
+          >
             <div className="legal-prose">{children}</div>
 
-            <aside>
+            {!isScriptExtractor && <aside>
               <div className="mb-5 text-xs font-bold uppercase tracking-[0.07em] text-iris">
                 How It Works
               </div>
@@ -152,12 +158,12 @@ export function SeoLanding({
                   Compare the minute pack and Pro
                 </TrackedLink>
               </div>
-            </aside>
+            </aside>}
           </div>
         </section>
 
-        {/* Related */}
-        <section className="px-6 pb-[72px]">
+        {/* The script extractor finishes with its own return-to-tool link. */}
+        {!isScriptExtractor && <section className="px-6 pb-[72px]">
           <div className="mx-auto max-w-[1100px]">
             <SectionLabel>Also Try</SectionLabel>
             <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -173,7 +179,7 @@ export function SeoLanding({
               ))}
             </div>
           </div>
-        </section>
+        </section>}
       </main>
       <Footer />
     </>
