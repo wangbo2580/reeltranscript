@@ -53,6 +53,10 @@ export default function BlogIndexPage() {
             Go directly to the output you need. Each page has one job, so a transcript request
             does not get mixed with subtitle, translation, or script-analysis intent.
           </p>
+          <p className="mb-4 text-[13px] leading-[1.6] text-muted">
+            If you need the original wording rather than a new draft, you can{" "}
+            <Link href="/tiktok-script-extractor" className="text-irislight underline">extract the spoken script from an existing tiktok</Link>.
+          </p>
           <nav aria-label="TikTok transcript tools" className="grid gap-2 sm:grid-cols-2">
             {BLOG_TOOL_CARDS.map((tool) => (
               <Link
