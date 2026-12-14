@@ -109,6 +109,12 @@ export default function TikTokScriptGeneratorPage() {
 
         <h2>Script generator, transcript tool, or extractor?</h2>
         <p>
+          Writing a new script means starting with your own words. If you want to review what was
+          actually said in a video, you can{" "}
+          <Link href="/tiktok-script-extractor">extract the spoken script from an existing tiktok</Link>
+          {" "}and check the wording against the source.
+        </p>
+        <p>
           This page is built for one job: turning a TikTok link into its script fast. If you need a
           different output, start from the page that matches it instead of fighting the format:
         </p>
