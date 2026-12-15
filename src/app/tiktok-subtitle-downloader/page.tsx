@@ -4,13 +4,14 @@ import { SeoLanding } from "@/components/sections/SeoLanding";
 import { safeJsonLd } from "@/lib/json-ld";
 
 export const metadata: Metadata = {
-  title: "TikTok Subtitle Downloader — SRT, VTT, TXT",
+  title: "TikTok Subtitle Downloader — Free TXT, SRT/VTT with Pro",
   description:
-    "Paste a public TikTok URL, create editable timed captions, and download SRT, VTT, or TXT free. No signup for a single subtitle export.",
+    "Paste a public TikTok URL to create editable timed captions. The plain-text TXT download is free without signup; timed SRT and VTT exports unlock with Pro or minute credits.",
   alternates: { canonical: "/tiktok-subtitle-downloader" },
   openGraph: {
-    title: "TikTok Subtitle Downloader — SRT, VTT, TXT",
-    description: "Turn a public TikTok into editable AI-transcribed subtitles and download the file.",
+    title: "TikTok Subtitle Downloader — Free TXT, SRT/VTT with Pro",
+    description:
+      "Download TikTok subtitles free as plain-text TXT, no signup. Timed SRT and VTT caption exports unlock with Pro or minute credits.",
     url: "/tiktok-subtitle-downloader",
   },
 };
@@ -23,6 +24,10 @@ const FAQ = [
   {
     q: "What should I check before publishing the subtitles?",
     a: "Replay the video and check names, numbers, and unfamiliar terms against the audio. Listen closely where music or overlapping voices might hide words, and make sure each caption appears when the speaker says it.",
+  },
+  {
+    q: "Which subtitle formats are free to download?",
+    a: "TXT is free on every result and needs no signup. Timed SRT and VTT files require timestamps in the transcription and unlock with Pro or a transcription paid for with minute credits.",
   },
 ];
 
@@ -103,6 +108,20 @@ export default function TikTokSubtitleDownloaderPage() {
           <Link href="/tiktok-transcript-extractor" className="text-irislight">
             TikTok transcript extractor
           </Link>.
+        </p>
+
+        <h2>Need plain text instead of caption files?</h2>
+        <p>
+          If the goal is reading or quoting the words rather than timing captions against the
+          video, the{" "}
+          <Link href="/tiktok-transcript-generator" className="text-irislight">
+            TikTok transcript generator
+          </Link>{" "}
+          turns the same public link into editable transcript text, and the{" "}
+          <Link href="/tiktok-video-to-text-converter" className="text-irislight">
+            TikTok video-to-text converter
+          </Link>{" "}
+          covers the same job from a video-to-text angle — both free, with TXT copy and download.
         </p>
 
         <h2>Frequently asked questions</h2>
