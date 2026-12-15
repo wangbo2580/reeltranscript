@@ -10,9 +10,14 @@ const SITE_EVENTS_ENDPOINT = "/api/_site/events";
 
 /**
  * Key events from operations/analytics/metric-dictionary.md that the site's
- * own record must capture, in addition to page_view.
+ * own record must capture, in addition to page_view. Failure events ride the
+ * same bridge so a failed transcription or export can never be mistaken for a
+ * success in the record (transcription_failed, export_failed), and
+ * upgrade_cta_click covers the free-limit/result upgrade entry points that
+ * previously only reached the vendor analytics. Exported for the contract
+ * tests.
  */
-const KEY_SITE_EVENTS: ReadonlySet<string> = new Set([
+export const KEY_SITE_EVENTS: ReadonlySet<string> = new Set([
   "transcript_submit",
   "resolver_succeeded",
   "resolver_failed",
@@ -22,6 +27,8 @@ const KEY_SITE_EVENTS: ReadonlySet<string> = new Set([
   "analysis_viewed",
   "result_copy",
   "result_download",
+  "export_failed",
+  "upgrade_cta_click",
   "library_save",
   "library_save_intent",
   "library_return_cross_day",
@@ -85,20 +92,95 @@ export function reportSiteEvent(
   // absent (preview and dev never load it, see Analytics.tsx).
   window.clarity?.("event", name);
   window.clarity?.("set", "funnel_step", name);
-  void fetch(SITE_EVENTS_ENDPOINT, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(payload),
-    keepalive: true,
-  })
-    .then((response) => {
-      // A keepalive fetch whose response is never read stays open, so the page
-      // never goes network idle and idle-waiting tools time out; cancel it.
-      void response.body?.cancel();
-    })
-    .catch(() => {
-      // Measurement must never break the product; failures are dropped silently.
-    });
+  // One POST per logical occurrence: an identical name+props pair inside the
+  // short dedup window is a double-fire (handler re-entry, double bridge),
+  // not a second action, so it is suppressed before any request is made.
+  if (isDuplicateOccurrence(name, payload.props)) return;
+  void deliverSiteEvent(payload);
+}
+
+// --- Bounded retry + in-memory duplicate guard ------------------------------
+
+type SiteEventPayload = {
+  name: string;
+  path: string;
+  props: SiteEventProps;
+};
+
+const SITE_EVENT_DEDUP_WINDOW_MS = 1_000;
+const SITE_EVENT_MAX_ATTEMPTS = 3;
+const SITE_EVENT_RETRY_BASE_DELAY_MS = 250;
+const SITE_EVENT_MAX_SIGNATURES = 200;
+
+const recentEventSignatures = new Map<string, number>();
+
+function isDuplicateOccurrence(name: string, props: SiteEventProps): boolean {
+  const signature = `${name}|${JSON.stringify(props)}`;
+  const now = Date.now();
+  const lastSeenAt = recentEventSignatures.get(signature);
+  if (lastSeenAt !== undefined && now - lastSeenAt < SITE_EVENT_DEDUP_WINDOW_MS) {
+    return true;
+  }
+  recentEventSignatures.set(signature, now);
+  if (recentEventSignatures.size > SITE_EVENT_MAX_SIGNATURES) {
+    for (const [key, seenAt] of recentEventSignatures) {
+      if (now - seenAt >= SITE_EVENT_DEDUP_WINDOW_MS) {
+        recentEventSignatures.delete(key);
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * Clears the in-memory dedup window. The contract tests call this so each
+ * browser-scoped test starts from a clean slate; production code never does.
+ */
+export function resetSiteEventDedup(): void {
+  recentEventSignatures.clear();
+}
+
+/**
+ * Delivery with a bounded retry so a transient network failure or a
+ * Worker-side write hiccup (answered 202 success:false — no row was stored,
+ * so a retry cannot duplicate) cannot silently drop a success event. A 4xx
+ * (invalid payload, reserved name, rate limit, cross-origin) is permanent and
+ * is never retried. Every attempt is wrapped: measurement must never break
+ * the product, so exhaustion is silent.
+ */
+async function deliverSiteEvent(payload: SiteEventPayload): Promise<void> {
+  for (let attempt = 1; attempt <= SITE_EVENT_MAX_ATTEMPTS; attempt += 1) {
+    let shouldRetry = false;
+    try {
+      const response = await fetch(SITE_EVENTS_ENDPOINT, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(payload),
+        keepalive: true,
+      });
+      if (response.ok) {
+        try {
+          const body = (await response.json()) as { success?: unknown };
+          if (body && body.success === false) shouldRetry = true;
+        } catch {
+          // A 2xx whose body is not the acknowledged JSON is accepted.
+        }
+      } else if (response.status >= 500) {
+        shouldRetry = true;
+        void response.body?.cancel();
+      } else {
+        // 4xx refusals are permanent for this payload.
+        void response.body?.cancel();
+      }
+    } catch {
+      // Network failure: the event most likely never arrived.
+      shouldRetry = true;
+    }
+    if (!shouldRetry || attempt === SITE_EVENT_MAX_ATTEMPTS) return;
+    await new Promise((resolve) =>
+      setTimeout(resolve, SITE_EVENT_RETRY_BASE_DELAY_MS * attempt),
+    );
+  }
 }
 
 /**

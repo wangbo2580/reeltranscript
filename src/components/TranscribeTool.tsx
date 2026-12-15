@@ -949,6 +949,16 @@ export function TranscribeTool({
       });
     } catch (error) {
       setError(error instanceof Error ? error.message : `${format.toUpperCase()} export failed.`);
+      // A failed export must never have been counted as a download: record the
+      // failure explicitly so the export funnel stays truthful.
+      trackEvent("export_failed", {
+        platform: detectPlatform(sourceUrl),
+        surface: track,
+        workflow_mode: "single",
+        format,
+        outcome: "failed",
+        failure_reason: "export_failed",
+      });
     } finally {
       setDownloadingFormat(null);
     }
