@@ -38,6 +38,27 @@ const FAQ = [
   },
 ];
 
+// Supplementary FAQ — rendered as its own section below the primary FAQ and
+// merged into the FAQPage JSON-LD so the schema matches the visible page.
+const SUPPLEMENTARY_FAQ = [
+  {
+    q: "What should I do when a link fails?",
+    a: "Check that the post is public and still online, then paste the link again. Private, deleted, restricted or region-locked videos cannot be fetched, so a clean failure on those links is expected rather than a bug.",
+  },
+  {
+    q: "Where do the structure labels come from?",
+    a: "They are rule-based suggestions layered on top of the transcript, not extra text read from the audio. You can ignore them entirely; the spoken words in the draft are the transcription itself.",
+  },
+  {
+    q: "Can I quote the creator's words directly?",
+    a: "Only with care. Verify the exact wording against the timestamped playback, keep the source link attached, and respect the creator's rights before quoting their script anywhere public.",
+  },
+  {
+    q: "Why replay the original video if I already have the text?",
+    a: "The transcript can miss names, numbers and emphasis, and it never captures tone. Replaying each line you plan to rely on is the only check that catches those gaps.",
+  },
+];
+
 export const metadata: Metadata = {
   title,
   description,
@@ -69,7 +90,7 @@ export default function TikTokScriptExtractorPage() {
       },
       {
         "@type": "FAQPage",
-        mainEntity: FAQ.map(({ q, a }) => ({
+        mainEntity: [...FAQ, ...SUPPLEMENTARY_FAQ].map(({ q, a }) => ({
           "@type": "Question",
           name: q,
           acceptedAnswer: { "@type": "Answer", text: a },
@@ -282,6 +303,14 @@ export default function TikTokScriptExtractorPage() {
 
         <h2>Frequently asked questions</h2>
         {FAQ.map(({ q, a }) => (
+          <div key={q}>
+            <h3>{q}</h3>
+            <p>{a}</p>
+          </div>
+        ))}
+
+        <h2>More frequently asked questions</h2>
+        {SUPPLEMENTARY_FAQ.map(({ q, a }) => (
           <div key={q}>
             <h3>{q}</h3>
             <p>{a}</p>
