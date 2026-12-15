@@ -49,11 +49,31 @@ export async function uploadAndTranscribe(
   form.append("file", blob, filename);
   const up = await fetch("/api/upload", { method: "POST", body: form });
   if (!up.ok) {
+    // Failure path: record the failure with a bounded reason, never a success.
+    trackEvent("transcription_failed", {
+      platform: "upload",
+      surface,
+      workflow_mode: "single",
+      outcome: "failed",
+      failure_reason: "upload_failed",
+      http_status: up.status,
+    });
     throw new Error(
       await errorMessage(up, "Upload failed. Please try a smaller or different file."),
     );
   }
-  const { fileKey } = (await up.json()) as { fileKey: string };
+  const uploadBody = (await up.json().catch(() => null)) as { fileKey?: string } | null;
+  if (!uploadBody?.fileKey) {
+    trackEvent("transcription_failed", {
+      platform: "upload",
+      surface,
+      workflow_mode: "single",
+      outcome: "failed",
+      failure_reason: "upload_response_invalid",
+    });
+    throw new Error("Upload failed. Please try a smaller or different file.");
+  }
+  const { fileKey } = uploadBody;
 
   const durationSec =
     typeof options.durationSec === "number" && options.durationSec > 0
@@ -74,7 +94,17 @@ export async function uploadAndTranscribe(
     });
     throw new Error(await errorMessage(res, "Transcription failed. Please try another file."));
   }
-  const result = (await res.json()) as UploadedTranscript;
+  const result = (await res.json().catch(() => null)) as UploadedTranscript | null;
+  if (!result) {
+    trackEvent("transcription_failed", {
+      platform: "upload",
+      surface,
+      workflow_mode: "single",
+      outcome: "failed",
+      failure_reason: "invalid_response",
+    });
+    throw new Error("Transcription failed. Please try another file.");
+  }
   trackEvent("transcription_completed", {
     platform: "upload",
     surface,
@@ -95,14 +125,9 @@ export async function downloadSubtitleExport(
   if (!result.timestamps?.length) {
     throw new Error("No timestamps were returned for this transcript.");
   }
-  trackEvent("result_download", {
-    platform: "upload",
-    surface: options.surface ?? "upload_tool",
-    workflow_mode: "single",
-    format,
-    result_type: "transcript",
-    outcome: "succeeded",
-  });
+  const surface = options.surface ?? "upload_tool";
+  // The export must succeed before any success event fires: a 402 paywall
+  // answer or a network failure here is a failed download, never a success.
   const response = await fetch(`/api/export/${format}`, {
     method: "POST",
     credentials: "include",
@@ -114,6 +139,14 @@ export async function downloadSubtitleExport(
     }),
   });
   if (!response.ok) {
+    trackEvent("export_failed", {
+      platform: "upload",
+      surface,
+      workflow_mode: "single",
+      format,
+      outcome: "failed",
+      http_status: response.status,
+    });
     throw new Error(await errorMessage(response, `${format.toUpperCase()} export failed.`));
   }
   const blob = await response.blob();
@@ -123,4 +156,14 @@ export async function downloadSubtitleExport(
   a.download = `${filename}.${format}`;
   a.click();
   URL.revokeObjectURL(href);
+  // Fired only after the subtitle file is fully retrieved and handed to the
+  // browser, so the download count never includes failed exports.
+  trackEvent("result_download", {
+    platform: "upload",
+    surface,
+    workflow_mode: "single",
+    format,
+    result_type: "transcript",
+    outcome: "succeeded",
+  });
 }
