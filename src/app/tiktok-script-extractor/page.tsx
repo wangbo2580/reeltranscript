@@ -24,6 +24,18 @@ const FAQ = [
     q: "What if there are no timestamps?",
     a: "You can still edit and download the text. Replay the original to check any lines you plan to quote.",
   },
+  {
+    q: "Can I edit the script before downloading?",
+    a: "Yes. Choose Edit & search to correct wording inline, save the draft, then use Download .txt to take your revised script with you as a plain text file.",
+  },
+  {
+    q: "Which links work?",
+    a: "Links to public individual TikTok posts. Private, deleted, restricted or region-locked videos cannot be fetched, and the tool fails cleanly when the source is unreachable.",
+  },
+  {
+    q: "Does it capture on-screen captions?",
+    a: "No. The extractor transcribes the spoken audio only. Text printed on the screen — captions, stickers, overlays — is not part of the result.",
+  },
 ];
 
 export const metadata: Metadata = {
@@ -75,7 +87,7 @@ export default function TikTokScriptExtractorPage() {
       <SeoLanding
         h1="TikTok to Script"
         h1Accent="Converter"
-        subhead="Paste a public video link into the TikTok script extractor to get the spoken words as editable text, with timestamps when available."
+        subhead="Paste a public TikTok link into the script extractor to get the spoken words as editable text, with timestamps when available, then edit and download TXT."
         placeholder="https://www.tiktok.com/@creator/video/..."
         platform="TikTok"
         currentSlug={searchIntent.owner}
@@ -155,11 +167,78 @@ export default function TikTokScriptExtractorPage() {
           </p>
         </figure>
 
+        <h2>A real video example</h2>
+        <p>
+          The practice link above is a real public post from the @tiktok account. Copy the link,
+          paste it into the extractor at the top of this page, and select{" "}
+          <strong>Extract Script</strong>. What you get depends on whether a timed transcript is
+          available for that post:
+        </p>
+        <ul>
+          <li>
+            <strong>With timing:</strong> every spoken line arrives with its start timestamp, so
+            you can jump straight back to that moment in the audio.
+          </li>
+          <li>
+            <strong>Without timing:</strong> you still get the editable spoken text and the TXT
+            download, and you check wording by replaying the video in full.
+          </li>
+        </ul>
+        <p>
+          A timed result looks like this — the lines below illustrate the format only and are not
+          this post&apos;s words:
+        </p>
+        <pre className="overflow-x-auto rounded-lg border border-linesub bg-canvas p-3 text-sm">
+{`00:00  First spoken line of the video
+00:06  Second spoken line of the video
+00:13  Third spoken line of the video`}
+        </pre>
+
+        <h2>Check timestamps against playback</h2>
+        <p>
+          When timing is available, select a timestamp to highlight its transcript line, open the
+          Source link, and replay that exact moment. This is the fastest way to catch the errors
+          that matter most:
+        </p>
+        <ul>
+          <li>
+            <strong>Names.</strong> Homophones and uncommon spellings are frequent transcription
+            misses.
+          </li>
+          <li>
+            <strong>Numbers.</strong> Confirm prices, dates and quantities against the audio.
+          </li>
+          <li>
+            <strong>Quotations.</strong> If you plan to quote the creator, verify the exact
+            wording before publishing.
+          </li>
+        </ul>
+        <p>
+          If a line still looks wrong after replaying, correct it with Edit &amp; search rather
+          than deleting it silently — the timestamp stays useful even when the draft wording is
+          off.
+        </p>
+
+        <h2>Structure labels are your call</h2>
+        <p>
+          The Hook, Problem, Solution, Proof and CTA labels in the draft are rule-based
+          suggestions, not facts read off the audio. A line can plausibly fill two roles, and a
+          short video may skip a role entirely. Keep a label only when you can point to the
+          timestamp that supports it; when the audio does not settle it, leave the label
+          unresolved instead of guessing.
+        </p>
+
         <h2>Transcript generator or script extractor?</h2>
         <p>
           Use the transcript generator when you only need the spoken words, timestamps and a text
           download. The script extractor also helps you inspect how a video moves from its opening
           line to evidence and a call to action.
+        </p>
+        <p>
+          In practice the two tools split the work: the transcript answers what was said, while
+          the script draft shows how the speech is organized. When you need clean text or subtitle
+          files, start with the transcript generator. When you are studying how a creator opens,
+          argues and closes, run the extractor and keep the structure draft beside the transcript.
         </p>
         <div className="not-prose grid gap-3 sm:grid-cols-2" aria-label="Choose a TikTok workflow">
           <TrackedLink
