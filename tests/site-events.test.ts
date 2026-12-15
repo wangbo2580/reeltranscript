@@ -18,7 +18,13 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { installSiteEventBridge, reportSiteEvent } from "../src/lib/site-events";
+import siteConfig from "../lib/site-config.json";
+import {
+  installSiteEventBridge,
+  KEY_SITE_EVENTS,
+  reportSiteEvent,
+  resetSiteEventDedup,
+} from "../src/lib/site-events";
 import {
   parseSiteEventInput,
   recordSiteEvent,
@@ -65,6 +71,9 @@ function withBrowser(
   run: () => void,
 ): { fetchCalls: FetchCall[] } {
   const fetchCalls: FetchCall[] = [];
+  // Each browser-scoped test starts from a clean dedup window so a signature
+  // reported by an earlier test can never suppress this test's report.
+  resetSiteEventDedup();
   const previousWindow = globalScope.window;
   const previousFetch = globalScope.fetch;
   const fakeWindow: Record<string, unknown> = {
@@ -92,6 +101,25 @@ function withBrowser(
     else globalScope.window = previousWindow;
     globalScope.fetch = previousFetch;
   }
+}
+
+/**
+ * The reporter merges the platform-managed analyticsTags from
+ * lib/site-config.json into tag_* props. Shipsite updates that file without a
+ * code change, so the tests derive their expectations from the same mapping
+ * instead of pinning the file's current keys.
+ */
+function expectedTagProps(): Record<string, string | number | boolean> {
+  const tags = siteConfig.analyticsTags as Record<string, unknown> | undefined;
+  const props: Record<string, string | number | boolean> = {};
+  if (tags && typeof tags === "object") {
+    for (const [key, value] of Object.entries(tags)) {
+      if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+        props[`tag_${key}`] = value;
+      }
+    }
+  }
+  return props;
 }
 
 // --- Route contract: POST /api/_site/events --------------------------------
@@ -366,12 +394,7 @@ test("reportSiteEvent POSTs the event to /api/_site/events at the moment it happ
   assert.deepEqual(JSON.parse(String(call?.init.body)), {
     name: "checkout_start",
     path: "/pro",
-    props: {
-      tag_campaign: "launch",
-      tag_variant: 2,
-      tag_enabled: true,
-      plan: "monthly",
-    },
+    props: { ...expectedTagProps(), plan: "monthly" },
   });
 });
 
@@ -385,13 +408,13 @@ test("reportSiteEvent reads analyticsTags into tag_ props and lets explicit prop
     props: Record<string, unknown>;
   };
   assert.deepEqual(body.props, {
-    tag_campaign: "launch",
+    ...expectedTagProps(),
     campaign: "direct",
     outcome: "succeeded",
   });
 });
 
-test("reportSiteEvent omits tag props without analyticsTags and bounds empty paths to /", () => {
+test("reportSiteEvent bounds empty paths to / and sends exactly the configured tag props", () => {
   const { fetchCalls } = withBrowser({ pathname: "" }, () =>
     reportSiteEvent("purchase"),
   );
@@ -399,7 +422,7 @@ test("reportSiteEvent omits tag props without analyticsTags and bounds empty pat
   assert.deepEqual(JSON.parse(String(fetchCalls[0]?.init.body)), {
     name: "purchase",
     path: "/",
-    props: {},
+    props: expectedTagProps(),
   });
 });
 
@@ -422,21 +445,27 @@ test("reportSiteEvent stays silent outside the browser so SSR never measures", (
   assert.equal(fetchInvocations, 0);
 });
 
-test("a failed site event POST never rejects the caller", async () => {
+test("a failed site event POST retries with backoff and never rejects the caller", async () => {
+  resetSiteEventDedup();
   const previousWindow = globalScope.window;
   const previousFetch = globalScope.fetch;
+  let attempts = 0;
   globalScope.window = { location: { pathname: "/pro" } };
   globalScope.fetch = (async () => {
+    attempts += 1;
     throw new Error("network down");
   }) as typeof fetch;
   try {
     assert.doesNotThrow(() => reportSiteEvent("transcription_completed"));
-    await new Promise<void>((resolve) => setImmediate(resolve));
+    // Backoff across the three attempts is 250ms + 500ms; keep the throwing
+    // fetch installed until every retry has fired.
+    await new Promise<void>((resolve) => setTimeout(resolve, 900));
   } finally {
     if (previousWindow === undefined) delete globalScope.window;
     else globalScope.window = previousWindow;
     globalScope.fetch = previousFetch;
   }
+  assert.equal(attempts, 3);
 });
 
 // --- Bridge: existing analytics events flow into site_events ---------------
@@ -463,7 +492,7 @@ test("bridge forwards plan key events to site_events while keeping Plausible wor
   assert.equal(fetchCalls.length, 1);
   const body = JSON.parse(String(fetchCalls[0]?.init.body));
   assert.equal(body.name, "purchase");
-  assert.deepEqual(body.props, { plan: "monthly" });
+  assert.deepEqual(body.props, { ...expectedTagProps(), plan: "monthly" });
 });
 
 test("bridge keeps reporting after the real Plausible script replaces the queued stub", () => {
@@ -496,27 +525,310 @@ test("installing the bridge twice never double-reports an event", () => {
 
 // --- Tracker wiring: page_view only on client-side navigation --------------
 
-test("AnalyticsTracker installs the bridge and reports page_view only on client-side navigation", () => {
+test("AnalyticsTracker installs the bridge and reports page_view once per navigation via reportPageView", () => {
   const bridgeInstall = trackerSource.indexOf("installSiteEventBridge();");
-  const initialNavigationSkip = trackerSource.indexOf(
-    "lastSiteEventPath.current === null",
+  const perNavigationGuard = trackerSource.indexOf(
+    "lastSiteEventPath.current === pathname",
   );
-  const pageViewReport = trackerSource.indexOf('reportSiteEvent("page_view"');
+  const pageViewReport = trackerSource.indexOf("reportPageView();");
   assert.ok(
     bridgeInstall !== -1,
     "the tracker must install the site event bridge",
   );
   assert.ok(
-    initialNavigationSkip !== -1,
-    "the first rendered path must be skipped so page_view never fires on page load",
+    perNavigationGuard !== -1,
+    "the per-path ref must dedupe re-renders and StrictMode's double-invoked effects",
   );
-  assert.ok(pageViewReport !== -1, "client-side navigations must be reported");
   assert.ok(
-    initialNavigationSkip < pageViewReport,
-    "page_view reporting must be gated behind the first-render skip",
+    pageViewReport !== -1,
+    "every navigation, including the initial visit row, must be reported",
   );
-  assert.match(
-    trackerSource,
-    /reportSiteEvent\("page_view", \{\s*page_path: safePagePath\(window\.location\)/,
+  assert.ok(
+    perNavigationGuard < pageViewReport,
+    "page_view reporting must be gated behind the per-navigation guard",
   );
 });
+
+// --- Key-event coverage: export failures and upgrade clicks -----------------
+
+test("KEY_SITE_EVENTS forwards failure and upgrade-click events to the site record", () => {
+  for (const name of [
+    "transcription_completed",
+    "transcription_failed",
+    "result_download",
+    "export_failed",
+    "upgrade_cta_click",
+  ]) {
+    assert.ok(KEY_SITE_EVENTS.has(name), `${name} must reach the site record`);
+  }
+});
+
+test("the bridge forwards export_failed to the site event record", () => {
+  const { fetchCalls } = withBrowser({}, () => {
+    installSiteEventBridge();
+    const w = globalScope.window as { plausible?: PlausibleSpy };
+    w.plausible?.("export_failed", {
+      props: { format: "srt", outcome: "failed", http_status: 402 },
+    });
+  });
+  assert.equal(fetchCalls.length, 1);
+  const body = JSON.parse(String(fetchCalls[0]?.init.body));
+  assert.equal(body.name, "export_failed");
+  assert.deepEqual(body.props, {
+    ...expectedTagProps(),
+    format: "srt",
+    outcome: "failed",
+    http_status: 402,
+  });
+});
+
+// --- Duplicate suppression and bounded retry --------------------------------
+
+test("identical duplicate events inside the dedup window are reported exactly once", () => {
+  const { fetchCalls } = withBrowser({}, () => {
+    reportSiteEvent("analysis_viewed", { evidence_coverage: 0.8 });
+    reportSiteEvent("analysis_viewed", { evidence_coverage: 0.8 });
+  });
+  assert.equal(fetchCalls.length, 1);
+});
+
+test("the same event name with different props is never suppressed", () => {
+  const { fetchCalls } = withBrowser({}, () => {
+    reportSiteEvent("analysis_viewed", { evidence_coverage: 0.8 });
+    reportSiteEvent("analysis_viewed", { evidence_coverage: 0.9 });
+  });
+  assert.equal(fetchCalls.length, 2);
+});
+
+test("event payloads keep only scalar props so transcript text or segments can never be sent", () => {
+  const { fetchCalls } = withBrowser({}, () =>
+    reportSiteEvent("transcription_completed", {
+      outcome: "succeeded",
+      duration_sec: 42,
+      transcript: ["a full transcript string that must never be sent"],
+      segments: [{ start: 0, end: 1, text: "secret words" }],
+    }),
+  );
+  assert.equal(fetchCalls.length, 1);
+  const rawBody = String(fetchCalls[0]?.init.body);
+  assert.ok(!rawBody.includes("secret words"));
+  assert.ok(!rawBody.includes("never be sent"));
+  assert.deepEqual(JSON.parse(rawBody).props, {
+    ...expectedTagProps(),
+    outcome: "succeeded",
+    duration_sec: 42,
+  });
+});
+
+test("reportSiteEvent retries a transient network failure and lands the event", async () => {
+  resetSiteEventDedup();
+  const previousWindow = globalScope.window;
+  const previousFetch = globalScope.fetch;
+  let attempts = 0;
+  globalScope.window = { location: { pathname: "/pro" } };
+  globalScope.fetch = (async () => {
+    attempts += 1;
+    if (attempts === 1) throw new Error("network down");
+    return new Response(
+      JSON.stringify({ success: true, id: "evt_0123456789abcdef" }),
+      { status: 201 },
+    );
+  }) as typeof fetch;
+  try {
+    reportSiteEvent("resolver_succeeded", {
+      outcome: "succeeded",
+      provider: "rapidapi",
+    });
+    // The second attempt fires after the 250ms backoff.
+    await new Promise<void>((resolve) => setTimeout(resolve, 400));
+  } finally {
+    if (previousWindow === undefined) delete globalScope.window;
+    else globalScope.window = previousWindow;
+    globalScope.fetch = previousFetch;
+  }
+  assert.equal(attempts, 2);
+});
+
+test("reportSiteEvent retries when the Worker answers success:false without storing", async () => {
+  resetSiteEventDedup();
+  const previousWindow = globalScope.window;
+  const previousFetch = globalScope.fetch;
+  const statuses: number[] = [];
+  globalScope.window = { location: { pathname: "/pro" } };
+  globalScope.fetch = (async () => {
+    if (statuses.length === 0) {
+      statuses.push(202);
+      return new Response(JSON.stringify({ success: false }), { status: 202 });
+    }
+    statuses.push(201);
+    return new Response(
+      JSON.stringify({ success: true, id: "evt_0123456789abcdef" }),
+      { status: 201 },
+    );
+  }) as typeof fetch;
+  try {
+    reportSiteEvent("library_save", { outcome: "succeeded", duplicate: false });
+    await new Promise<void>((resolve) => setTimeout(resolve, 400));
+  } finally {
+    if (previousWindow === undefined) delete globalScope.window;
+    else globalScope.window = previousWindow;
+    globalScope.fetch = previousFetch;
+  }
+  assert.deepEqual(statuses, [202, 201]);
+});
+
+test("reportSiteEvent never retries a permanent 4xx refusal", async () => {
+  resetSiteEventDedup();
+  const previousWindow = globalScope.window;
+  const previousFetch = globalScope.fetch;
+  let attempts = 0;
+  globalScope.window = { location: { pathname: "/pro" } };
+  globalScope.fetch = (async () => {
+    attempts += 1;
+    return new Response(JSON.stringify({ error: "Event props are too large." }), {
+      status: 400,
+    });
+  }) as typeof fetch;
+  try {
+    reportSiteEvent("result_copy", { outcome: "succeeded", probe: 1 });
+    await new Promise<void>((resolve) => setTimeout(resolve, 600));
+  } finally {
+    if (previousWindow === undefined) delete globalScope.window;
+    else globalScope.window = previousWindow;
+    globalScope.fetch = previousFetch;
+  }
+  assert.equal(attempts, 1);
+});
+
+// --- Failure-path pins: transcription and export success is never pre-fired -
+
+const uploadToolSource = readFileSync(
+  path.join(repoRoot, "src", "components", "tools", "upload-transcribe.ts"),
+  "utf8",
+);
+const transcribeToolSource = readFileSync(
+  path.join(repoRoot, "src", "components", "TranscribeTool.tsx"),
+  "utf8",
+);
+
+test("upload transcription failures are recorded and success only follows a real result", () => {
+  const fnStart = uploadToolSource.indexOf("export async function uploadAndTranscribe");
+  const fnEnd = uploadToolSource.indexOf("export async function downloadSubtitleExport");
+  assert.ok(fnStart !== -1 && fnEnd !== -1 && fnStart < fnEnd);
+  const fn = uploadToolSource.slice(fnStart, fnEnd);
+
+  assert.ok(
+    fn.includes('failure_reason: "upload_failed"'),
+    "an upload refusal must record transcription_failed with a bounded reason",
+  );
+  assert.ok(
+    fn.includes('failure_reason: "upload_response_invalid"'),
+    "an unparsable upload response must record transcription_failed",
+  );
+  assert.ok(
+    fn.includes('failure_reason: "invalid_response"'),
+    "an unparsable transcription response must record transcription_failed",
+  );
+
+  const okGate = fn.indexOf("if (!res.ok)");
+  const completed = fn.indexOf('trackEvent("transcription_completed"');
+  assert.ok(
+    okGate !== -1 && completed > okGate,
+    "the success event sits behind the !res.ok gate",
+  );
+  assert.equal(
+    fn.split('trackEvent("transcription_completed"').length - 1,
+    1,
+    "exactly one transcription_completed per successful upload job",
+  );
+});
+
+test("upload subtitle export counts a download only after the file is fully retrieved", () => {
+  const fn = uploadToolSource.slice(
+    uploadToolSource.indexOf("export async function downloadSubtitleExport"),
+  );
+  const exportFetch = fn.indexOf("fetch(`/api/export/${format}`");
+  const blob = fn.indexOf("await response.blob()");
+  const failureEvent = fn.indexOf('trackEvent("export_failed"');
+  const successEvent = fn.indexOf('trackEvent("result_download"');
+  assert.ok(exportFetch !== -1 && blob !== -1 && failureEvent !== -1 && successEvent !== -1);
+  assert.ok(
+    fn.indexOf("trackEvent(") > exportFetch,
+    "no event may fire before the export request is attempted",
+  );
+  assert.ok(
+    failureEvent > exportFetch && failureEvent < blob,
+    "a refused export records export_failed, never a download success",
+  );
+  assert.ok(
+    successEvent > blob,
+    "result_download success fires only after the subtitle file is in hand",
+  );
+  assert.equal(fn.split('trackEvent("result_download"').length - 1, 1);
+});
+
+test("the gated SRT/VTT export records failures and never pre-fires the download success", () => {
+  const fnStart = transcribeToolSource.indexOf("async function handleDownloadSubtitle");
+  const fnEnd = transcribeToolSource.indexOf("// SRT/VTT export is a paid unlock");
+  assert.ok(fnStart !== -1 && fnEnd !== -1 && fnStart < fnEnd);
+  const fn = transcribeToolSource.slice(fnStart, fnEnd);
+
+  const localSave = fn.indexOf("downloadBlob(");
+  const gatedBlob = fn.indexOf("downloadBlob(blob");
+  const firstSuccess = fn.indexOf('trackEvent("result_download"');
+  const lastSuccess = fn.lastIndexOf('trackEvent("result_download"');
+  const failureEvent = fn.indexOf('trackEvent("export_failed"');
+  assert.ok(
+    localSave !== -1 && gatedBlob !== -1 && firstSuccess !== -1 && lastSuccess > firstSuccess,
+  );
+  assert.ok(failureEvent !== -1, "the catch block must record export_failed");
+  assert.ok(
+    fn.includes('outcome: "failed"') && fn.includes('failure_reason: "export_failed"'),
+    "the export failure event carries outcome failed with a bounded reason",
+  );
+  assert.ok(
+    firstSuccess > localSave,
+    "even the local conversion counts the download only after it is saved",
+  );
+  assert.ok(
+    lastSuccess > gatedBlob,
+    "the gated path's success fires only after the blob is saved",
+  );
+});
+
+test("transcription and export event payloads never carry transcript or segment content", () => {
+  const sources = `${uploadToolSource}\n${transcribeToolSource}`;
+  const contentPropKeys = [
+    "transcript:",
+    "timestamps:",
+    "segments:",
+    "translatedSegments:",
+    "analysis:",
+  ];
+  let index = sources.indexOf("trackEvent(");
+  assert.ok(index !== -1);
+  while (index !== -1) {
+    const args = balancedParenthesesContent(sources, index + "trackEvent(".length - 1);
+    for (const key of contentPropKeys) {
+      assert.ok(
+        !args.includes(key),
+        `trackEvent arguments must never carry a ${key} prop: transcript content stays out of the event record`,
+      );
+    }
+    index = sources.indexOf("trackEvent(", index + 1);
+  }
+});
+
+/** Returns the text between an opening parenthesis and its matching close. */
+function balancedParenthesesContent(source: string, openParenIndex: number): string {
+  let depth = 0;
+  for (let i = openParenIndex; i < source.length; i += 1) {
+    const char = source[i];
+    if (char === "(") depth += 1;
+    if (char === ")") {
+      depth -= 1;
+      if (depth === 0) return source.slice(openParenIndex + 1, i);
+    }
+  }
+  return source.slice(openParenIndex + 1);
+}

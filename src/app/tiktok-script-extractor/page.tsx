@@ -3,26 +3,39 @@ import { SeoLanding } from "@/components/sections/SeoLanding";
 import { TrackedLink } from "@/components/TrackedLink";
 import { safeJsonLd } from "@/lib/json-ld";
 import { SEARCH_INTENTS } from "@/lib/search-intents";
+import { PRICING, SITE } from "@/lib/site";
 
 const searchIntent = SEARCH_INTENTS.scriptExtractor;
+const title = `TikTok to Script — ${searchIntent.label}`;
+const description =
+  "Turn a public TikTok link into an editable spoken script. Review the words against the original video with timestamps when available, then edit and download TXT.";
+
+// TT-06 in operations/benchmark/2026-08-01-sample-manifest.json.
+// The benchmark recorded HTTP 429 and missing_manual_review, not a transcript.
+// This URL is a practice source only. Do not attach illustrative lines to it.
+const practiceSource = "https://www.tiktok.com/@tiktok/video/7424648048074181931";
+
+const FAQ = [
+  {
+    q: "Does this write a new script?",
+    a: "No. It transcribes the speech in an existing video. The structure labels are suggestions, not part of the spoken script.",
+  },
+  {
+    q: "What if there are no timestamps?",
+    a: "You can still edit and download the text. Replay the original to check any lines you plan to quote.",
+  },
+];
 
 export const metadata: Metadata = {
-  title: searchIntent.title,
-  description: searchIntent.description,
+  title,
+  description,
   alternates: { canonical: searchIntent.owner },
-  openGraph: {
-    title: searchIntent.title,
-    description: searchIntent.description,
-    url: searchIntent.owner,
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: searchIntent.title,
-    description: searchIntent.description,
-  },
+  openGraph: { title, description, url: searchIntent.owner },
+  twitter: { card: "summary_large_image", title, description },
 };
 
 export default function TikTokScriptExtractorPage() {
+  const freePlan = PRICING.find((plan) => plan.id === "free");
   const structuredData = {
     "@context": "https://schema.org",
     "@graph": [
@@ -31,38 +44,28 @@ export default function TikTokScriptExtractorPage() {
         name: "ReelTranscript TikTok Script Extractor",
         applicationCategory: "MultimediaApplication",
         operatingSystem: "Web",
-        url: "https://reeltranscript.com/tiktok-script-extractor",
-        description: searchIntent.description,
-        offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+        url: `${SITE.url}${searchIntent.owner}`,
+        description,
+        offers: freePlan
+          ? { "@type": "Offer", price: freePlan.price.replace(/^\$/, ""), priceCurrency: "USD" }
+          : undefined,
         featureList: [
           "Extract the spoken script from a public TikTok URL",
-          "Copy clean, editable transcript text",
+          "Edit the transcript and download TXT",
           "Review Hook, Problem, Solution, Proof, and CTA against transcript evidence",
         ],
       },
       {
         "@type": "FAQPage",
-        mainEntity: [
-          {
-            "@type": "Question",
-            name: "What does the TikTok script extractor identify?",
-            acceptedAnswer: {
-              "@type": "Answer",
-              text: "It returns the transcript and a reviewable Hook, Problem, Solution, Proof, and CTA draft with timestamp evidence when available.",
-            },
-          },
-          {
-            "@type": "Question",
-            name: "Does it predict whether a TikTok will go viral?",
-            acceptedAnswer: {
-              "@type": "Answer",
-              text: "No. It extracts script evidence and does not invent a virality score or claim that a script caused performance.",
-            },
-          },
-        ],
+        mainEntity: FAQ.map(({ q, a }) => ({
+          "@type": "Question",
+          name: q,
+          acceptedAnswer: { "@type": "Answer", text: a },
+        })),
       },
     ],
   };
+
   return (
     <>
       <script
@@ -70,94 +73,149 @@ export default function TikTokScriptExtractorPage() {
         dangerouslySetInnerHTML={{ __html: safeJsonLd(structuredData) }}
       />
       <SeoLanding
-      h1="TikTok Script"
-      h1Accent="Extractor"
-      subhead="Paste a public TikTok link to extract its spoken script as clean, editable text. Then review the Hook, audience pain, offer or solution, proof, and CTA against the exact transcript evidence."
-      placeholder="https://www.tiktok.com/@creator/video/..."
-      platform="TikTok"
-      currentSlug="/tiktok-script-extractor"
-      toolMode="script"
-    >
-      <h2>Extract the spoken script, then inspect its structure</h2>
-      <p>
-        ReelTranscript first gives you the spoken words as editable transcript text. It then maps
-        every section back to a line in that transcript, so you can see the opening hook, the pain
-        being named, the offer or solution, the proof, and the final call to action without
-        pretending that the tool knows how the video performed.
-      </p>
+        h1="TikTok to Script"
+        h1Accent="Converter"
+        subhead="Paste a public video link into the TikTok script extractor to get the spoken words as editable text, with timestamps when available."
+        placeholder="https://www.tiktok.com/@creator/video/..."
+        platform="TikTok"
+        currentSlug={searchIntent.owner}
+        toolMode="script"
+        defaultViewMode="timestamped"
+      >
+        <h2>From a video link to a script you can use</h2>
+        <ol>
+          <li>
+            <strong>Copy the video link.</strong> On a public TikTok, choose Share → Copy link.
+            Paste the link to the individual post, not the creator&apos;s profile.
+          </li>
+          <li>
+            <strong>Select Extract Script.</strong> Read the editable transcript below the structure
+            draft. It follows the audio, not the text printed on the screen.
+          </li>
+          <li>
+            <strong>Check the wording.</strong> When timing is available, select a timestamp in the
+            draft to highlight its transcript line. Open the Source link and replay that moment,
+            especially for names, numbers and quotations.
+          </li>
+          <li>
+            <strong>Make your edits.</strong> Choose Edit &amp; search, correct the wording and save
+            the draft. Use Download .txt beside the editor to take your revised script with you.
+          </li>
+        </ol>
 
-      <h2>Transcript generator or script extractor?</h2>
-      <p>
-        Use the transcript generator when you only need the exact spoken words, timestamps, and
-        a text download. Stay here when the job is to inspect how a short video moves from its
-        opening line to evidence and a call to action.
-      </p>
-      <div className="not-prose grid gap-3 sm:grid-cols-2" aria-label="Choose a TikTok workflow">
-        <TrackedLink
-          href="/"
-          eventName="workflow_path_click"
-          eventProps={{
-            source_page: "/tiktok-script-extractor",
-            destination: "/",
-            intent: "transcript_only",
-            placement: "script_extractor_intent_split",
-          }}
-          className="rounded-xl border border-line bg-canvas/40 p-4 transition-colors hover:border-iris"
-        >
-          <span className="block text-sm font-semibold text-ink">I only need the transcript</span>
-          <span className="mt-1 block text-xs leading-5 text-muted">
-            Generate text and timestamps from a public TikTok URL.
-          </span>
-        </TrackedLink>
-        <div className="rounded-xl border border-iris/40 bg-iris/[0.08] p-4">
-          <span className="block text-sm font-semibold text-ink">I want an evidence-linked audit</span>
-          <span className="mt-1 block text-xs leading-5 text-muted">
-            Keep the transcript visible while reviewing every message field and its source timestamp.
-          </span>
-        </div>
-      </div>
-
-      <h2>What the evidence-first result looks like</h2>
-      <p>
-        This short example is illustrative, not copied from a creator. Each label keeps the
-        original line and timestamp visible so you can disagree with the draft instead of
-        trusting an unexplained score.
-      </p>
-      <div className="not-prose grid gap-3 sm:grid-cols-2" aria-label="Illustrative script analysis">
-        {[
-          ["0:00", "Hook", "Your best product demo may be hiding in your support inbox."],
-          ["0:04", "Problem", "Teams answer the same customer question but never reuse the proof."],
-          ["0:10", "Solution", "Turn one resolved question into a 20-second before-and-after script."],
-          ["0:18", "Proof", "The answer already contains the objection, fix, and customer language."],
-          ["0:25", "CTA", "Save one strong support answer and script the demo today."],
-        ].map(([time, label, text]) => (
-          <div key={label} className="rounded-xl border border-linesub bg-canvas/40 p-4">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.07em] text-irislight">
-              <span className="font-mono text-[11px] text-muted">{time}</span>
-              {label}
+        <h2>Check the script against the original TikTok</h2>
+        <figure className="my-5 rounded-xl border border-line bg-surface p-4 sm:p-6">
+          <figcaption className="mb-4">
+            <span className="block text-xs font-bold uppercase tracking-[0.07em] text-muted">
+              Practice source · @tiktok
+            </span>
+            <a
+              href={practiceSource}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-2 inline-block font-semibold underline-offset-4"
+            >
+              Open the original video on TikTok
+            </a>
+          </figcaption>
+          <p>
+            To review this post, copy its link into the extractor. When a timed transcript is
+            available, compare each line with the audio before accepting its draft label.
+          </p>
+          <dl className="grid gap-4 border-y border-line py-4 sm:grid-cols-[1fr_1.5fr_1.5fr]">
+            <div>
+              <dt className="text-sm font-semibold text-irislight">Time</dt>
+              <dd className="mt-1 text-sm leading-6 text-body">
+                Use the segment start to find the line in the original video.
+              </dd>
             </div>
-            <p className="mt-2 text-sm leading-6 text-body">{text}</p>
+            <div>
+              <dt className="text-sm font-semibold text-irislight">Spoken words</dt>
+              <dd className="mt-1 text-sm leading-6 text-body">
+                Keep the words you hear separate from any paraphrase or editing notes.
+              </dd>
+            </div>
+            <div>
+              <dt className="text-sm font-semibold text-irislight">Structure · editorial analysis</dt>
+              <dd className="mt-1 text-sm leading-6 text-body">
+                Decide whether the line supports a hook, problem, solution, proof or call to action.
+              </dd>
+            </div>
+          </dl>
+          <h3>Does a claim count as proof?</h3>
+          <p>
+            <strong>Proof: Not found.</strong> There is no timed transcript or playback review on
+            file for this post, so there is no specific line we can cite as proof. This does not
+            mean the video contains none.
+          </p>
+          <p>
+            When reviewing a result, listen for what the speaker actually observed or tested.
+            A promise about what a method will do is not evidence that it worked. If the wording
+            is unclear, leave the label unresolved.
+          </p>
+        </figure>
+
+        <h2>Transcript generator or script extractor?</h2>
+        <p>
+          Use the transcript generator when you only need the spoken words, timestamps and a text
+          download. The script extractor also helps you inspect how a video moves from its opening
+          line to evidence and a call to action.
+        </p>
+        <div className="not-prose grid gap-3 sm:grid-cols-2" aria-label="Choose a TikTok workflow">
+          <TrackedLink
+            href="/"
+            eventName="workflow_path_click"
+            eventProps={{
+              source_page: "/tiktok-script-extractor",
+              destination: "/",
+              intent: "transcript_only",
+              placement: "script_extractor_intent_split",
+            }}
+            className="rounded-xl border border-line bg-canvas/40 p-4 transition-colors hover:border-iris"
+          >
+            <span className="block text-sm font-semibold text-ink">I only need the transcript</span>
+            <span className="mt-1 block text-xs leading-5 text-muted">
+              Generate text and timestamps from a public TikTok URL.
+            </span>
+          </TrackedLink>
+          <div className="rounded-xl border border-iris/40 bg-iris/[0.08] p-4">
+            <span className="block text-sm font-semibold text-ink">I want an evidence-linked audit</span>
+            <span className="mt-1 block text-xs leading-5 text-muted">
+              Keep the transcript visible while reviewing every message field and its source timestamp.
+            </span>
+          </div>
+        </div>
+
+        <h2>Built for the review step after discovery</h2>
+        <ul>
+          <li>Bring the shortlist you already found in feeds, libraries, or client research</li>
+          <li>Compare up to 3 public videos free, or 10 per Pro campaign audit</li>
+          <li>Export reviewed fields, evidence timestamps, gaps, and failed sources</li>
+          <li>Keep the source URL attached so every handoff remains reviewable</li>
+        </ul>
+
+        <h2>Use the draft responsibly</h2>
+        <p>
+          Structure extraction is a starting point, not a claim that a script caused a video to
+          perform. Review the source, adapt the idea in your own voice, and respect the creator&apos;s
+          rights instead of copying their words.
+        </p>
+
+        <h2>Frequently asked questions</h2>
+        {FAQ.map(({ q, a }) => (
+          <div key={q}>
+            <h3>{q}</h3>
+            <p>{a}</p>
           </div>
         ))}
-      </div>
-
-      <h2>Built for the review step after discovery</h2>
-      <ul>
-        <li>Bring the shortlist you already found in feeds, libraries, or client research</li>
-        <li>Compare up to 3 public videos free, or 10 per Pro campaign audit</li>
-        <li>Export reviewed fields, evidence timestamps, gaps, and failed sources</li>
-        <li>Keep the source URL attached so every handoff remains reviewable</li>
-      </ul>
-
-      <h2>Use the draft responsibly</h2>
-      <p>
-        Structure extraction is a starting point, not a claim that a script caused a video to
-        perform. Review the source, adapt the idea in your own voice, and respect the creator&apos;s
-        rights instead of copying their words.
-      </p>
-      <h2>Frequently asked questions</h2>
-      <p><strong>What does it identify?</strong> The transcript plus a reviewable Hook, Problem, Solution, Proof, and CTA draft, with timestamp evidence when the source provides it.</p>
-      <p><strong>Does it predict virality?</strong> No. It extracts evidence and never assigns a made-up performance score.</p>
+        <div className="mt-8 border-t border-line pt-6 text-center">
+          <a
+            href="#transcript-tool"
+            className="inline-flex min-h-12 items-center justify-center rounded-lg border border-iris/50 bg-iris/[0.12] px-6 py-3 font-semibold underline-offset-4 transition-colors hover:border-irislight"
+          >
+            Back to the TikTok script extractor
+          </a>
+        </div>
       </SeoLanding>
     </>
   );

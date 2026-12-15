@@ -25,12 +25,14 @@ const LAUNCH_TOOLS = [
 // after its functional review (see operations/logs/operations-log.md).
 const SITEMAP_EXCLUDE = new Set<string>();
 
-// Public product pages rendered outside STATIC_ROUTES but linked from the main
-// nav. Both are indexable, so they belong in the sitemap. Workspace and
-// payment-return pages (/account, /pro/success) stay out: they carry noindex
-// metadata (see robots.ts), and a noindex URL must never be sitemap-listed.
+// Workspace pages (/batch, /library) and payment-return pages (/account,
+// /pro/success) stay out of the sitemap: they all carry noindex metadata, and
+// a noindex URL must never be sitemap-listed — otherwise Search Console
+// reports "Submitted URL marked 'noindex'" for the entry. /batch and /library
+// had been listed here while declaring `robots: { index: false }`; both were
+// removed on 2026-12 (see
+// docs/shipsite/changes/2026-12-diagnosis/seo-diagnosis.md §1.2/§3).
 // /admin/feedback is a protected management path, never a sitemap entry.
-const PUBLIC_APP_ROUTES = ["/batch", "/library"] as const;
 
 const HIGH_PRIORITY_ROUTES = new Set<string>([
   "/instagram-transcript-generator",
@@ -145,13 +147,6 @@ const LAST_MODIFIED: Partial<Record<(typeof STATIC_ROUTES)[number], string>> = {
   "/dmca": LEGAL_LAUNCH_DATE,
 };
 
-const APP_ROUTE_LAST_MODIFIED: Record<(typeof PUBLIC_APP_ROUTES)[number], string> = {
-  // Neither page has a logged content change yet, so both carry the latest
-  // traceable repository release date until their own changes are logged.
-  "/batch": TRACEABLE_FALLBACK_DATE,
-  "/library": TRACEABLE_FALLBACK_DATE,
-};
-
 export default function sitemap(): MetadataRoute.Sitemap {
   // The generator URL is mounted exactly once by its own entry below. Skipping
   // it here as well keeps the sitemap duplicate-free even if STATIC_ROUTES in
@@ -170,19 +165,15 @@ export default function sitemap(): MetadataRoute.Sitemap {
     }),
   );
 
-  const appEntries = PUBLIC_APP_ROUTES.map((route) => ({
-    url: `${SITE.url}${route}`,
-    lastModified: APP_ROUTE_LAST_MODIFIED[route],
-    changeFrequency: "monthly" as const,
-    priority: 0.5,
-  }));
-
   // Guides share the gate of the tool they teach: when the gate is off the
   // page is noindex and must never get a sitemap entry.
   const guideEntries = [
     {
+      // Real release date: the page went live on 2026-12-09
+      // (docs/shipsite/changes/strat-2026-12-09-dda18c2d/qa.md). The earlier
+      // 2026-12-01 value predated the actual release.
       url: `${SITE.url}/reeltranscript`,
-      lastModified: "2026-12-01",
+      lastModified: "2026-12-09",
       changeFrequency: "monthly" as const,
       priority: 0.6,
     },
@@ -286,5 +277,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.9,
   };
 
-  return [...staticEntries, generatorEntry, videoGeneratorEntry, scriptGeneratorEntry, extractorEntry, videoToTextConverterEntry, ...appEntries, ...guideEntries, ...toolEntries];
+  return [...staticEntries, generatorEntry, videoGeneratorEntry, scriptGeneratorEntry, extractorEntry, videoToTextConverterEntry, ...guideEntries, ...toolEntries];
 }
