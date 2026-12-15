@@ -191,7 +191,15 @@ export default function HomePage() {
                     transcription guides
                   </Link>{" "}
                   compare methods and fix failed links — all built on the same TikTok transcript
-                  generator rather than duplicate pages.
+                  generator rather than duplicate pages. For direct file conversions, start with{" "}
+                  <Link href="/tools/srt-to-txt" className="font-semibold text-irislight hover:underline">
+                    srt to txt
+                  </Link>{" "}
+                  for subtitle files or{" "}
+                  <Link href="/tools/mp3-to-text" className="font-semibold text-irislight hover:underline">
+                    mp3 to text
+                  </Link>{" "}
+                  for uploaded audio.
                 </p>
               </div>
             </div>
