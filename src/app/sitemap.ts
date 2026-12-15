@@ -75,6 +75,12 @@ const GENERATOR_LAUNCH_DATE = "2026-12-22";
 // though the route is not part of that literal union yet.
 const GENERATOR_ROUTE: string = "/tiktok-transcript-generator";
 
+// Same treatment for the two pages this task mounts explicitly: typed as
+// string so the STATIC_ROUTES dedupe filter below stays valid even if
+// seo-pages.ts gains either route later.
+const TRANSCRIPT_ROUTE: string = "/tiktok-transcript";
+const REVIEW_ROUTE: string = "/reeltranscript-review";
+
 // Fallback for any URL whose own release date is not traceable: the latest
 // date recorded in this repository. Never the build or request time — that
 // would make every crawl look like an update — and never a future guess.
@@ -152,7 +158,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // it here as well keeps the sitemap duplicate-free even if STATIC_ROUTES in
   // seo-pages.ts gains the same route later.
   const staticEntries = STATIC_ROUTES.filter(
-    (route) => !SITEMAP_EXCLUDE.has(route) && route !== GENERATOR_ROUTE,
+    (route) =>
+      !SITEMAP_EXCLUDE.has(route) &&
+      route !== GENERATOR_ROUTE &&
+      route !== TRANSCRIPT_ROUTE &&
+      route !== REVIEW_ROUTE,
   ).map(
     (route) => ({
       url: `${SITE.url}${route === "/" ? "" : route}`,
@@ -277,5 +287,30 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.9,
   };
 
-  return [...staticEntries, generatorEntry, videoGeneratorEntry, scriptGeneratorEntry, extractorEntry, videoToTextConverterEntry, ...guideEntries, ...toolEntries];
+  // One explicit mount for the /tiktok-transcript page: same 0.9 priority and
+  // monthly cadence as the other TikTok tool landing pages it shares the
+  // TranscribeTool hero with. The page ships with the current change and has
+  // no separately logged launch day yet, so it carries the latest traceable
+  // repository date per the fallback rule above. Move it to the real release
+  // date once that day is logged — never the build time, never a future guess.
+  const transcriptEntry = {
+    url: `${SITE.url}${TRANSCRIPT_ROUTE}`,
+    lastModified: TRACEABLE_FALLBACK_DATE,
+    changeFrequency: "monthly" as const,
+    priority: 0.9,
+  };
+
+  // One explicit mount for the /reeltranscript-review page: a first-party
+  // evaluation that supports the tool pages, so it follows the guide-style
+  // 0.6 priority and monthly cadence rather than a tool landing page's 0.9.
+  // It ships with the current change and has no logged launch day yet, so it
+  // carries the fallback date until the real release day is logged.
+  const reviewEntry = {
+    url: `${SITE.url}${REVIEW_ROUTE}`,
+    lastModified: TRACEABLE_FALLBACK_DATE,
+    changeFrequency: "monthly" as const,
+    priority: 0.6,
+  };
+
+  return [...staticEntries, generatorEntry, videoGeneratorEntry, scriptGeneratorEntry, extractorEntry, videoToTextConverterEntry, transcriptEntry, reviewEntry, ...guideEntries, ...toolEntries];
 }
