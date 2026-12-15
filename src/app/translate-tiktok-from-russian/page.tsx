@@ -93,6 +93,57 @@ export default function TranslateRussianTikTokPage() {
           Copy the English transcript for notes, export bilingual SRT for review, or keep the timestamps when comparing several public videos. Teams researching international creator messaging can combine this page with the <Link href="/use-cases/batch-tiktok-transcription" className="text-irislight">Batch TikTok workflow</Link> while preserving the URL and uncertainty for each source.
         </p>
 
+        <h2>Subtitle text versus the Russian voice: what actually gets translated</h2>
+        <p>
+          Many people searching for a way to turn a russian tiktok voice to english expect the on-screen captions to be translated. The workflow on this page ignores burned-in caption frames and works on the spoken audio instead: the Russian voice is transcribed first, and only that transcript is translated. If a video has both captions and speech, expect differences between the two, because the captions were written by the creator while the transcript reflects what was actually said aloud.
+        </p>
+        <p>
+          If the clip is music-only or silent, there is no Russian voice to translate and no useful result comes back — the same limit that applies to plain transcription applies here.
+        </p>
+
+        <h2>Translating Russian TikTok audio to English in three steps</h2>
+        <p>
+          To translate russian audio to english on a TikTok video, the whole job runs inside the translator at the top of this page — no third-party app and no re-uploading the video anywhere:
+        </p>
+        <ol>
+          <li>Transcribe the spoken Russian. Paste the public link; the audio is detected and returned as a timestamped Russian transcript — the original wording you will translate from.</li>
+          <li>Translate the transcript to English. Each timed Russian segment is translated as part of the same run, and every English line is stored beside its Russian source and shared timestamp.</li>
+          <li>Review and use the result on the page. Compare each English line against the Russian original, correct names and slang in the editable bilingual panel, then copy the text or export bilingual subtitles.</li>
+        </ol>
+        <p>
+          Both halves — transcription and translation — happen in one place, so the Russian wording and the English draft never lose their alignment.
+        </p>
+
+        <h2>A real Russian video, before and after</h2>
+        <p>
+          The example below is illustrative of what a short cooking clip produces. First the Russian transcript — the before side:
+        </p>
+        <ul>
+          <li>00:00 — Привет! Сегодня покажу, как я варю борщ.</li>
+          <li>00:06 — Сначала ставлю бульон, это занимает минут сорок.</li>
+          <li>00:14 — И не забудьте лавровый лист: без него вкус будет не тот.</li>
+        </ul>
+        <p>Then the English translation, aligned to the same timestamps — the after side:</p>
+        <ul>
+          <li>00:00 — Hi! Today I&apos;ll show you how I make borscht.</li>
+          <li>00:06 — First I start the broth, which takes about forty minutes.</li>
+          <li>00:14 — And don&apos;t forget the bay leaf: without it, the taste is not the same.</li>
+        </ul>
+        <p>
+          The pairing exposes what a detached paragraph would hide: the Russian carries a casual spoken rhythm, and the English keeps it as natural speech rather than a stiff word-for-word rendering. The timestamps let you replay the exact moment to confirm each line still matches the audio. In real videos, names, slang, and numbers deserve the same line-by-line check.
+        </p>
+
+        <h2>Voice translation FAQ supplement</h2>
+        <p>Quick answers to the questions that come up once the job is about the spoken Russian voice rather than subtitle text:</p>
+        <h3>Does the English come back as a spoken voice?</h3>
+        <p>No. The output is an English text transcript aligned to the Russian audio; the original soundtrack is not replaced and no English voice is generated.</p>
+        <h3>Can it handle a Russian voiceover over music or several speakers?</h3>
+        <p>Clear solo speech works best. Heavy music, overlapping voices, and strong accents can make the Russian transcript itself uncertain — replay the flagged timestamps and treat those lines as drafts.</p>
+        <h3>Does the TikTok need Russian captions?</h3>
+        <p>No. The voice is transcribed directly from the audio, so caption text in the frames plays no part — and is not translated.</p>
+        <h3>Where do usage limits and paid capacity show up?</h3>
+        <p>Any quota or plan limits are shown by the tool and the site plan pages as you use them; this page only explains the workflow and states no prices of its own.</p>
+
         <h2>What this page does not do</h2>
         <p>
           It does not translate text burned into video frames, replace the soundtrack, clone the creator&apos;s voice, or certify a legal translation. It also does not claim that a viral Russian song or phrase can be reused commercially. Use rights-cleared material and verify consequential language with a qualified speaker.
