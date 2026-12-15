@@ -5,7 +5,8 @@ import Link from "next/link";
 import type { Segment } from "@/server/srt";
 import { formatTimestamp } from "@/lib/time";
 import { trackEvent, type EventProps } from "@/lib/analytics";
-import { cuesToSrt, cuesToVtt, type Cue } from "@/lib/subtitles";
+import type { Cue } from "@/lib/subtitles";
+import { TrackedLink } from "@/components/TrackedLink";
 
 export type TranscriptViewMode = "plain" | "timestamped";
 
@@ -24,6 +25,12 @@ type Props = {
 type TimedCue = { startMs: number; endMs: number; text: string };
 
 type DisplaySegment = Pick<Segment, "start" | "text">;
+
+/** Content types for server-generated subtitle downloads (SRT/VTT are paid exports). */
+const SUBTITLE_MIME = {
+  srt: "application/x-subrip;charset=utf-8",
+  vtt: "text/vtt;charset=utf-8",
+} as const;
 
 /** Escape a search phrase for literal use inside a RegExp. */
 function escapeRegExp(value: string): string {
@@ -120,6 +127,9 @@ export function TranscriptBody({
   const [search, setSearch] = useState("");
   const [replacement, setReplacement] = useState("");
   const [status, setStatus] = useState("");
+  const [exportingFormat, setExportingFormat] = useState<"srt" | "vtt" | null>(null);
+  const [upgradeFeature, setUpgradeFeature] = useState<"srt" | "vtt" | null>(null);
+  const [upgradeMessage, setUpgradeMessage] = useState("");
   const view: TranscriptViewMode = hasSegments ? mode : "plain";
 
   // While editing, view and exports follow the live editor text; afterwards they
@@ -228,15 +238,56 @@ export function TranscriptBody({
     trackDownload("txt");
   }
 
-  function exportSubtitle(format: "srt" | "vtt") {
+  // SRT/VTT are paid exports: the server decides entitlements, the client
+  // never generates them locally, and a rejection must never record a success.
+  async function exportSubtitle(format: "srt" | "vtt") {
     const cues = buildExportCues();
-    if (cues.length === 0) return;
-    downloadText(
-      format === "srt" ? cuesToSrt(cues) : cuesToVtt(cues),
-      `transcript.${format}`,
-      format === "srt" ? "application/x-subrip;charset=utf-8" : "text/vtt;charset=utf-8",
-    );
-    trackDownload(format);
+    if (cues.length === 0 || exportingFormat !== null) return;
+    setExportingFormat(format);
+    setUpgradeFeature(null);
+    setStatus("");
+    try {
+      const response = await fetch(`/api/export/${format}`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          timestamps: cues.map((cue) => ({
+            start: cue.startMs / 1000,
+            end: cue.endMs / 1000,
+            text: cue.text,
+          })),
+          filename: "transcript",
+        }),
+      });
+      if (response.status === 402) {
+        const payload = (await response.json().catch(() => null)) as
+          | { error?: string }
+          | null;
+        setUpgradeFeature(format);
+        setUpgradeMessage(payload?.error ?? "SRT/VTT export is locked on the free plan.");
+        trackEvent("result_download", {
+          ...analyticsProps,
+          format,
+          result_type: "transcript",
+          outcome: "upgrade_required",
+        });
+        return;
+      }
+      if (!response.ok) throw new Error(`Export failed with status ${response.status}`);
+      downloadText(await response.text(), `transcript.${format}`, SUBTITLE_MIME[format]);
+      trackDownload(format);
+    } catch {
+      setStatus("Couldn't download the file. Please try again.");
+      trackEvent("result_download", {
+        ...analyticsProps,
+        format,
+        result_type: "transcript",
+        outcome: "failed",
+      });
+    } finally {
+      setExportingFormat(null);
+    }
   }
 
   return (
@@ -312,16 +363,16 @@ export function TranscriptBody({
         </button>
         <button
           type="button"
-          onClick={() => exportSubtitle("srt")}
-          disabled={!hasSegments}
+          onClick={() => void exportSubtitle("srt")}
+          disabled={!hasSegments || exportingFormat !== null}
           className="rounded-lg border border-iris/50 px-3 py-1.5 text-xs font-medium text-irislight hover:bg-iris/[0.08] disabled:cursor-not-allowed disabled:opacity-50"
         >
           Download .srt
         </button>
         <button
           type="button"
-          onClick={() => exportSubtitle("vtt")}
-          disabled={!hasSegments}
+          onClick={() => void exportSubtitle("vtt")}
+          disabled={!hasSegments || exportingFormat !== null}
           className="rounded-lg border border-iris/50 px-3 py-1.5 text-xs font-medium text-irislight hover:bg-iris/[0.08] disabled:cursor-not-allowed disabled:opacity-50"
         >
           Download .vtt
@@ -331,6 +382,20 @@ export function TranscriptBody({
       {status ? (
         <p className="mb-3 text-[11px] text-irislight" role="status">
           {status}
+        </p>
+      ) : null}
+
+      {upgradeFeature ? (
+        <p className="mb-3 text-[11px] leading-5 text-irislight" role="status">
+          {upgradeMessage}{" "}
+          <TrackedLink
+            href="/#pricing"
+            eventName="export_upgrade_click"
+            eventProps={analyticsProps}
+            className="font-semibold underline decoration-dotted underline-offset-2 hover:text-body"
+          >
+            View upgrade options
+          </TrackedLink>
         </p>
       ) : null}
 
