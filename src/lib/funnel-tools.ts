@@ -772,6 +772,30 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
           "Make a lecture or meeting searchable as text",
         ],
       },
+      {
+        heading: "A real MP3 to text run: from upload to line-by-line text",
+        body:
+          "Here is the whole job in one pass. You upload an MP3, M4A, or WAV file; the AI detects the spoken language automatically and turns the speech into text you can copy and edit; and on Pro the same transcript can be downloaded as a timestamped SRT. For a typical four-minute interview recording, the result reads like the conversation itself — one passage per speaker turn — with nothing invented: no speaker labels added, no sentences paraphrased. Copy the transcript into your document, replay any line you are unsure about against the audio, and fix names, numbers, or phrasing directly in the editable text.",
+      },
+      {
+        heading: "When to proofread the transcript by hand: music, accents, and multiple speakers",
+        items: [
+          "Music under the voice can swallow soft consonants and short words, so lines near a backing track deserve a listen",
+          "Strong regional accents may surface as unusual spellings of names, places, and slang",
+          "Two people talking over each other can come back merged into one line or with one voice dropped",
+          "Always check numbers, prices, dates, and direct quotes against the original audio before publishing",
+        ],
+      },
+      {
+        heading: "Free vs Pro: how duration and exports differ",
+        body:
+          "The free tier covers a few transcripts a day for short files and returns copyable .txt text with no account needed. Pro raises the per-file ceiling from 5 to 60 minutes, adds a monthly allowance sized for longer recordings, and unlocks timestamped SRT and VTT downloads next to the plain text export. Current daily and monthly allowances, and plan prices, are rendered by the pricing section on the homepage — this page does not restate them.",
+      },
+      {
+        heading: "From an MP3 transcript to subtitles",
+        body:
+          "A .txt transcript is for reading; captions need timing. If your plan includes subtitle export, download the timestamped .srt right after transcription and upload it with your video. If you have a text-only transcript, you can still build captions yourself: create an SRT with the site's subtitle tools, adjust cue timing in the SRT editor, or convert between SRT and WebVTT with the subtitle converter — all in your browser.",
+      },
     ],
     faqs: [
       {
@@ -805,6 +829,18 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
       {
         q: "What if there is background music?",
         a: "Accuracy drops when speech is buried under music. Clean recordings with a single speaker transcribe best; review names, numbers, and quotes before publishing.",
+      },
+      {
+        q: "Can I check a line of the transcript against the original audio?",
+        a: "Yes. Play the source recording and compare it with the transcript line by line. The result is editable text, so you can correct a word the moment you hear it.",
+      },
+      {
+        q: "What happens when two people talk over each other?",
+        a: "Overlapping speech can come back merged into one line or with one voice missing. Split the speakers yourself in the editable transcript, and note the spot in the source recording so a reviewer can verify it.",
+      },
+      {
+        q: "How do I turn the finished transcript into subtitles?",
+        a: "A plain-text transcript has no timing. Where your plan includes subtitle export, download the timestamped SRT right after transcription; with a text-only transcript you can add cue timing yourself in the site's SRT editor.",
       },
     ],
   },
