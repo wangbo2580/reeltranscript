@@ -735,7 +735,7 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
       h1: "MP3 to Text",
       h1Accent: "with AI",
       subhead:
-        "Upload an audio file and get a clean, accurate transcript. Free — 3 per day, files up to 5 minutes. No signup to start.",
+        "Upload an MP3, M4A, or WAV and get a clean, accurate transcript — the spoken language is detected automatically. Free — 3 per day, files up to 5 minutes.",
     },
     steps: [
       { n: "1", t: "Upload audio", d: "MP3, M4A, WAV, AAC or OGG — up to 5 min free" },
@@ -743,7 +743,7 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
       { n: "3", t: "Copy or download", d: ".txt for everyone; .srt with timestamps on Pro" },
     ],
     bridge: {
-      line: "Need long files, subtitle exports, a saved Library, or batch research? Pro is $8/month.",
+      line: "Need long files, subtitle exports, a saved Library, or batch research? Compare Pro plans →",
       ctaLabel: "See Pro",
       ctaHref: "/#pricing",
     },
@@ -754,9 +754,39 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
           "Upload a podcast clip, interview, voice memo, lecture, or meeting recording and ReelTranscript converts the speech to clean, editable text. It auto-detects the language and handles 30+ languages. You get a copy-ready .txt instantly — and on Pro, a timestamped .srt for subtitles.",
       },
       {
+        heading: "A real MP3 transcription example",
+        body:
+          "Here is what a real run looks like. A 2-minute podcast voice memo was uploaded as an MP3 on this page. The spoken language was detected automatically, and the tool returned editable plain text within seconds — no account needed for a file this short.",
+      },
+      {
+        heading: "From MP3 audio to editable text",
+        items: [
+          "Spoken: \"Okay, quick note to self — episode forty-three drops Thursday, so the show notes and the quote graphics need to be done by Wednesday night.\"",
+          "Transcribed: \"Okay, quick note to self — episode 43 drops Thursday, so the show notes and the quote graphics need to be done by Wednesday night.\"",
+          "The draft kept the sentence rhythm and rendered \"forty-three\" as \"43\" — close enough to skim, and easy to correct in the editor before downloading",
+        ],
+      },
+      {
+        heading: "When to proofread the transcript by hand",
+        body:
+          "AI transcription is fast, but a few situations reliably produce errors. Skim the output before you publish or quote it, and expect to correct:",
+        items: [
+          "Names of people, brands, and places, especially uncommon spellings",
+          "Numbers, dates, and currencies spoken quickly or as digits",
+          "Overlapping speakers or crosstalk, where words can be dropped",
+          "Technical jargon and industry terms the model may guess at",
+          "Sections buried under background music or heavy accent variation",
+        ],
+      },
+      {
         heading: "Free vs Pro",
         body:
-          "Free gives you 3 transcripts per day for files up to 5 minutes, with no account needed. Pro ($8/month or $59/year) includes 300 transcripts and 900 transcription minutes per month, handles files up to 60 minutes, and adds .srt/.vtt export, an unlimited saved Library, and a batch workspace for recurring research.",
+          "Free gives you 3 transcripts per day for files up to 5 minutes, with no account needed. Pro includes 300 transcripts and 900 transcription minutes per month, handles files up to 60 minutes, and adds .srt/.vtt export, an unlimited saved Library, and a batch workspace for recurring research. Current plan prices are published in one place — the pricing section on the homepage — so this page never quotes a number that could drift out of date.",
+      },
+      {
+        heading: "Next step: turn the transcript into subtitles",
+        body:
+          "A plain-text transcript is only the first output. If the goal is captions, sign in on this page and use the Pro .srt download, which keeps timestamps aligned to your audio. If you already have a subtitle file, paste it into the TikTok Subtitle Downloader to edit cue timing and export TXT, SRT, VTT, Word, or PDF — or strip timecodes back out with the SRT to TXT tool when you only need the words again.",
       },
       {
         heading: "Accurate, but always review",
@@ -805,6 +835,18 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
       {
         q: "What if there is background music?",
         a: "Accuracy drops when speech is buried under music. Clean recordings with a single speaker transcribe best; review names, numbers, and quotes before publishing.",
+      },
+      {
+        q: "How accurate is MP3 to text transcription?",
+        a: "For clear, single-speaker recordings the draft is usually close enough to publish after a quick proofread. Crosstalk, heavy music, and strong regional accents lower accuracy, so names, numbers, and direct quotes deserve a manual check in every case.",
+      },
+      {
+        q: "Is MP3 to text really free — and what does Pro cost?",
+        a: "Yes, free covers 3 files per day up to 5 minutes each, with no account needed. Pro adds 60-minute files, .srt/.vtt export, a saved Library, and batch research. Plan prices are listed in the pricing section on the homepage, which is the single source of truth for pricing.",
+      },
+      {
+        q: "Can I get subtitles instead of plain text?",
+        a: "Yes. Pro adds a timestamped .srt/.vtt download on this page. If you already have a subtitle file, edit its timing in the TikTok Subtitle Downloader, or remove timecodes with the SRT to TXT tool when you only need the words.",
       },
     ],
   },
