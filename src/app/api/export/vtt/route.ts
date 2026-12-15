@@ -2,7 +2,7 @@ import { currentUser, isPro } from "@/server/auth";
 import { getEnv } from "@/server/env";
 import { errorJson } from "@/server/http";
 import { normalizeSegments, segmentsToVtt } from "@/server/srt";
-import { canAccessCreditJob } from "@/server/credits";
+import { canAccessCreditJob, hasActiveCreditPack } from "@/server/credits";
 
 export const dynamic = "force-dynamic";
 
@@ -39,8 +39,18 @@ export async function POST(req: Request): Promise<Response> {
     creditJobId?: string;
   } | null;
   const user = await currentUser(req, env);
+  const creditJobId =
+    typeof body?.creditJobId === "string" && body.creditJobId.length > 0
+      ? body.creditJobId
+      : undefined;
+  // Paid-export entitlements: Pro, the transcript's own credit job, or an
+  // active credit pack — the pack is what the 402 upgrade prompt sells as
+  // unlocking SRT/VTT export, so it must unlock without a credit job id.
   const creditAccess = Boolean(
-    user && (await canAccessCreditJob(env, user.id, body?.creditJobId)),
+    user &&
+      (creditJobId
+        ? await canAccessCreditJob(env, user.id, creditJobId)
+        : await hasActiveCreditPack(env, user.id)),
   );
   if (!user || (!isPro(user) && !creditAccess)) {
     return upgradeRequired("vtt_export", user ? "free" : "anonymous");

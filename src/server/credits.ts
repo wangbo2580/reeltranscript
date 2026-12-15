@@ -72,6 +72,24 @@ export async function getCreditSummary(env: AppEnv, userId: string): Promise<Cre
   };
 }
 
+/**
+ * True while the user holds an unexpired credit-pack grant with minutes
+ * remaining. Export gating accepts an active pack on its own: the pack is
+ * what the upgrade prompt sells as unlocking SRT/VTT export, and requiring a
+ * credit job id there would leave pack buyers with no working unlock path.
+ */
+export async function hasActiveCreditPack(env: AppEnv, userId: string): Promise<boolean> {
+  const row = await env.DB.prepare(
+    `SELECT 1 FROM credit_grants
+      WHERE user_id = ?1 AND status = 'active' AND remaining_minutes > 0
+        AND datetime(expires_at) > CURRENT_TIMESTAMP
+      LIMIT 1`,
+  )
+    .bind(userId)
+    .first();
+  return Boolean(row);
+}
+
 export async function grantCreditPack(
   env: AppEnv,
   input: {
