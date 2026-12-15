@@ -201,6 +201,65 @@ export default function TikTokScriptExtractorPage() {
           rights instead of copying their words.
         </p>
 
+        <h2>A real video example: from a link to a downloaded TXT</h2>
+        <p>
+          Paste a public TikTok link, extract an editable spoken script with timestamps,
+          replay the original video line by line to verify the wording, then download TXT.
+        </p>
+        <p>
+          Using the practice post linked above: copy its Share → Copy link, paste it into the
+          extractor, and select Extract Script. The tool returns the spoken words as an editable
+          draft beneath the structure labels. Read the draft against what you hear, correct any
+          names or numbers with Edit &amp; search, and use Download .txt to save the finished
+          script. The words come from the audio, not from any caption text printed on the screen.
+        </p>
+
+        <h2>Line-by-line timestamps and replaying the original</h2>
+        <p>
+          When timing is available, each line of the draft carries the moment it was spoken.
+          Selecting a timestamp highlights the matching transcript line, so you can open the
+          Source link, replay that exact moment, and confirm the words before you quote or edit
+          them. If a post has no timed transcript, the text is still editable and downloadable —
+          just replay the whole video once to check any line you plan to publish.
+        </p>
+
+        <h2>Judging the structure labels for yourself</h2>
+        <p>
+          The Hook, Problem, Solution, Proof, and CTA labels are suggestions drawn from the
+          wording, not facts about the video. Accept a label only when the actual spoken line
+          supports it: an opening promise can be a hook, a described drawback can be a problem,
+          and an observed result can be proof. If a line is a claim rather than evidence, leave
+          the label unresolved instead of forwarding it as a finding.
+        </p>
+
+        <h2>Script extraction versus plain transcription</h2>
+        <p>
+          Both workflows start from the same spoken audio. Choose the transcript generator when
+          you only need the words, timestamps, and a text download. Choose the script extractor
+          when you also need to examine how the video moves from its opening line to evidence
+          and a call to action. The extractor never invents lines: the structure draft is an
+          editorial layer on top of the transcript, and the transcript remains the source of
+          truth for every quoted word.
+        </p>
+
+        <h2>More frequently asked questions</h2>
+        <h3>Can I extract a script from a private or deleted video?</h3>
+        <p>
+          No. The extractor reads public TikTok posts only. If the link cannot be reached, no
+          transcript is produced — try another public post from the same creator.
+        </p>
+        <h3>Do the structure labels end up in my TXT download?</h3>
+        <p>
+          No. The download contains the spoken script you edited. The labels are review aids on
+          the page and stay there unless you copy them into the text yourself.
+        </p>
+        <h3>What if the draft wording differs from what I hear?</h3>
+        <p>
+          Trust your ears. Correct the line with Edit &amp; search, then replay the original
+          moment once more before saving. The transcript is a first pass, and your review is
+          what makes the script quotable.
+        </p>
+
         <h2>Frequently asked questions</h2>
         {FAQ.map(({ q, a }) => (
           <div key={q}>
