@@ -65,7 +65,19 @@ export default function ToolsIndexPage() {
               <Link href="/" className="text-irislight underline decoration-iris/35 underline-offset-4">
                 TikTok transcript generator
               </Link>{" "}
-              to turn a public TikTok link into editable text.
+              to turn a public TikTok link into editable text. Jump straight to a conversion:{" "}
+              <Link href="/tools/mp3-to-text" className="text-irislight underline decoration-iris/35 underline-offset-4">
+                mp3 to text
+              </Link>
+              ,{" "}
+              <Link href="/tools/srt-to-txt" className="text-irislight underline decoration-iris/35 underline-offset-4">
+                srt to txt
+              </Link>
+              , or{" "}
+              <Link href="/tools/vtt-to-txt" className="text-irislight underline decoration-iris/35 underline-offset-4">
+                vtt to txt
+              </Link>
+              .
             </p>
           </div>
         </section>
