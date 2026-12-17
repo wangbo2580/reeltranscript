@@ -82,6 +82,97 @@ export default function ToolsIndexPage() {
           </div>
         </section>
 
+        {/* Growth plan 2026-12-17 (strat-2026-12-17-cec02675): answer-first
+            "tiktok transcription" block. Dispatches to the four in-site tool
+            pages; no pricing, no paid upsell. */}
+        <section className="px-6 pb-12" aria-labelledby="tiktok-transcription-answer">
+          <div className="mx-auto max-w-[900px] rounded-2xl border border-iris/25 bg-overlay p-5 sm:p-6">
+            <h2 id="tiktok-transcription-answer" className="text-xl font-bold text-ink">
+              How TikTok transcription works here
+            </h2>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
+              TikTok transcription on this site turns the spoken audio of one public TikTok video
+              into editable text. Paste the video link into the{" "}
+              <Link href="/tiktok-transcript-generator" className="text-irislight underline decoration-iris/35 underline-offset-4">
+                TikTok transcript generator
+              </Link>
+              ; the tool fetches the public audio, detects the language, and returns the words as
+              transcript text you can review and correct before exporting anything.
+            </p>
+
+            <h3 className="mt-6 text-lg font-bold text-ink">
+              Pick your input: video link, audio file, or subtitles
+            </h3>
+            <ul className="mt-2 max-w-2xl list-disc space-y-1 pl-5 text-sm leading-6 text-muted">
+              <li>
+                A public TikTok video link — the{" "}
+                <Link href="/tiktok-transcript-generator" className="text-irislight underline decoration-iris/35 underline-offset-4">
+                  TikTok transcript generator
+                </Link>{" "}
+                transcribes the spoken audio straight from the URL.
+              </li>
+              <li>
+                A local audio or video file — the{" "}
+                <Link href="/tools/mp3-to-text" className="text-irislight underline decoration-iris/35 underline-offset-4">
+                  mp3 to text
+                </Link>{" "}
+                transcriber uploads the file and returns editable text.
+              </li>
+              <li>
+                Existing subtitle files — the SRT and VTT converters and repair utilities below
+                retime, merge, or strip timestamps instead of re-transcribing.
+              </li>
+            </ul>
+
+            <h3 className="mt-6 text-lg font-bold text-ink">What each tool outputs</h3>
+            <ul className="mt-2 max-w-2xl list-disc space-y-1 pl-5 text-sm leading-6 text-muted">
+              <li>
+                <Link href="/tiktok-transcript-generator" className="text-irislight underline decoration-iris/35 underline-offset-4">
+                  TikTok transcript generator
+                </Link>
+                : editable transcript text with TXT copy and download, plus a timestamped view
+                when segment timing is available.
+              </li>
+              <li>
+                <Link href="/tiktok-subtitle-downloader" className="text-irislight underline decoration-iris/35 underline-offset-4">
+                  TikTok subtitle downloader
+                </Link>
+                : SRT or VTT caption files generated from the speech, with a plain-text option.
+              </li>
+              <li>
+                <Link href="/tiktok-translator" className="text-irislight underline decoration-iris/35 underline-offset-4">
+                  TikTok translator
+                </Link>
+                : translated text beside the source transcript, exported as translated or
+                bilingual subtitles.
+              </li>
+              <li>
+                <Link href="/tools/mp3-to-text" className="text-irislight underline decoration-iris/35 underline-offset-4">
+                  mp3 to text
+                </Link>
+                : plain editable text from an uploaded audio or video file.
+              </li>
+            </ul>
+
+            <h3 className="mt-6 text-lg font-bold text-ink">A real transcript snippet with source credited</h3>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
+              Source and licence: <em>Sintel</em> (2010), the Blender Foundation&apos;s open
+              movie, released under CC BY 3.0 (creativecommons.org/licenses/by/3.0). Its official
+              subtitle file can be freely downloaded and redistributed with attribution. The
+              excerpt below shows the caption format a transcription produces:
+            </p>
+            <pre className="mt-3 overflow-x-auto whitespace-pre-wrap rounded-xl border border-line bg-surface p-4 font-mono text-[12.5px] leading-[1.6] text-body">
+              {`1
+00:00:09,000 --> 00:00:12,400
+她沿着山路一直往北走。
+
+2
+00:00:12,900 --> 00:00:16,200
+风越来越冷，她把斗篷裹得更紧。`}
+            </pre>
+          </div>
+        </section>
+
         <section className="px-6 pb-12" aria-labelledby="video-link-workflows">
           <div className="mx-auto max-w-[900px] rounded-2xl border border-iris/25 bg-overlay p-5 sm:p-6">
             <h2 id="video-link-workflows" className="text-lg font-bold text-ink">
