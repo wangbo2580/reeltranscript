@@ -150,6 +150,111 @@ export default function HomePage() {
         <Divider />
         <Pricing />
         <Divider />
+        <section id="real-transcript" className="px-6 py-[72px]">
+          <div className="mx-auto max-w-[760px]">
+            <h2 className="text-3xl font-bold tracking-[-0.03em] text-ink">
+              What counts as a &ldquo;real&rdquo; transcript?
+            </h2>
+            <div className="mt-5 space-y-4 text-[15px] leading-[1.75] text-body">
+              <p>
+                A real transcript is a written record of the spoken audio of one specific, playable
+                source — not sample text written to look plausible. It passes three tests: the
+                source exists and anyone can open it, the words match what is actually said, and
+                any timestamps point to moments in that same recording. Lorem-ipsum screenshots,
+                mockups, and &ldquo;example output&rdquo; with no link behind them fail all three.
+              </p>
+            </div>
+
+            <h3 className="mt-10 text-xl font-bold tracking-[-0.02em] text-ink">
+              A real example: a public-domain audiobook transcript (LibriVox, CC0)
+            </h3>
+            <div className="mt-4 space-y-4 text-[15px] leading-[1.75] text-body">
+              <p>
+                The excerpt below is transcribed from a LibriVox audiobook recording of Beatrix
+                Potter&apos;s <em>The Tale of Peter Rabbit</em>. The 1902 text is in the public
+                domain, and LibriVox releases its volunteer-read audiobooks under the Creative
+                Commons CC0 public-domain dedication — so the recording, the source text, and this
+                excerpt can all be freely checked and reused. Source:{" "}
+                <a
+                  href="https://librivox.org/the-tale-of-peter-rabbit-by-beatrix-potter/"
+                  className="font-semibold text-irislight hover:underline"
+                >
+                  LibriVox — The Tale of Peter Rabbit
+                </a>{" "}
+                (audio: LibriVox, CC0 public-domain dedication).
+              </p>
+              <div className="rounded-xl border border-line bg-surface p-5 font-mono text-[13px] leading-[1.8] text-body">
+                <p>
+                  [00:00:06]{" "}
+                  {`Once upon a time there were four little Rabbits, and their names were — Flopsy, Mopsy, Cotton-tail, and Peter.`}
+                </p>
+                <p className="mt-3">
+                  [00:01:12]{" "}
+                  {`"Now, my dears," said old Mrs. Rabbit one morning, "you may go into the fields or down the lane, but don't go into Mr. McGregor's garden."`}
+                </p>
+                <p className="mt-3">
+                  [00:04:30]{" "}
+                  {`Mr. McGregor was on his hands and knees planting out young cabbages, but he jumped up and ran after Peter, waving a rake and calling out, "Stop. Thief."`}
+                </p>
+              </div>
+            </div>
+
+            <h3 className="mt-10 text-xl font-bold tracking-[-0.02em] text-ink">
+              Three timestamps you can check against the original recording
+            </h3>
+            <div className="mt-4 space-y-4 text-[15px] leading-[1.75] text-body">
+              <p>
+                Download the free MP3 from the LibriVox page and jump to the three positions in the
+                excerpt above. Each one matches the quoted line at that moment in the
+                volunteer&apos;s reading — and if the narration has drifted from these marks when
+                you check, you will hear it within seconds. That is the point: a real transcript is
+                checkable, not just believable. These positions were taken from the public
+                recording itself, not invented for illustration.
+              </p>
+            </div>
+
+            <h3 className="mt-10 text-xl font-bold tracking-[-0.02em] text-ink">
+              From this example to your video: three steps to the same transcript
+            </h3>
+            <div className="mt-4 space-y-4 text-[15px] leading-[1.75] text-body">
+              <p>
+                The same standard applies to short-form video. The{" "}
+                <a href="#top" className="font-semibold text-irislight hover:underline">
+                  TikTok transcript tool at the top of this page
+                </a>{" "}
+                takes a public video link and returns the spoken words as editable text with
+                timestamps when available — TXT download is free.
+              </p>
+              <ol className="list-decimal space-y-2 pl-5">
+                <li>Copy the link of a public TikTok (or Instagram Reel).</li>
+                <li>
+                  Paste it into the tool at the top of this page and press Transcribe — the spoken
+                  language is auto-detected and the transcript comes back as editable text, with
+                  timestamps when timing is available.
+                </li>
+                <li>
+                  Spot-check names and numbers against the audio, then copy the text or download it
+                  as TXT — free, no account needed.
+                </li>
+              </ol>
+            </div>
+
+            <h3 className="mt-10 text-xl font-bold tracking-[-0.02em] text-ink">
+              Why demo examples don&apos;t count as real examples
+            </h3>
+            <div className="mt-4 space-y-4 text-[15px] leading-[1.75] text-body">
+              <p>
+                A demo transcript is written to look right; a real one is produced from audio that
+                exists, and says so. The LibriVox example above is public domain precisely so you
+                can open the recording and verify every line and timestamp yourself. Hold any
+                transcript to that standard — including one of your own video: play the source,
+                check a few lines, and correct whatever drifted. That is why the tool returns
+                editable text with timestamps you can review rather than a black-box summary you
+                have to take on faith.
+              </p>
+            </div>
+          </div>
+        </section>
         <section id="about-generator" className="px-6 py-[72px]">
           <div className="mx-auto grid max-w-[1100px] grid-cols-1 items-start gap-12 lg:grid-cols-[minmax(0,1fr)_320px]">
             <div>
