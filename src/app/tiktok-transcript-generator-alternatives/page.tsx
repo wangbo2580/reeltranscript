@@ -213,6 +213,9 @@ export default function TikTokTranscriptGeneratorAlternativesPage() {
               <li>
                 <Link href="/guides/real-tiktok-transcript">Real TikTok Transcript guide</Link> — two quick checks that a transcript is faithful to the audio and complete.
               </li>
+              <li>
+                <Link href="/tiktok-subtitle-downloader">tiktok subtitle downloader</Link> — turn the same transcription into timed SRT or VTT caption files when you need subtitles rather than a reading copy.
+              </li>
             </ul>
 
             <h2>Frequently asked questions</h2>
