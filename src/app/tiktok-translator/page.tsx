@@ -144,7 +144,7 @@ export default function TikTokTranslatorPage() {
             <li key={step.name}>
               <strong>
                 Step {index + 1} — {step.name}.
-              </strong>{" }
+              </strong>{" "}
               {step.text}
             </li>
           ))}
