@@ -23,14 +23,16 @@ const VOICE_FAQ = [
   { q: "What happens with music, overlapping speakers, or code-switching?", a: "Those are the weakest cases. The source transcript itself can be uncertain when the voice is mixed with loud music or several speakers, and mixed Russian-English phrases can throw off the translation. Review those cues against the audio rather than quoting them directly." },
 ];
 
+const META_TITLE = "Translate TikTok from Russian to English — Free | ReelTranscript";
+const META_DESCRIPTION = "Turn a Russian TikTok's spoken audio into English text or bilingual SRT subtitles. Paste the link, review each line, export. Free, no signup.";
+
 export const metadata: Metadata = {
-  title: "Translate Russian TikTok Audio & Text to English — Free",
-  description:
-    "Paste a Russian TikTok link: the spoken audio comes back as a Russian transcript with the English translation beside it — free, no account, bilingual SRT.",
+  title: META_TITLE,
+  description: META_DESCRIPTION,
   alternates: { canonical: PATH },
   robots: PUBLIC_FEATURES.translator ? { index: true, follow: true } : { index: false, follow: false },
-  openGraph: { title: "Translate Russian TikTok Audio & Text to English — Free", description: "Paste a Russian TikTok link: the spoken audio comes back as a Russian transcript with the English translation beside it — free, no account, bilingual SRT.", url: PATH },
-  twitter: { card: "summary_large_image", title: "Translate Russian TikTok Audio & Text to English — Free", description: "Paste a Russian TikTok link: the spoken audio comes back as a Russian transcript with the English translation beside it — free, no account, bilingual SRT." },
+  openGraph: { title: META_TITLE, description: META_DESCRIPTION, url: PATH },
+  twitter: { card: "summary_large_image", title: META_TITLE, description: META_DESCRIPTION },
 };
 
 export default function TranslateRussianTikTokPage() {
