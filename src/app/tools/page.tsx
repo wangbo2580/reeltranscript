@@ -166,6 +166,18 @@ export default function ToolsIndexPage() {
               </li>
             </ul>
 
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
+              Two more routes from this hub: the{" "}
+              <Link href="/instagram-transcript-generator" className="text-irislight underline decoration-iris/35 underline-offset-4">
+                instagram transcript generator
+              </Link>{" "}
+              transcribes public Instagram Reels straight from the link, and the{" "}
+              <Link href="/tiktok-subtitle-downloader" className="text-irislight underline decoration-iris/35 underline-offset-4">
+                tiktok subtitle download free
+              </Link>{" "}
+              page turns one public TikTok link directly into SRT or VTT caption files.
+            </p>
+
             <h3 className="mt-6 text-lg font-bold text-ink">A real transcript snippet with source credited</h3>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
               Source and licence: <em>Sintel</em> (2010), the Blender Foundation&apos;s open

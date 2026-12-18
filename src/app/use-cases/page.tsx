@@ -89,7 +89,16 @@ export default function UseCasesPage() {
               TikTok transcript generator
             </Link>
             . A structured review with evidence fields: the script extractor. Caption or
-            subtitle files: the subtitle downloader. Pick a workflow below for the full
+            subtitle files: the{" "}
+            <Link href="/tiktok-subtitle-downloader" className="text-irislight">
+              tiktok subtitle download free
+            </Link>{" "}
+            page builds SRT or VTT from the same public link. Working from an Instagram Reel
+            instead, the{" "}
+            <Link href="/instagram-transcript-generator" className="text-irislight">
+              instagram transcript generator
+            </Link>{" "}
+            runs the same link-to-text workflow. Pick a workflow below for the full
             step-by-step.
           </p>
         </section>
