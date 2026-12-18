@@ -103,7 +103,7 @@ Next: if a link is failing or the result came back messy, [how to transcribe a T
 `,
 
   "instagram-reel-to-text": `
-Turning a public Instagram Reel into text takes about a minute. This walks through the steps, the link formats that do and do not work, and what to do when a Reel comes back empty.
+Turning a public Instagram Reel into text takes about a minute. This walks through the steps, the link formats that do and do not work, and what to do when a Reel comes back empty. The whole workflow runs through the [instagram transcript generator](/instagram-transcript-generator), which needs nothing but the public link.
 
 ## The quick version
 
