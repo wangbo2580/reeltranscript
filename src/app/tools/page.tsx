@@ -97,7 +97,12 @@ export default function ToolsIndexPage() {
                 TikTok transcript generator
               </Link>
               ; the tool fetches the public audio, detects the language, and returns the words as
-              transcript text you can review and correct before exporting anything.
+              transcript text you can review and correct before exporting anything. When the job
+              needs subtitle files rather than plain notes, the{" "}
+              <Link href="/tiktok-video-transcript-generator" className="text-irislight underline decoration-iris/35 underline-offset-4">
+                free TikTok video transcript generator
+              </Link>{" "}
+              exports the same result as translated SRT, bilingual SRT, or WebVTT.
             </p>
 
             <h3 className="mt-6 text-lg font-bold text-ink">

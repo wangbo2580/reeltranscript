@@ -218,6 +218,11 @@ export default function TikTokTranscriptGeneratorPage() {
               transcript text. Paste the link above, generate the transcript, and copy or
               download it: free, no account required.
             </p>
+            <p>
+              If the job needs subtitle files rather than plain text, the free{" "}
+              <Link href="/tiktok-video-transcript-generator" className="text-irislight">TikTok video transcript generator</Link>{" "}
+              exports the same spoken words as translated SRT, bilingual SRT, or WebVTT.
+            </p>
             <h2>How to generate a TikTok transcript in three steps</h2>
             <ol>
               <li>Copy the public URL of the TikTok video and paste it into the field above.</li>
