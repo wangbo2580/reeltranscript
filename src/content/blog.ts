@@ -250,7 +250,7 @@ For research the bottleneck is rarely a single transcript, it is doing thirty of
 
 ## Free and Pro
 
-Free covers three transcripts a day with a five-minute cap per video and TXT export, with no account and no card — enough to test it on real videos rather than a demo. The dedicated [TikTok Subtitle Downloader](/tiktok-subtitle-downloader) also offers a single-video SRT or VTT file when the result has timestamps. Pro is $8/month or $59/year and raises usage to 300 transcripts and 900 transcription minutes a month, supports videos up to 60 minutes, allows up to 10 links per batch, and keeps an unlimited Library. See [pricing](/#pricing).
+Free covers three transcripts a day with a five-minute cap per video and TXT export, with no account and no card — enough to test it on real videos rather than a demo. The dedicated [TikTok Subtitle Downloader](/tiktok-subtitle-downloader) also offers a single-video SRT or VTT file when the result has timestamps, and the dedicated [free TikTok video transcript generator](/tiktok-video-transcript-generator) exports the same transcript as translated SRT, bilingual SRT, or WebVTT subtitle files. Pro is $8/month or $59/year and raises usage to 300 transcripts and 900 transcription minutes a month, supports videos up to 60 minutes, allows up to 10 links per batch, and keeps an unlimited Library. See [pricing](/#pricing).
 
 ## One thing worth repeating
 
