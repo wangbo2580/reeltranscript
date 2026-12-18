@@ -311,7 +311,15 @@ export default function HomePage() {
                   >
                     tiktok video transcript generator
                   </Link>{" "}
-                  exports SRT, VTT, and translated variants.
+                  exports SRT, VTT, and translated variants. For a caption file straight from
+                  one public link, the{" "}
+                  <Link
+                    href="/tiktok-subtitle-downloader"
+                    className="font-semibold text-irislight hover:underline"
+                  >
+                    tiktok subtitle download free
+                  </Link>{" "}
+                  page generates SRT or VTT directly.
                 </p>
               </div>
             </div>
