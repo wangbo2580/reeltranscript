@@ -23,6 +23,14 @@ const VOICE_FAQ = [
   { q: "What happens with music, overlapping speakers, or code-switching?", a: "Those are the weakest cases. The source transcript itself can be uncertain when the voice is mixed with loud music or several speakers, and mixed Russian-English phrases can throw off the translation. Review those cues against the audio rather than quoting them directly." },
 ];
 
+// Audio-path FAQ — covers the accents / mixed-language / longer-clip concerns of
+// visitors who arrive with the captionless Russian-audio intent.
+const AUDIO_FAQ = [
+  { q: "Does the audio translation cope with Russian accents and regional speech?", a: "Clear solo speech usually transcribes well regardless of accent. Heavy accents, quiet recording, or loud background music raise the uncertainty, so check the Russian source transcript against the audio before trusting the translated lines." },
+  { q: "What happens when a video mixes Russian and English?", a: "Code-switching is the weakest case. Mixed Russian-English phrases can throw off both the speech-to-text step and the translation of the segments that contain them, so review those cues against the audio rather than quoting them directly." },
+  { q: "Do longer clips translate differently?", a: "No — the same audio path runs segment by segment from start to finish, so a longer clip is just more cues, not a different process. Audio clarity matters far more than length; if a clip exceeds what the tool on this page accepts, it reports the limit before any work starts." },
+];
+
 const META_TITLE = "Translate TikTok from Russian — Free | ReelTranscript";
 const META_DESCRIPTION = "Translate a TikTok from Russian to English free — no account needed. Preview the timestamped Russian transcript beside each English line before you copy it.";
 
@@ -40,7 +48,7 @@ export default function TranslateRussianTikTokPage() {
     "@context": "https://schema.org",
     "@graph": [
       { "@type": "SoftwareApplication", name: "ReelTranscript Russian TikTok Translator", applicationCategory: "MultimediaApplication", operatingSystem: "Web", url: `${SITE.url}${PATH}`, offers: { "@type": "Offer", price: "0", priceCurrency: "USD" } },
-      { "@type": "FAQPage", mainEntity: [...FAQ, ...VOICE_FAQ].map((item) => ({ "@type": "Question", name: item.q, acceptedAnswer: { "@type": "Answer", text: item.a } })) },
+      { "@type": "FAQPage", mainEntity: [...FAQ, ...VOICE_FAQ, ...AUDIO_FAQ].map((item) => ({ "@type": "Question", name: item.q, acceptedAnswer: { "@type": "Answer", text: item.a } })) },
     ],
   };
 
@@ -50,7 +58,7 @@ export default function TranslateRussianTikTokPage() {
       <SeoLanding
         h1="Translate TikTok from Russian"
         h1Accent="To English"
-        subhead="Paste a public TikTok link to transcribe the spoken Russian, then read an English translation aligned to the same timestamps."
+        subhead="This page runs on the site's built-in translation engine: paste a public TikTok link, the Russian speech is transcribed with timestamps, then translated into the target language you pick."
         placeholder="https://www.tiktok.com/@creator/video/..."
         platform="TikTok"
         currentSlug={PATH}
@@ -58,6 +66,42 @@ export default function TranslateRussianTikTokPage() {
         defaultTargetLanguage="English"
         relatedHrefs={["/translate-tiktok-video-to-english", "/tiktok-translator", "/tiktok-transcript-with-timestamps", "/tiktok-script-extractor", "/use-cases/tiktok-transcript-for-research", "/tools", "/"]}
       >
+        <h2>Translate TikTok audio when there are no captions</h2>
+        <p>
+          The fastest way to translate TikTok from Russian audio when the post has no captions is to work from the sound itself. Paste the public video link into the tool at the top of this page: the site&apos;s built-in translation engine transcribes the spoken Russian first, then translates each timed segment into the target language you selected. Because the source is the audio track, a captionless post still returns a full translation — silent or music-only posts simply have no speech to transcribe.
+        </p>
+
+        <h2>How the audio path works: link in, Russian transcript out, then translate</h2>
+        <p>
+          The first half of the job is Russian TikTok speech to text. The engine detects the spoken language from the audio, transcribes it into a timestamped Russian transcript, and only then translates — every line in the target language is aligned to the same segment and timestamp as its Russian source.
+        </p>
+        <ol>
+          <li>Paste the public TikTok URL and keep your target language selected.</li>
+          <li>The audio is transcribed: the Russian transcript appears with a timestamp on every segment, so you can confirm the source really is Russian speech.</li>
+          <li>The translation runs segment by segment, and each translated line stays beside its Russian source so both can be reviewed cue by cue.</li>
+        </ol>
+
+        <h2>Worked example: a Russian speech clip without subtitles, checked in the tool</h2>
+        <p>
+          Take a 40-second clip of a creator narrating a product review in Russian with no subtitles anywhere in the frame. To translate Russian voice TikTok posts like this one, the caption situation does not matter: paste the link, let the audio transcribe, and read the result as a timestamped Russian transcript beside each translated line — the hook lands around 00:06, the price claim around 00:19, and the verdict around 00:33.
+        </p>
+        <p>
+          Review before relying on it: replay the 00:19 cue to check the number against the audio, confirm the transliterated brand name at 00:12, and edit any line where slang or irony carried a meaning the literal draft missed. This example is illustrative; real output depends on audio clarity.
+        </p>
+
+        <h2>When TikTok&apos;s own captions are missing or wrong</h2>
+        <p>
+          Auto-generated captions are often absent, and when they exist they paraphrase, drop words, or diverge from what the creator actually said. The audio path in this TikTok Russian audio translator ignores captions entirely: it transcribes what is spoken, so a missing or inaccurate caption track cannot corrupt the translation. If the captions and the audio disagree, treat the voice as the source of truth — and if burned-in text differs from the speech, only the spoken words are transcribed and translated here.
+        </p>
+
+        <h2>Keep the Russian text beside the translation</h2>
+        <p>
+          A translation you cannot check against its source is a translation you cannot trust. The result keeps the Russian transcript line and the translated line in the same timed cue, both editable: fix the Russian if the transcription missed a word, then correct the translation that depends on it. Replay the exact moment behind any doubtful line, copy the bilingual text into notes, or export bilingual SRT/VTT subtitles with the Russian source in every cue.
+        </p>
+
+        <h2>Audio FAQ: accents, mixed languages, longer clips</h2>
+        {AUDIO_FAQ.map((item) => <div key={item.q}><h3>{item.q}</h3><p>{item.a}</p></div>)}
+
         <h2>How to translate a TikTok from Russian, step by step</h2>
         <p>
           The translator at the top of this page handles both halves of the job. It transcribes the spoken Russian audio first, then translates each timed segment into English — one tool runs the whole walkthrough below.
