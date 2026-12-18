@@ -157,6 +157,13 @@ export default function ToolsIndexPage() {
                 </Link>
                 : plain editable text from an uploaded audio or video file.
               </li>
+              <li>
+                <Link href="/tiktok-video-transcript-generator" className="text-irislight underline decoration-iris/35 underline-offset-4">
+                  tiktok video transcript generator
+                </Link>
+                : turns a public TikTok link into the same editable transcript, then exports it as
+                translated SRT, bilingual SRT, or WebVTT.
+              </li>
             </ul>
 
             <h3 className="mt-6 text-lg font-bold text-ink">A real transcript snippet with source credited</h3>

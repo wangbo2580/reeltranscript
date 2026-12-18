@@ -55,7 +55,7 @@ export default function TikTokTranscriptWithTimestampsPage() {
           <li><strong>Library:</strong> save a signed-in result so corrections and exports do not require another transcription.</li>
         </ul>
         <p>
-          When the final destination is a video editor, continue to the <Link href="/tiktok-subtitle-downloader" className="text-irislight">tiktok subtitle download</Link> to turn the reviewed timed lines into SRT or VTT caption files. If timing is no longer useful, the <Link href="/tools/remove-timestamps-from-transcript" className="text-irislight">timestamp remover</Link> creates a clean reading copy locally. Starting from a WebVTT subtitle file instead? The <Link href="/tools/vtt-to-txt" className="text-irislight">vtt to txt</Link> converter turns it into plain text in your browser.
+          When the final destination is a video editor, continue to the <Link href="/tiktok-subtitle-downloader" className="text-irislight">tiktok subtitle download</Link> to turn the reviewed timed lines into SRT or VTT caption files. If timing is no longer useful, the <Link href="/tools/remove-timestamps-from-transcript" className="text-irislight">timestamp remover</Link> creates a clean reading copy locally. Starting from a WebVTT subtitle file instead? The <Link href="/tools/vtt-to-txt" className="text-irislight">vtt to txt</Link> converter turns it into plain text in your browser. Starting from a public TikTok link rather than a file, the <Link href="/tiktok-video-transcript-generator" className="text-irislight">tiktok video transcript generator</Link> produces the timed transcript first.
         </p>
 
         <h2>A source-aware review sequence</h2>
