@@ -72,7 +72,11 @@ export default function UseCasesPage() {
           <p className="mt-2 max-w-3xl text-[14px] leading-6 text-muted">
             The same text feeds the workflows on this page: turn it into a structured ad or
             hook brief with the script extractor, or into caption files with the subtitle
-            downloader. If your source is an audio file rather than a TikTok link, the{" "}
+            downloader — the{" "}
+            <Link href="/tiktok-video-transcript-generator" className="text-irislight">
+              tiktok video transcript generator
+            </Link>{" "}
+            covers that export step. If your source is an audio file rather than a TikTok link, the{" "}
             <Link href="/tools/mp3-to-text" className="text-irislight">
               mp3 to text
             </Link>{" "}

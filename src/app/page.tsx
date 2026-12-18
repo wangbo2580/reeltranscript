@@ -304,7 +304,14 @@ export default function HomePage() {
                   <Link href="/tools/mp3-to-text" className="font-semibold text-irislight hover:underline">
                     mp3 to text
                   </Link>{" "}
-                  for uploaded audio.
+                  for uploaded audio. To turn the same transcript into caption files, the{" "}
+                  <Link
+                    href="/tiktok-video-transcript-generator"
+                    className="font-semibold text-irislight hover:underline"
+                  >
+                    tiktok video transcript generator
+                  </Link>{" "}
+                  exports SRT, VTT, and translated variants.
                 </p>
               </div>
             </div>
