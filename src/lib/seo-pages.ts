@@ -99,3 +99,11 @@ export const STATIC_ROUTES = [
   "/disclaimer",
   "/dmca",
 ] as const;
+
+// Growth plan 2026-12-19 (strat-2026-12-19-68151016): per-tool related links
+// rendered by the dynamic /tools/[tool] page. Only tools listed here render the
+// related-links block, so no other tool page content changes.
+export const TOOL_RELATED_LINKS: Record<string, { href: string; label: string }[]> = {
+  "srt-to-txt": [{ href: "/tiktok-subtitle-downloader", label: "tiktok subtitle download" }],
+  "subtitle-converter": [{ href: "/tiktok-subtitle-downloader", label: "tiktok subtitle download" }],
+};

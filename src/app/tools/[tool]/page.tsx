@@ -9,6 +9,7 @@ import { SubtitleMergeTool } from "@/components/tools/SubtitleMergeTool";
 import { SubtitleShiftTool } from "@/components/tools/SubtitleShiftTool";
 import { TranscriptCleanupTool } from "@/components/tools/TranscriptCleanupTool";
 import { FUNNEL_TOOLS, getTool, type FunnelTool } from "@/lib/funnel-tools";
+import { TOOL_RELATED_LINKS } from "@/lib/seo-pages";
 
 const INDEXED_TOOLS = new Set([
   "srt-to-txt",
@@ -164,6 +165,7 @@ export default async function ToolPage({ params }: Params) {
   if (!t) notFound();
 
   const isSubtitleConverter = t.slug === "subtitle-converter";
+  const relatedLinks = TOOL_RELATED_LINKS[t.slug];
 
   return (
     <>
@@ -210,6 +212,23 @@ export default async function ToolPage({ params }: Params) {
               </div>
             ))}
           </div>
+        </section>
+      )}
+      {relatedLinks && relatedLinks.length > 0 && (
+        <section aria-label="Related links" className="mx-auto w-full max-w-3xl px-4 pb-20">
+          <h2 className="text-lg font-semibold text-ink sm:text-xl">Related tools</h2>
+          <ul className="mt-3 space-y-2 text-[15px]">
+            {relatedLinks.map((link) => (
+              <li key={link.href}>
+                <Link
+                  href={link.href}
+                  className="font-medium text-irislight underline hover:text-iris"
+                >
+                  {link.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
     </>
