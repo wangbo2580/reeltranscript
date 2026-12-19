@@ -411,6 +411,10 @@ export default function TikTokTranscriptGeneratorPage() {
                 job needs subtitle files.
               </li>
               <li>
+                Starting from an audio file instead? The <Link href="/tools/mp3-to-text" className="text-irislight">mp3 to text</Link>{" "}
+                workflow transcribes an uploaded MP3 directly in the browser.
+              </li>
+              <li>
                 The <Link href="/guides/real-tiktok-transcript" className="text-irislight">real TikTok transcript guide</Link>{" "}
                 shows two quick checks that a generated transcript is faithful to the audio and
                 complete before you quote it.
