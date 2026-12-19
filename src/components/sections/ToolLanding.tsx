@@ -135,16 +135,99 @@ const SRT_TEXT_FAQS: ToolFaq[] = [
   { q: "What encoding does the TXT download use?", a: "The download is UTF-8 plain text. You can open it in a text editor or a word processor." },
 ];
 
+// Growth plan 2026-12-19 (strat-2026-12-19-129c7e49): dedicated VTT-to-text
+// content for /tools/vtt-to-txt, mirroring the SRT page structure.
+const SINTEL_VTT_SAMPLE = `WEBVTT
+
+1
+00:00:01.000 --> 00:00:03.500
+This blade has
+a dark past.
+
+2
+00:00:04.000 --> 00:00:07.000
+It has shed much innocent blood.`;
+
+function VttTextExample() {
+  const txt = cuesToPlainText(parseSubtitles(SINTEL_VTT_SAMPLE));
+  const blockClass = "overflow-x-auto whitespace-pre rounded-lg border border-linesub bg-canvas p-3 text-sm";
+  return (
+    <section aria-labelledby="vtt-text-example">
+      <h2 id="vtt-text-example">WebVTT to txt: before and after</h2>
+      <p>
+        The same two Sintel captions from the Blender Foundation’s Durian film (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>), this time saved as WebVTT. Paste the block below — or your own .vtt file — and the converter returns the spoken words only; the webvtt to txt conversion is the same for a two-cue sample as for a full-length file.
+      </p>
+      <h3>VTT input</h3>
+      <pre className={blockClass}>{SINTEL_VTT_SAMPLE}</pre>
+      <p><a href={`data:text/plain;charset=utf-8,${encodeURIComponent(SINTEL_VTT_SAMPLE)}`} download="sintel-example.vtt">Download the example .vtt</a> or paste the block above.</p>
+      <h3>TXT output</h3>
+      <pre className={blockClass}>{txt}</pre>
+      <p>The WEBVTT header, the cue numbers, and the dotted timecodes disappear; “This blade has a dark past.” survives as one line. Line breaks inside a cue become a space, and a single newline separates the two captions.</p>
+    </section>
+  );
+}
+
+function VttTextGuide() {
+  return (
+    <>
+      <section aria-labelledby="vtt-text-beyond-srt">
+        <h2 id="vtt-text-beyond-srt">What VTT has beyond SRT — and what a vtt file to text conversion deletes</h2>
+        <p>
+          A .vtt file carries everything an .srt file carries, plus a few extras WebVTT added. To convert vtt to text, the converter deletes all of that scaffolding and keeps only the spoken words, in order:
+        </p>
+        <ul>
+          <li>The <strong>WEBVTT header line</strong> — required in the file, meaningless in prose.</li>
+          <li>Cue identifiers and timecodes such as 00:00:01.000 --&gt; 00:00:03.500 — WebVTT uses a dot before the milliseconds where SRT uses a comma.</li>
+          <li>Cue settings like align:start line:0 — positioning hints for the player.</li>
+          <li>Inline markup such as &lt;v Speaker&gt; voice tags and &lt;i&gt; italics — the text inside the tags is kept, the tags themselves are dropped.</li>
+          <li>NOTE comment blocks and STYLE/REGION definitions — authoring metadata, never spoken.</li>
+        </ul>
+        <p>Wording, order, and punctuation survive exactly as written; nothing spoken is lost.</p>
+      </section>
+      <section aria-labelledby="vtt-text-from-audio">
+        <h2 id="vtt-text-from-audio">The reverse direction: from audio to a VTT script</h2>
+        <p>
+          If your starting point is a recording rather than an existing subtitle file, generate the script first. Upload the audio or video to the <Link href="/tools/mp3-to-text">mp3 to text</Link> tool, transcribe it, and export the transcript as VTT — you get fresh timestamps for every cue without touching this page. From there, come back and strip the timing to plain text, or keep the VTT for captions.
+        </p>
+      </section>
+      <section aria-labelledby="vtt-text-vtt-or-srt">
+        <h2 id="vtt-text-vtt-or-srt">VTT or SRT: which script should you export?</h2>
+        <p>
+          Both formats carry the same timing, and both round-trip through the <Link href="/tools/subtitle-converter">subtitle converter</Link>. Choose VTT when the file feeds a web player — HTML5 video, YouTube uploads, and most web caption workflows accept WebVTT natively — or when you rely on WebVTT-only features such as cue positioning or speaker voice tags. Choose SRT when the destination is older software: many desktop editors, some social platforms, and legacy hardware still expect SRT’s comma timecodes. For plain reading text the choice is irrelevant, because this tool removes the timing either way.
+        </p>
+      </section>
+    </>
+  );
+}
+
+const VTT_TEXT_FAQS: ToolFaq[] = [
+  { q: "Does the file have to start with the WEBVTT header line?", a: "A valid WebVTT file starts with the line “WEBVTT”. The converter accepts files with or without it, and in both cases the header never appears in the TXT output — it is scaffolding, not spoken text." },
+  { q: "What happens to overlapping cues?", a: "Overlap is allowed in WebVTT, and the converter keeps every cue: overlapping passages appear in file order, one after another, with nothing deduplicated or merged. If two cues repeat the same words, you will see the words twice." },
+  { q: "Are NOTE comments and STYLE blocks removed?", a: "Yes. NOTE comment blocks, STYLE, and REGION definitions are authoring metadata, so they are dropped along with the timecodes. Only the text inside cues survives." },
+  { q: "Does the TXT keep the original line breaks?", a: "Not exactly. Line breaks inside a cue are joined with a space so each passage reads as one line, and the blank lines between cues are removed — a single line break remains between captions." },
+  { q: "Do I need to install software or upload my file?", a: "No. Your browser parses the VTT file and converts it on your device; nothing is uploaded." },
+  { q: "Can I start from a video instead of a VTT file?", a: "Yes. Upload the audio or video to the mp3 to text tool, transcribe it, and export VTT — then strip the timing here, or keep it for captions." },
+];
+
 export function ToolLanding({ slug, h1, h1Accent, subhead, steps: defaultSteps, sections, faqs: defaultFaqs, tool }: Props) {
   const href = `/tools/${slug}`;
   const isSrtText = slug === "srt-to-txt";
-  const steps = isSrtText ? [
-    { n: "1", t: "Choose or paste", d: "Open an .srt file, or paste its contents and select Convert to Text." },
-    { n: "2", t: "Review the words", d: "Edit the plain text in the result box if needed." },
-    { n: "3", t: "Copy or download", d: "Copy the result or save it as a .txt file." },
-  ] : defaultSteps;
-  const faqs = isSrtText ? SRT_TEXT_FAQS : defaultFaqs;
-  const visibleSections = isSrtText ? sections.filter((s) => s.heading === "Common uses") : sections;
+  const isVttText = slug === "vtt-to-txt";
+  const steps = isSrtText
+    ? [
+        { n: "1", t: "Choose or paste", d: "Open an .srt file, or paste its contents and select Convert to Text." },
+        { n: "2", t: "Review the words", d: "Edit the plain text in the result box if needed." },
+        { n: "3", t: "Copy or download", d: "Copy the result or save it as a .txt file." },
+      ]
+    : isVttText
+    ? [
+        { n: "1", t: "Choose or paste", d: "Open a .vtt file, or paste its contents and select Convert to Text." },
+        { n: "2", t: "Review the words", d: "Edit the plain text in the result box if needed." },
+        { n: "3", t: "Copy or download", d: "Copy the result or save it as a .txt file." },
+      ]
+    : defaultSteps;
+  const faqs = isSrtText ? SRT_TEXT_FAQS : isVttText ? VTT_TEXT_FAQS : defaultFaqs;
+  const visibleSections = isSrtText || isVttText ? sections.filter((s) => s.heading === "Common uses") : sections;
   const preferredRelated = getTool(slug)?.relatedSlugs ?? [];
   const orderedRelated = [
     ...preferredRelated.map((relatedSlug) => `/tools/${relatedSlug}`),
@@ -184,12 +267,16 @@ export function ToolLanding({ slug, h1, h1Accent, subhead, steps: defaultSteps, 
               <p className="mx-auto mb-8 max-w-[620px] text-[17px] leading-[1.7] text-muted">
                 Paste an SRT file below to extract text from srt in your browser — then continue with the <Link href="/tools/subtitle-converter" className="text-irislight underline hover:text-iris">subtitle converter</Link> or the <Link href="/tiktok-transcript-generator" className="text-irislight underline hover:text-iris">TikTok transcript generator</Link>.
               </p>
+            ) : isVttText ? (
+              <p className="mx-auto mb-8 max-w-[620px] text-[17px] leading-[1.7] text-muted">
+                Paste a .vtt file below to turn it into plain text in your browser — then continue with the <Link href="/tools/subtitle-converter" className="text-irislight underline hover:text-iris">subtitle converter</Link>, or transcribe audio straight to a VTT script with the <Link href="/tools/mp3-to-text" className="text-irislight underline hover:text-iris">mp3 to text</Link> tool.
+              </p>
             ) : (
               <p className="mx-auto mb-8 max-w-[620px] text-[17px] leading-[1.7] text-muted">
                 {subhead}
               </p>
             )}
-            <div id={isSrtText ? "srt-input" : undefined} tabIndex={isSrtText ? -1 : undefined} className="mx-auto max-w-[960px]">{tool}</div>
+            <div id={isSrtText ? "srt-input" : isVttText ? "vtt-input" : undefined} tabIndex={isSrtText || isVttText ? -1 : undefined} className="mx-auto max-w-[960px]">{tool}</div>
             <p className="mt-4 text-[13px] text-muted">Free · No signup · Private</p>
           </div>
         </section>
@@ -217,6 +304,8 @@ export function ToolLanding({ slug, h1, h1Accent, subhead, steps: defaultSteps, 
             <div className="legal-prose">
               {isSrtText && <SrtTextExample />}
               {isSrtText && <SrtTextGuide />}
+              {isVttText && <VttTextExample />}
+              {isVttText && <VttTextGuide />}
               {visibleSections.map((s) => (
                 <div key={s.heading}>
                   <h2>{s.heading}</h2>
@@ -247,6 +336,7 @@ export function ToolLanding({ slug, h1, h1Accent, subhead, steps: defaultSteps, 
                 </>
               )}
               {isSrtText && <p><a href="#srt-input">Back to the SRT to TXT converter</a></p>}
+              {isVttText && <p><a href="#vtt-input">Back to the VTT to TXT converter</a></p>}
             </div>
 
             <aside>
