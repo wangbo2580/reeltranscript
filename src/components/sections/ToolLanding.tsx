@@ -11,6 +11,7 @@ import {
   type ToolSection,
   type ToolFaq,
 } from "@/lib/funnel-tools";
+import { PUBLIC_FEATURES } from "@/lib/site";
 import { safeJsonLd } from "@/lib/json-ld";
 import { toolJsonLd } from "@/lib/tool-json-ld";
 import { cuesToPlainText, parseSubtitles } from "@/lib/subtitles";
@@ -70,7 +71,7 @@ function SrtTextExample() {
   const blockClass = "overflow-x-auto whitespace-pre rounded-lg border border-linesub bg-canvas p-3 text-sm";
   return (
     <section aria-labelledby="srt-text-example">
-      <h2 id="srt-text-example">SRT to text: two captions from Sintel</h2>
+      <h2 id="srt-text-example">SRT to text: before and after</h2>
       <p>
         Dialogue from <a href="https://durian.blender.org/">Sintel</a> by the Blender Foundation and the Durian team.
         The film’s <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0 license</a> permits commercial reuse with attribution.
@@ -83,12 +84,52 @@ function SrtTextExample() {
       <pre className={blockClass}>{txt}</pre>
       <p>The line break after “has” becomes a space. A single newline separates the two captions, with no blank line between them.</p>
       <p>The words stay in file order: the caption about the blade comes first, followed by the caption about the blood. Cue numbers and timecodes are gone.</p>
-      <p>Need the timecodes for playback? Open the original file in the <Link href="/tools/subtitle-converter">subtitle converter</Link> and choose SRT or VTT instead of TXT.</p>
     </section>
   );
 }
 
+function SrtTextGuide() {
+  return (
+    <>
+      <section aria-labelledby="srt-text-removed">
+        <h2 id="srt-text-removed">What is removed when you convert srt to txt</h2>
+        <p>
+          Whether you searched for “convert srt to txt”, “srt to plain text”, or “extract text from srt”, you want the same thing: the spoken words without the subtitle scaffolding. Four kinds of content are removed, and nothing spoken is lost:
+        </p>
+        <ul>
+          <li>Cue numbers (1, 2, 3…) — bookkeeping for subtitle players, noise in prose.</li>
+          <li>Timecodes such as 00:00:01,000 --&gt; 00:00:03,500 — the start and end time of each caption.</li>
+          <li>The blank lines that separate cues — replaced by a single line break between spoken passages.</li>
+          <li>Line breaks inside a cue — a caption wrapped over two lines is joined with a space so sentences read naturally.</li>
+        </ul>
+        <p>Wording, order, and punctuation all survive exactly as they were in the file.</p>
+      </section>
+      <section aria-labelledby="srt-text-keep-timecodes">
+        <h2 id="srt-text-keep-timecodes">When to keep the timecodes instead</h2>
+        <p>
+          Plain text is the right output for reading, quoting, editing, or drafting an article. Keep the timecodes whenever the result must stay in sync with the video: playable subtitles, timed translations, or caption edits you plan to re-import. In those cases do not strip the timing — open the original file in the <Link href="/tools/subtitle-converter">subtitle converter</Link> and choose SRT or VTT as the output, which carries every start and end time across untouched.
+        </p>
+      </section>
+      <section aria-labelledby="srt-text-back-to-subtitles">
+        <h2 id="srt-text-back-to-subtitles">From plain text back to subtitles</h2>
+        <p>
+          A .txt file carries no timing, so it cannot be converted directly back into a subtitle file — the timestamps have to be regenerated from the source. If you still have the original audio or video, upload it to the <Link href="/tools/mp3-to-text">mp3 to text</Link> tool and export the transcript as SRT or VTT with fresh timestamps.
+          {PUBLIC_FEATURES.translator && (
+            <> For TikTok videos, the <Link href="/tiktok-translator">TikTok translator</Link> rebuilds a timed, translated script from the link.</>
+          )}
+        </p>
+        <p>
+          Once you hold an SRT or VTT again, the <Link href="/tools/subtitle-converter">subtitle converter</Link> switches it to any other subtitle or document format without retiming.
+        </p>
+      </section>
+    </>
+  );
+}
+
 const SRT_TEXT_FAQS: ToolFaq[] = [
+  { q: "Does the TXT keep the original line breaks?", a: "Not exactly. Line breaks inside a cue are joined with a space so each passage reads as one line, and the blank lines between cues are removed — a single line break remains between captions. Paragraph breaks you made yourself in an editor are not preserved." },
+  { q: "What happens to speaker labels?", a: "The converter treats every line inside a cue as spoken words, so dialogue dashes and labels like “Sarah:” survive as ordinary text. It does not detect, move, or reformat speakers on its own." },
+  { q: "Can I convert several SRT files at once?", a: "This tool converts one file at a time. Convert each file, then copy the results into one document in order. If you need many videos transcribed in a single run, the Pro batch workspace handles up to 10 URLs." },
   { q: "Do I need to install software or upload my file?", a: "No. Your browser reads the subtitle file and converts it on your device." },
   { q: "Can I start with a video instead of subtitles?", a: "This tool reads existing captions. If you only have a video, transcribe its audio first." },
   { q: "What encoding does the TXT download use?", a: "The download is UTF-8 plain text. You can open it in a text editor or a word processor." },
@@ -139,9 +180,15 @@ export function ToolLanding({ slug, h1, h1Accent, subhead, steps: defaultSteps, 
             <h1 className="h-display mx-auto mb-4 max-w-[900px] text-[2rem] font-extrabold text-ink sm:text-[2.6rem] lg:text-[3.2rem]">
               {h1} <span className="text-irislight">{h1Accent}</span>
             </h1>
-            <p className="mx-auto mb-8 max-w-[620px] text-[17px] leading-[1.7] text-muted">
-              {isSrtText ? "Choose a subtitle file or paste its contents to convert SRT to TXT in your browser. Copy the words or download them without cue numbers or timecodes." : subhead}
-            </p>
+            {isSrtText ? (
+              <p className="mx-auto mb-8 max-w-[620px] text-[17px] leading-[1.7] text-muted">
+                Paste an SRT file below to extract text from srt in your browser — then continue with the <Link href="/tools/subtitle-converter" className="text-irislight underline hover:text-iris">subtitle converter</Link> or the <Link href="/tiktok-transcript-generator" className="text-irislight underline hover:text-iris">TikTok transcript generator</Link>.
+              </p>
+            ) : (
+              <p className="mx-auto mb-8 max-w-[620px] text-[17px] leading-[1.7] text-muted">
+                {subhead}
+              </p>
+            )}
             <div id={isSrtText ? "srt-input" : undefined} tabIndex={isSrtText ? -1 : undefined} className="mx-auto max-w-[960px]">{tool}</div>
             <p className="mt-4 text-[13px] text-muted">Free · No signup · Private</p>
           </div>
@@ -169,6 +216,7 @@ export function ToolLanding({ slug, h1, h1Accent, subhead, steps: defaultSteps, 
           <div className="mx-auto grid max-w-[1100px] grid-cols-1 items-start gap-12 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-16">
             <div className="legal-prose">
               {isSrtText && <SrtTextExample />}
+              {isSrtText && <SrtTextGuide />}
               {visibleSections.map((s) => (
                 <div key={s.heading}>
                   <h2>{s.heading}</h2>
