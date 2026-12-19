@@ -182,7 +182,7 @@ export default function TikTokTranscriptGeneratorPage() {
               TikTok Transcript <span className="text-irislight">Generator</span> — Free Online
             </h1>
             <p className="mx-auto mb-3 max-w-[620px] text-[13px] leading-[1.7] text-irislight">
-              本站生成器：粘贴公开视频链接，自动识别 30+ 语言，输出可编辑转录文本。
+              Paste a public TikTok link below — the transcription runs in your browser and returns editable text.
             </p>
             <p className="mx-auto mb-8 max-w-[620px] text-[17px] leading-[1.7] text-muted">
               Paste a public TikTok link into this TikTok transcript generator and get editable
@@ -280,38 +280,54 @@ export default function TikTokTranscriptGeneratorPage() {
               </pre>
             </div>
 
-            <h2>真实样例：一条公开视频从链接到完整转录</h2>
+            <h2>Real example: one public video, link to full transcript</h2>
             <p>
-              以上面的样例输出为参照走一遍流程：把一条公开视频的标准链接（tiktok.com/@creator/video/...）粘贴到上方输入框，选择 Transcribe Now，工具抓取公开音频并自动识别语言，随后返回带语言标注的可编辑转录文本，可直接复制或下载为 TXT。
+              Walk the flow against the sample output above: paste the standard link of one public video
+              (tiktok.com/@creator/video/...) into the field above, select Transcribe Now, and the tool fetches the
+              public audio, auto-detects the language, and returns editable transcript text with the language labeled
+              — ready to copy or download as TXT.
             </p>
             <p>
-              全程不需要安装或注册；链接无法访问时，工具会报告失败原因，而不是编造文字。真实结果的形态以你提交的那条视频为准——篇幅、分段和语言标注都会随源视频变化。
+              Nothing to install and no sign-up along the way; when a link cannot be fetched, the tool reports the
+              failure instead of inventing text. What a real result looks like depends on the video you submit —
+              length, segmenting, and the language label all vary with the source.
             </p>
 
-            <h2>核对记录：样例中两处人工修正及原因</h2>
+            <h2>Proofreading log: two manual fixes and why</h2>
             <p>
-              转录文本在发布或引用前值得人工核对一遍。在这类样例里，最常见的两类修正是：
+              Transcript text is worth a manual pass before you publish or quote it. On samples like this one, the
+              two most common fixes are:
             </p>
             <ul>
               <li>
-                <strong>专有名词：</strong>品牌名、人名、地名常被转成同音的常见拼写，需对照视频画面字幕或创作者主页的写法改正。
+                <strong>Proper nouns:</strong> brand names, people, and places often come back as common homophone
+                spellings; correct them against on-screen captions or the creator&apos;s profile.
               </li>
               <li>
-                <strong>数字与单位：</strong>数字、日期、金额在快语速下容易被错切或合并，按上下文和画面信息核对后再写入正文。
+                <strong>Numbers and units:</strong> digits, dates, and amounts get clipped or merged at fast speech;
+                check them against context and the visuals before they go into your copy.
               </li>
             </ul>
             <p>
-              修正只动措辞，不动时间顺序；如需逐句对照时间点核对引用，使用带时间戳的转录工作流。
+              Fixes touch wording only, never the time order. To check a quote line by line against its time point,
+              use the timestamped transcript workflow.
             </p>
 
-            <h2>准确度边界：音乐背景、口音、快语速时怎么看输出</h2>
+            <h2>Accuracy limits: music, accents, fast speech</h2>
             <p>
-              转录质量取决于音频本身。音乐声较大时，与伴奏重叠的句子更容易丢词或串词；口音通常不影响整体识别，但生僻词和俚语更易出错；快语速可能让短词粘连或被吞掉。遇到这三类素材，把输出当作草稿：引用、数据和专有名词一律回看原视频确认后再使用。
+              Transcription quality depends on the audio itself. Over loud music, sentences that overlap the backing
+              track lose or smear words more easily. Accents rarely break overall recognition, but rare words and
+              slang are likelier to come out wrong. Fast speech can glue short words together or swallow them. With
+              all three kinds of material, treat the output as a draft: quotes, figures, and proper nouns go back to
+              the original video for confirmation before you use them.
             </p>
 
-            <h2>语言与自动识别：30+ 语言如何工作</h2>
+            <h2>Language sweep: remove remaining Chinese copy</h2>
             <p>
-              工具从音频开头自动判断语言，无需手动选择，并在结果中标注识别出的语言（Detected language）。同一视频内混用两种语言时，结果通常以占比更高的语言为准；如果识别出的语言不对，多半是音频开头只有音乐或非语音内容，可换一条语音占比更高的视频验证。
+              The tool detects the language from the start of the audio, with no manual selection, and labels the
+              recognized language (Detected language) on the result. When one video mixes two languages, the result
+              usually follows the more dominant one. If the detected language is wrong, the opening of the audio is
+              often music or non-speech — try a video with more speech up front to verify.
             </p>
 
             <h2>Free vs Pro limits</h2>
