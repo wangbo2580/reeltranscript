@@ -434,6 +434,10 @@ export default function TikTokTranscriptGeneratorPage() {
                 transcript evidence.
               </li>
               <li>
+                Need the timed captions as files? The <Link href="/tiktok-subtitle-downloader" className="text-irislight">tiktok subtitle download</Link>{" "}
+                workflow turns the same timing data into SRT, VTT, or TXT caption files.
+              </li>
+              <li>
                 <Link href="/tiktok-transcript-extractor" className="text-irislight">TikTok Transcript Extractor</Link>{" "}
                 pulls the spoken words out of the same public link as clean, editable text with a
                 free online workflow.
