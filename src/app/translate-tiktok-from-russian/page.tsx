@@ -31,7 +31,7 @@ const AUDIO_FAQ = [
   { q: "Do longer clips translate differently?", a: "No — the same audio path runs segment by segment from start to finish, so a longer clip is just more cues, not a different process. Audio clarity matters far more than length; if a clip exceeds what the tool on this page accepts, it reports the limit before any work starts." },
 ];
 
-const META_TITLE = "Translate TikTok from Russian — Free | ReelTranscript";
+const META_TITLE = "Translate TikTok from Russian to English — Free | ReelTranscript";
 const META_DESCRIPTION = "Translate a TikTok from Russian to English free — no account needed. Preview the timestamped Russian transcript beside each English line before you copy it.";
 
 export const metadata: Metadata = {
