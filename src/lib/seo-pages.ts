@@ -105,5 +105,10 @@ export const STATIC_ROUTES = [
 // related-links block, so no other tool page content changes.
 export const TOOL_RELATED_LINKS: Record<string, { href: string; label: string }[]> = {
   "srt-to-txt": [{ href: "/tiktok-subtitle-downloader", label: "tiktok subtitle download" }],
-  "subtitle-converter": [{ href: "/tiktok-subtitle-downloader", label: "tiktok subtitle download" }],
+  "subtitle-converter": [
+    { href: "/tiktok-subtitle-downloader", label: "tiktok subtitle download" },
+    // Growth step 2026-12-20: internal link to the not-yet-indexed converter page,
+    // rendered only on /tools/subtitle-converter.
+    { href: "/tiktok-video-to-text-converter", label: "tiktok video to text converter" },
+  ],
 };
