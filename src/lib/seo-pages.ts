@@ -104,7 +104,19 @@ export const STATIC_ROUTES = [
 // rendered by the dynamic /tools/[tool] page. Only tools listed here render the
 // related-links block, so no other tool page content changes.
 export const TOOL_RELATED_LINKS: Record<string, { href: string; label: string }[]> = {
-  "srt-to-txt": [{ href: "/tiktok-subtitle-downloader", label: "tiktok subtitle download" }],
+  "srt-to-txt": [
+    { href: "/tiktok-subtitle-downloader", label: "tiktok subtitle download" },
+    // strat-2026-12-20-9b131606: reciprocal link back to the mp3-to-text tool.
+    { href: "/tools/mp3-to-text", label: "mp3 to text" },
+  ],
+  // strat-2026-12-20-9b131606: reciprocal link from vtt-to-txt to mp3-to-text.
+  "vtt-to-txt": [{ href: "/tools/mp3-to-text", label: "mp3 to text" }],
+  // strat-2026-12-20-9b131606: cross-links from the mp3-to-text page to the
+  // subtitle-to-text tools.
+  "mp3-to-text": [
+    { href: "/tools/srt-to-txt", label: "srt to txt" },
+    { href: "/tools/vtt-to-txt", label: "vtt to txt" },
+  ],
   "subtitle-converter": [
     { href: "/tiktok-subtitle-downloader", label: "tiktok subtitle download" },
     // Growth step 2026-12-20: internal link to the not-yet-indexed converter page,

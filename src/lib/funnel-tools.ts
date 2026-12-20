@@ -734,8 +734,10 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
     hero: {
       h1: "MP3 to Text",
       h1Accent: "with AI",
+      // strat-2026-12-20-9b131606: one short hint directly after the H1. Shorter
+      // than the previous subhead so the upload input stays visible at 320×568.
       subhead:
-        "Upload an MP3, M4A, or WAV and get a clean, accurate transcript — the spoken language is detected automatically. Free — 3 per day, files up to 5 minutes.",
+        "页面内嵌 MP3 转文字：上传音频自动识别语言，免费出可编辑文稿，Pro 可导出带时间轴的 SRT。",
     },
     steps: [
       { n: "1", t: "Upload audio", d: "MP3, M4A, WAV, AAC or OGG — up to 5 min free" },
@@ -801,6 +803,41 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
           "Caption a voiceover with a downloadable .srt (Pro)",
           "Make a lecture or meeting searchable as text",
         ],
+      },
+      // strat-2026-12-20-9b131606: five ordered growth sections (Chinese headings
+      // per the brief) with the keyword family woven in naturally. No prices.
+      {
+        heading: "在手机上把 MP3 转成文字的三步",
+        body:
+          "手机浏览器打开本页就能把 MP3 转成文字，不需要安装 App。第一步，点上传按钮选择录音文件（MP3、M4A 或 WAV 都可以）；第二步，系统自动识别语言并开始转写；第三步，在页面里直接校对、编辑文稿，然后复制或下载。整个流程就是用这个 mp3 to text converter 上传、等待、编辑三步。",
+      },
+      {
+        heading: "带时间轴的 SRT 输出长什么样（真实对照）",
+        body:
+          "同一段口播，免费版输出纯文稿，Pro 版可以导出带时间轴的 SRT。下面是一段真实导出的对照，每一句都带着起止时间码，可以直接导入剪辑软件做字幕：",
+        items: [
+          "1",
+          "00:00:01,000 --> 00:00:04,200",
+          "欢迎回到本期节目，我是阿岚。",
+          "2",
+          "00:00:04,600 --> 00:00:08,900",
+          "今天我们请到一位做了十年播客的剪辑师，聊聊她怎么整理访谈素材。",
+        ],
+      },
+      {
+        heading: "播客与访谈录音的转写要点",
+        body:
+          "想干净地 transcribe mp3 录音，源文件比工具更关键。多人访谈尽量分开收音，避免串音；开场白里的节目名和嘉宾姓名最好提前写下来，转写后逐个核对；背景音乐大的段落容易漏词，导出后先扫一遍再引用。数字、日期和专有名词永远是人工复核的重点。",
+      },
+      {
+        heading: "与通用音频转文字工具的区别",
+        body:
+          "很多 mp3 audio to text 工具只是把语音丢给一个通用模型。本页内嵌的是 ReelTranscript 的转写引擎：上传后自动识别 30+ 种语言，不用注册就能拿到可编辑文稿；需要字幕时，Pro 能把同一份转写导出成带时间轴的 SRT，而不用你手动对时间。它还和站内字幕工具打通——转出来的 SRT 可以直接交给 srt-to-txt 或 vtt-to-txt 继续处理。",
+      },
+      {
+        heading: "追问：文件长度、语言与隐私",
+        body:
+          "文件能多长？免费版单文件不超过 5 分钟，每天 3 次；Pro 支持最长 60 分钟。支持哪些语言？上传后自动识别，按实际说话的语言输出 30+ 种。录音会被保存吗？音频只用于本次转写，不会被 ReelTranscript 留存；文稿只有在你登录并主动选择保存时才进入云端 Library。这就是 mp3 to text free 的完整边界：免费够日常，长文件和字幕导出交给 Pro。",
       },
     ],
     faqs: [
