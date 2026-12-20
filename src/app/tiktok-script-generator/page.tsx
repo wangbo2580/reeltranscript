@@ -187,6 +187,98 @@ export default function TikTokScriptGeneratorPage() {
           and respect the creator&apos;s rights instead of republishing their words.
         </p>
 
+        <h2>From a tiktok video to script: the three-step method</h2>
+        <p>
+          People who search “tiktok to script” usually want one of two things: the spoken words
+          pulled out of a video, or those words reshaped into a script they can film themselves.
+          This tiktok script generator handles both in one paste-link workflow:
+        </p>
+        <ol>
+          <li>Paste the public TikTok link. The generator transcribes the audio and keeps timestamps beside each spoken line when the source provides them.</li>
+          <li>Read the timestamped transcript and mark the hook, the middle turn, and the call to action — the times tell you exactly when each beat lands in the original.</li>
+          <li>Rewrite each beat into your own script with the template below, then film it. Copy and TXT download stay free, so the rewrite step is never paywalled.</li>
+        </ol>
+
+        <h2>A tiktok video to script example: transcript in, script out</h2>
+        <p>
+          Here is how one clip moves through this tiktok video to script workflow: the transcript
+          below is what the generator returns, and the script is what a creator keeps for filming.
+          The wording is a representative example of a short talking-head clip, not a claim about
+          any specific account.
+        </p>
+        <p className="text-sm font-semibold text-ink">Transcript with timestamps (generator output)</p>
+        <pre className="overflow-x-auto whitespace-pre rounded-lg border border-linesub bg-canvas p-3 text-sm">{`00:00 Hook: you are charging your phone wrong, and it costs you battery life
+00:05 Body: most people close every app before bed, but that actually makes
+            the phone work harder in the morning
+00:12 Proof: I left mine alone for a week and the battery health did not move
+00:16 CTA: follow and I will show you the two settings that matter`}</pre>
+        <p className="text-sm font-semibold text-ink">Script after rewriting (what you film)</p>
+        <pre className="overflow-x-auto whitespace-pre rounded-lg border border-linesub bg-canvas p-3 text-sm">{`HOOK (0-3s): Say the mistake out loud — “you are charging your phone wrong.”
+BODY (3-12s): One sentence of why it is wrong, then one sentence of proof from
+              your own week of testing. Cut every filler word.
+CLOSE (12-15s): Ask for the follow and name the next video’s topic.`}</pre>
+        <p>
+          Notice what changed: the hook got shorter and speaks to the viewer, the body keeps only
+          the claim and the proof, and the close asks for one specific action. The timestamps in
+          the transcript are what make the rewrite fast — you can jump back to the exact source
+          moment instead of scrubbing the whole video.
+        </p>
+
+        <h2>A copyable script rewrite template (hook, body, close)</h2>
+        <p>
+          Paste your transcript over this template and fill each slot in your own words:
+        </p>
+        <pre className="overflow-x-auto whitespace-pre rounded-lg border border-linesub bg-canvas p-3 text-sm">{`HOOK (first 3 seconds)
+  — State the mistake, the surprise, or the promise in one spoken line.
+  — Borrow the strongest phrase from the transcript, but say it to “you”.`
+}</pre>
+        <pre className="overflow-x-auto whitespace-pre rounded-lg border border-linesub bg-canvas p-3 text-sm">{`BODY (middle of the video)
+  — One claim, one piece of proof, one example — in that order.
+  — Keep the timing: if the original beat lands at 0:05, land yours early too.`
+}</pre>
+        <pre className="overflow-x-auto whitespace-pre rounded-lg border border-linesub bg-canvas p-3 text-sm">{`CLOSE (final 3 seconds)
+  — One action only: follow, comment a word, or watch the next video.
+  — Name what the viewer gets for doing it.`}</pre>
+        <p>
+          The template keeps the original video&apos;s pacing because you start from timestamped
+          words, not from memory. If a rewrite is for a client or a campaign, export the CSV or
+          JSON with the structure draft so the hook, problem, solution, proof, and CTA stay
+          attached to the source link.
+        </p>
+
+        <h2>Frequently asked questions about turning a TikTok into a script</h2>
+        <div>
+          <h3>Do I need the audio file to run a tiktok to script conversion?</h3>
+          <p>
+            No. The public TikTok link is enough — the generator fetches and transcribes the audio
+            server-side, so there is nothing to download or upload first.
+          </p>
+        </div>
+        <div>
+          <h3>Can I use the transcript as my script directly?</h3>
+          <p>
+            You can, but it reads like speech: filler, false starts, and jokes that depend on the
+            visuals. The three-step method and the template above turn that raw material into a
+            script you can perform in one take.
+          </p>
+        </div>
+        <div>
+          <h3>Do the timestamps survive into my rewritten script?</h3>
+          <p>
+            The transcript keeps them, and your rewrite can borrow them as beat markers. SRT and
+            VTT exports with full timing unlock on a paid plan; the free tier covers TXT copy and
+            download.
+          </p>
+        </div>
+        <div>
+          <h3>Is the tiktok script generator free enough for daily rewriting?</h3>
+          <p>
+            The free tier generates 3 scripts per day from public videos up to 5 minutes, which
+            covers a daily posting habit. Existing paid plans raise the limits without changing
+            the paste-link workflow.
+          </p>
+        </div>
+
         <h2>Frequently asked questions</h2>
         {FAQ.map((item) => (
           <div key={item.q}>
