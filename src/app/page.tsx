@@ -319,7 +319,15 @@ export default function HomePage() {
                   >
                     tiktok subtitle download free
                   </Link>{" "}
-                  page generates SRT or VTT directly.
+                  page generates SRT or VTT directly. For the plain conversion
+                  itself, the{" "}
+                  <Link
+                    href="/tiktok-video-to-text-converter"
+                    className="font-semibold text-irislight hover:underline"
+                  >
+                    tiktok video to text converter
+                  </Link>{" "}
+                  turns one public link into editable text with no sign-up.
                 </p>
               </div>
             </div>
