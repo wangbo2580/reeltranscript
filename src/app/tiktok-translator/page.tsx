@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { SeoLanding } from "@/components/sections/SeoLanding";
 import { safeJsonLd } from "@/lib/json-ld";
 import { PUBLIC_FEATURES } from "@/lib/site";
@@ -217,6 +218,13 @@ export default function TikTokTranslatorPage() {
           Ready to try it? Paste a public TikTok link into the translator at the top of this page —
           the same engine transcribes the audio, translates each timestamped line, and hands you
           the text or the bilingual SRT in one run.
+        </p>
+
+        <p>
+          If Russian is your source language, the dedicated page for
+          {" "}
+          <Link href="/translate-tiktok-from-russian" className="text-irislight">translate tiktok from russian audio</Link>{" "}
+          walks through the same workflow with Russian-specific review tips for names, slang, and numbers.
         </p>
       </SeoLanding>
     </>

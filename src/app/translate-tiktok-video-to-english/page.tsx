@@ -66,7 +66,7 @@ export default function TranslateTikTokToEnglishPage() {
           <li>Copy the English text or export bilingual subtitles for an editor or reviewer.</li>
         </ol>
         <p>
-          If you only need the source-language words, use the <Link href="/" className="text-irislight">TikTok transcript generator</Link>. For another target language, use the broader <Link href="/tiktok-translator" className="text-irislight">TikTok Translator</Link> instead of creating a separate near-duplicate workflow. When the reviewed lines are destined for a video editor, the <Link href="/tiktok-subtitle-downloader" className="text-irislight">tiktok subtitle download</Link> exports them as timed SRT or VTT caption files.
+          If you only need the source-language words, use the <Link href="/" className="text-irislight">TikTok transcript generator</Link>. For another target language, use the broader <Link href="/tiktok-translator" className="text-irislight">TikTok Translator</Link> instead of creating a separate near-duplicate workflow. When the reviewed lines are destined for a video editor, the <Link href="/tiktok-subtitle-downloader" className="text-irislight">tiktok subtitle download</Link> exports them as timed SRT or VTT caption files. If the source video is specifically Russian speech, the page on how to <Link href="/translate-tiktok-from-russian" className="text-irislight">translate tiktok from russian audio</Link> covers that language pair in detail.
         </p>
 
         <h2>Choosing between a one-time translation and ongoing work</h2>
