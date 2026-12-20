@@ -29,6 +29,18 @@ const FAQ = [
     q: "Which subtitle formats are free to download?",
     a: "TXT is free on every result and needs no signup. Timed SRT and VTT files require timestamps in the transcription and unlock with Pro or a transcription paid for with minute credits.",
   },
+  {
+    q: "How many TikTok subtitle downloads can I do for free?",
+    a: "Three free transcriptions per day, each on videos up to five minutes long. TXT downloads of those results are unlimited — the daily quota applies to generating the subtitles, not to saving the text.",
+  },
+  {
+    q: "Do I need an account to download TikTok subtitles for free?",
+    a: "No. Paste a public TikTok video link and download the TXT file without signing up. An account is only needed if you buy Pro or minute credits for timestamped SRT and VTT files.",
+  },
+  {
+    q: "When would a free TikTok subtitle download ever cost money?",
+    a: "Only when you need timing. TXT stays free on every result; SRT and VTT exports carry per-caption timestamps and unlock with Pro ($8/month or $59/year) or a transcription paid for with minute credits.",
+  },
 ];
 
 export default function TikTokSubtitleDownloaderPage() {
@@ -122,6 +134,44 @@ export default function TikTokSubtitleDownloaderPage() {
             TikTok video-to-text converter
           </Link>{" "}
           covers the same job from a video-to-text angle — both free, with TXT copy and download.
+        </p>
+
+        <h2>Is the TikTok subtitle download really free?</h2>
+        <p>
+          Yes — the free tiktok subtitle download is the default experience on this page, not a
+          trial. Transcribing a public TikTok video costs nothing and needs no account: paste the
+          link above, select Create Subtitles, and download the TXT file. The free tier follows the
+          site's standing quota — three free transcriptions per day, each covering videos up to
+          five minutes — and the allowance resets daily. There is no watermark, no per-download
+          charge, and no credit card required.
+        </p>
+
+        <h2>What free and paid each get you</h2>
+        <ul>
+          <li>
+            <strong>Free, every result:</strong> a clean TXT download of the spoken words, with no
+            signup and no watermark, on any public video up to five minutes long.
+          </li>
+          <li>
+            <strong>Free, daily allowance:</strong> three free transcriptions per day. When the
+            allowance is used up, it returns the next day — you are never billed silently.
+          </li>
+          <li>
+            <strong>Paid, timestamped files:</strong> SRT and VTT downloads carry per-caption
+            timing and unlock with Pro — $8/month or $59/year — or with a transcription paid for
+            using minute credits (a 200-minute pack is $4.99).
+          </li>
+          <li>
+            <strong>Paid, longer and repeated work:</strong> Pro handles source files up to 60
+            minutes, a batch workspace for up to 10 URLs at once, and an unlimited saved transcript
+            library, within the monthly Pro allowance of 300 transcripts or 900 transcription
+            minutes, whichever is reached first.
+          </li>
+        </ul>
+        <p>
+          If you only need readable text to quote or edit, the free tier already covers it. Pay
+          only when you need captions timed against the video or you are processing videos at a
+          volume the daily free quota cannot carry.
         </p>
 
         <h2>Frequently asked questions</h2>
