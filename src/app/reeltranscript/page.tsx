@@ -66,9 +66,9 @@ const FAQ: { q: string; a: React.ReactNode; aText: string }[] = [
   },
   {
     q: "Do you store my video or transcript?",
-    a: "No. The source media is fetched to produce the transcript and is not retained. Transcripts are saved to your Library only if you are signed in and choose to save them. Operational metrics are daily aggregate counters only — they never store a URL, transcript text, account id, email, or raw IP address.",
+    a: "Cloud providers process media temporarily for transcription. Saving a transcript to your Library is optional. We record usage and billing details. Visit analytics require your consent.",
     aText:
-      "No. The source media is fetched to produce the transcript and is not retained. Transcripts are saved to your Library only if you are signed in and choose to save them. Operational metrics are daily aggregate counters only — they never store a URL, transcript text, account id, email, or raw IP address.",
+      "Cloud providers process media temporarily for transcription. Saving a transcript to your Library is optional. We record usage and billing details. Visit analytics require your consent.",
   },
   {
     q: "Can I get timestamps and subtitle files?",
@@ -314,6 +314,18 @@ export default function ReelTranscriptGuidePage() {
         <h2>Related tool guides</h2>
         <ul>
           <li>
+            <Link href="/guides/reel-transcript" className="text-irislight">
+              How to transcribe a Reel
+            </Link>{" "}
+            — find the spoken words when the post caption only gives a summary.
+          </li>
+          <li>
+            <Link href="/reeltranscript-review" className="text-irislight">
+              Our ReelTranscript review
+            </Link>{" "}
+            — see what to check before quoting a speaker or exporting subtitles.
+          </li>
+          <li>
             <Link href="/instagram-transcript-generator" className="text-irislight">
               Instagram Transcript Generator
             </Link>{" "}
@@ -331,10 +343,7 @@ export default function ReelTranscriptGuidePage() {
         <h2>Privacy and honest limits</h2>
         <p>
           Only publicly viewable videos are supported, and we never ask for platform
-          credentials. The source media is fetched to produce the transcript and is not
-          retained; transcripts are stored only when a signed-in user explicitly saves them to
-          the Library. Operational metrics are daily aggregate counters only — they never store
-          a URL, transcript text, account id, email, or raw IP address.
+          credentials. Cloud providers process media temporarily for transcription. Saving a transcript to your Library is optional. We record usage and billing details. Visit analytics require your consent.
         </p>
         <p>
           Transcripts are AI-generated — expect the usual machine-transcription mistakes on

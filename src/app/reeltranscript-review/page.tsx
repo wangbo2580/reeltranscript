@@ -68,7 +68,7 @@ const FAQ: Faq[] = [
   },
   {
     q: "What does the tool do with my data?",
-    a: "Fetched audio is temporary: ownership checks and a 30-minute time-to-live delete it, with a one-day bucket lifecycle rule as a backstop. Transcripts stay on your device unless you explicitly save them to your Library, and operational metrics are daily aggregate counters that never store a URL, transcript text, account id, email, or raw IP address.",
+    a: "Cloud providers process media temporarily for transcription. Saving a transcript to your Library is optional. We record usage and billing details. Visit analytics require your consent.",
   },
 ];
 
@@ -169,7 +169,7 @@ export default function ReelTranscriptReviewPage() {
         <section className="px-6 py-[72px]">
           <article className="legal-prose mx-auto max-w-[760px]">
             <p>
-              Almost every "ReelTranscript review" you can find online is an affiliate page that
+              Almost every &quot;ReelTranscript review&quot; you can find online is an affiliate page that
               earns a commission and has never run a video through the product. This page is the
               opposite: a first-party evaluation written by the team that maintains it, with the
               conflicts of interest stated instead of hidden. We have an obvious incentive to
@@ -220,8 +220,7 @@ export default function ReelTranscriptReviewPage() {
                 summarized away, which is what makes audits and quote checks practical.
               </li>
               <li>
-                <strong>Private defaults:</strong> transcripts stay on your device unless you
-                explicitly save them; fetched audio is deleted on a 30-minute time-to-live.
+                <strong>Private defaults:</strong> cloud processing is temporary. You decide what to save to your Library.
               </li>
             </ul>
 

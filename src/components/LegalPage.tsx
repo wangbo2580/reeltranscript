@@ -7,7 +7,7 @@ export function LegalPage({ source }: { source: string }) {
     <>
       <Header />
       <main className="mx-auto max-w-3xl px-6 py-16 sm:py-24">
-        <div className="legal-prose">
+        <div className="legal-prose [overflow-wrap:anywhere]">
           <Markdown source={source} />
         </div>
       </main>

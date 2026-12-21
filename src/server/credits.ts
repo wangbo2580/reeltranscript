@@ -462,7 +462,11 @@ export async function canAccessCreditJob(
 ): Promise<boolean> {
   if (!creditJobId) return false;
   const row = await env.DB.prepare(
-    `SELECT 1 FROM credit_jobs WHERE id = ?1 AND user_id = ?2 LIMIT 1`,
+    `SELECT 1 FROM credit_jobs WHERE id = ?1 AND user_id = ?2
+        AND NOT EXISTS (SELECT 1 FROM credit_reservation_allocations a
+          JOIN credit_grants g ON g.id = a.grant_id
+          WHERE a.reservation_id = credit_jobs.reservation_id AND g.status IN ('refunded','disputed'))
+        LIMIT 1`,
   )
     .bind(creditJobId, userId)
     .first();
@@ -477,7 +481,10 @@ export async function claimCreditTranslation(
   if (!creditJobId) return false;
   const result = await env.DB.prepare(
     `UPDATE credit_jobs SET translation_used = 1
-      WHERE id = ?1 AND user_id = ?2 AND translation_used = 0`,
+      WHERE id = ?1 AND user_id = ?2 AND translation_used = 0
+        AND NOT EXISTS (SELECT 1 FROM credit_reservation_allocations a
+          JOIN credit_grants g ON g.id = a.grant_id
+          WHERE a.reservation_id = credit_jobs.reservation_id AND g.status IN ('refunded','disputed'))`,
   )
     .bind(creditJobId, userId)
     .run();

@@ -1,33 +1,20 @@
 "use client";
+import { balances, resetLabel, submitMedia, type Balances } from "@/lib/client-job";
+import { bringToStudio, createTrial } from "@/lib/studio";
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import {
-  currentFunnelAttribution,
-  failureCategory,
-  trackEvent,
-  trackReturningUse,
-} from "@/lib/analytics";
+import { currentFunnelAttribution, failureCategory, trackEvent, trackReturningUse } from "@/lib/analytics";
 import { PRICE, RESULT_DISCLAIMER } from "@/lib/site";
-import {
-  loadHistory,
-  addHistory,
-  clearHistory,
-  hasPriorDayHistory,
-  type HistoryItem,
-} from "@/lib/history";
+import { loadHistory, addHistory, clearHistory, hasPriorDayHistory, type HistoryItem } from "@/lib/history";
 import { useAuth } from "@/lib/useAuth";
 import { analyzeTranscript, detectPlatform, type ScriptAnalysis } from "@/lib/script-analysis";
 import { ScriptAnalysisPanel } from "@/components/results/ScriptAnalysisPanel";
 import { TranscriptBody, type TranscriptViewMode } from "@/components/results/TranscriptBody";
 import { parseSocialUrl } from "@/lib/media-url";
 import { transcriptSegmentsToSubtitle } from "@/lib/transcript-subtitles";
-import {
-  TRANSLATION_LANGUAGES,
-  type TranslatedSegment,
-  type TranslationLanguage,
-} from "@/lib/translation";
+import { TRANSLATION_LANGUAGES, type TranslatedSegment, type TranslationLanguage } from "@/lib/translation";
 import type { SavedTranslationDraft } from "@/lib/saved-translation";
 import { TranslationPanel } from "@/components/results/TranslationPanel";
 import { TranscriptFeedback } from "@/components/feedback/TranscriptFeedback";
@@ -47,6 +34,11 @@ import {
 
 type TranscriptResult = {
   transcript: string;
+  revision?: number;
+  originalTranscript?: string;
+  originalTimestamps?: TranscriptResult["timestamps"];
+  timing?: "available" | "review" | "unavailable";
+  chargedMinutes?: number;
   language?: string;
   timestamps?: Array<{ start: number; end: number; text: string }>;
   durationSec?: number;
@@ -74,6 +66,9 @@ type TranslationResult = {
 
 type UsageInfo = {
   plan?: "free" | "pro";
+  credits?: Balances["credits"];
+  resetAt?: string;
+  remainingSeconds?: number;
   pro?: boolean;
   dailyLimit?: number;
   usedToday?: number;
@@ -84,10 +79,20 @@ type Status = "idle" | "loading" | "error" | "done";
 
 type LibrarySaveResponse = { id?: string; duplicate?: boolean; error?: string };
 
-async function postLibrarySave(payload: Pick<
-  PendingLibrarySave,
-  "sourceUrl" | "platform" | "transcript" | "language" | "timestamps" | "analysis"
->): Promise<LibrarySaveResponse> {
+async function postLibrarySave(
+  payload: Pick<
+    PendingLibrarySave,
+    | "sourceUrl"
+    | "platform"
+    | "transcript"
+    | "language"
+    | "timestamps"
+    | "analysis"
+    | "creditJobId"
+    | "originalTranscript"
+    | "originalTimestamps"
+  >,
+): Promise<LibrarySaveResponse> {
   const response = await fetch("/api/library", {
     method: "POST",
     credentials: "include",
@@ -162,8 +167,12 @@ export function TranscribeTool({
   const [translationStatus, setTranslationStatus] = useState<Status>("idle");
   const [translationError, setTranslationError] = useState("");
   const [translationFailureReason, setTranslationFailureReason] = useState<string | null>(null);
-  // undefined = checking/not checked; null = balance lookup failed.
-  const [availableCreditMinutes, setAvailableCreditMinutes] = useState<number | null | undefined>(undefined);
+  const [options, toggleOptions] = useState(false);
+  const [sound, setSound] = useState("auto");
+  const [subtitles, wantSubtitles] = useState(false);
+  const [remember, keep] = useState(false);
+  const [resumeMessage, resume] = useState("");
+  const busy = useRef(false);
   const [translationResult, setTranslationResult] = useState<TranslationResult | null>(null);
   const [savedTranslationLanguage, setSavedTranslationLanguage] = useState<TranslationLanguage | null>(null);
   const [upgradeRecovery, setUpgradeRecovery] = useState<{
@@ -173,12 +182,9 @@ export function TranscribeTool({
   } | null>(null);
   const [technicalRecovery, setTechnicalRecovery] = useState<string | null>(null);
   const [usage, setUsage] = useState<UsageInfo | null>(null);
-  const [limitNotice, setLimitNotice] = useState<"quota" | "duration" | null>(null);
   const [upgradeNudgeDismissed, setUpgradeNudgeDismissed] = useState(false);
   const resumedSave = useRef(false);
   const resumedPaidWorkflow = useRef(false);
-  const resumedSourceUrl = useRef<string | null>(null);
-  const resumedUseCredits = useRef(false);
   const formRef = useRef<HTMLFormElement>(null);
 
   const isExtractor = mode === "script";
@@ -195,23 +201,21 @@ export function TranscribeTool({
           : compact
             ? "seo_page"
             : "hero");
-  const idPrefix = isExtractor
-    ? "ext"
-    : isSubtitle
-      ? "sub"
-      : isTranslator
-        ? "tr"
-        : compact
-          ? "seo"
-          : "hero";
+  const idPrefix = isExtractor ? "ext" : isSubtitle ? "sub" : isTranslator ? "tr" : compact ? "seo" : "hero";
   const showHistory = !compact;
 
   useEffect(() => {
     // History is intentionally browser-only and loaded after hydration.
     if (!showHistory) return;
-    const timer = window.setTimeout(() => setHistory(loadHistory()), 0);
-    return () => window.clearTimeout(timer);
-  }, [showHistory]);
+    const timer = window.setTimeout(() => {
+      try {
+        const enabled = localStorage.getItem("rt-history-opt") === "1";
+        keep(enabled);
+        setHistory(enabled ? loadHistory().filter((h) => h.owner === (auth.userId || "guest")) : []);
+      } catch {}
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [showHistory, auth.userId]);
 
   useEffect(() => {
     // Daily free allowance comes from the server so the displayed count matches
@@ -228,26 +232,11 @@ export function TranscribeTool({
     return () => controller.abort();
   }, []);
 
-  useEffect(() => {
-    if (!isTranslator || !auth.authenticated || auth.plan === "pro" ||
-      (translationFailureReason !== "daily_limit" && translationFailureReason !== "translation_size_limit")) return;
-    const controller = new AbortController();
-    void fetch("/api/billing/status", {
-      credentials: "include",
-      cache: "no-store",
-      signal: controller.signal,
-    }).then(async (response) => {
-      if (!response.ok) throw new Error("Credit balance is unavailable");
-      const body = (await response.json()) as { credits?: { availableMinutes?: number } };
-      const minutes = body.credits?.availableMinutes;
-      if (!controller.signal.aborted) {
-        setAvailableCreditMinutes(typeof minutes === "number" && Number.isFinite(minutes) ? Math.max(0, minutes) : null);
-      }
-    }).catch((cause: unknown) => {
-      if (!(cause instanceof DOMException && cause.name === "AbortError")) setAvailableCreditMinutes(null);
-    });
-    return () => controller.abort();
-  }, [auth.authenticated, auth.plan, isTranslator, translationFailureReason]);
+  function refreshBalance() {
+    void balances()
+      .then(setUsage)
+      .catch(() => {});
+  }
 
   useEffect(() => {
     if (auth.loading || !auth.authenticated || resumedSave.current) return;
@@ -257,6 +246,9 @@ export function TranscribeTool({
     void Promise.resolve().then(async () => {
       setResult({
         transcript: pending.transcript,
+        creditJobId: pending.creditJobId,
+        originalTranscript: pending.originalTranscript,
+        originalTimestamps: pending.originalTimestamps,
         language: pending.language,
         timestamps: pending.timestamps,
       });
@@ -276,15 +268,22 @@ export function TranscribeTool({
       try {
         const body = await postLibrarySave(pending);
         if (pending.translationDraft) {
-          if (!body.id) throw new Error("The transcript was saved, but its Library ID was not returned. The bilingual draft was not saved.");
+          if (!body.id)
+            throw new Error(
+              "The transcript was saved, but its Library ID was not returned. The bilingual draft was not saved.",
+            );
           await putTranslationDraft(body.id, pending.translationDraft);
           setSavedTranslationLanguage(pending.translationDraft.targetLanguage);
         }
         clearPendingLibrarySave();
         setSavedLibraryId(body.id ?? "saved");
-        setSaveMessage(pending.translationDraft
-          ? "Transcript and edited bilingual draft saved to your Library."
-          : body.duplicate ? "Already saved in your Library." : "Saved to your Library.");
+        setSaveMessage(
+          pending.translationDraft
+            ? "Transcript and edited bilingual draft saved to your Library."
+            : body.duplicate
+              ? "Already saved in your Library."
+              : "Saved to your Library.",
+        );
         trackEvent("library_save", {
           platform: pending.platform,
           surface: track,
@@ -326,15 +325,13 @@ export function TranscribeTool({
           cache: "no-store",
         }).catch(() => null);
         if (!response?.ok) return;
-        const billing = (await response.json().catch(() => null)) as
-          | { credits?: { availableMinutes?: number } }
-          | null;
+        const billing = (await response.json().catch(() => null)) as {
+          credits?: { availableMinutes?: number };
+        } | null;
         availableCreditMinutes = billing?.credits?.availableMinutes ?? 0;
       }
       if (!active || !canResumePaidSingleWorkflow(auth.plan, availableCreditMinutes)) return;
       resumedPaidWorkflow.current = true;
-      resumedSourceUrl.current = pending.sourceUrl ?? null;
-      resumedUseCredits.current = auth.plan !== "pro";
       trackEvent("paid_workflow_resumed", {
         workflow_mode: "single",
         failure_reason: pending.failureReason,
@@ -348,15 +345,33 @@ export function TranscribeTool({
       window.history.replaceState(null, "", `${cleanUrl.pathname}${cleanUrl.search}${cleanUrl.hash}`);
       timer = window.setTimeout(() => {
         setUrl(pending.sourceUrl ?? "");
-        setSaveMessage("Payment is confirmed — retrying the video you brought to checkout.");
-        formRef.current?.requestSubmit();
+        resume("Your input is ready. Review your allowance and start when you’re ready.");
+        try {
+          const saved = JSON.parse(sessionStorage.getItem("rt-return") || "null");
+          if (
+            saved?.url === pending.sourceUrl &&
+            saved.at > Date.now() - 900000 &&
+            (!saved.owner || saved.owner === auth.userId)
+          ) {
+            setTargetLanguage(saved.language);
+            if (saved.result) {
+              setResult(saved.result);
+              setSourceUrl(saved.url);
+              setAnalysis(analyzeTranscript(saved.result.transcript, saved.result.timestamps));
+              setStatus("done");
+              resume("Your edited version is ready. Translate below without transcribing it again.");
+            }
+          }
+          sessionStorage.removeItem("rt-return");
+        } catch {}
+        refreshBalance();
       }, 0);
     })();
     return () => {
       active = false;
       if (timer !== undefined) window.clearTimeout(timer);
     };
-  }, [auth.authenticated, auth.loading, auth.plan, auth.planKind, pathname, track]);
+  }, [auth.authenticated, auth.loading, auth.plan, auth.planKind, auth.userId, pathname, track]);
 
   function resetView() {
     setViewMode(defaultViewMode);
@@ -375,14 +390,12 @@ export function TranscribeTool({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const submittedUrl = resumedSourceUrl.current ?? url;
-    const useCredits = resumedUseCredits.current;
-    resumedSourceUrl.current = null;
-    resumedUseCredits.current = false;
+    if (busy.current) return;
+    const submittedUrl = url;
+    resume("");
     setError("");
     setUpgradeRecovery(null);
     setTechnicalRecovery(null);
-    setLimitNotice(null);
     setUpgradeNudgeDismissed(false);
     setResult(null);
     setAnalysis(null);
@@ -391,7 +404,6 @@ export function TranscribeTool({
     setTranslationStatus("idle");
     setTranslationError("");
     setTranslationFailureReason(null);
-    setAvailableCreditMinutes(undefined);
     setTranslationResult(null);
     setSavedTranslationLanguage(null);
     resetView();
@@ -423,20 +435,19 @@ export function TranscribeTool({
       return;
     }
 
+    busy.current = true;
     setStatus("loading");
     const startedAt = performance.now();
     trackEvent("transcript_submit", { ...baseEvent, outcome: "started" });
 
     try {
-      const res = await fetch("/api/transcribe", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          url: parsedUrl.url,
-          workflowMode: "single",
-          useCredits,
-          attribution: currentFunnelAttribution(pathname),
-        }),
+      const res = await submitMedia({
+        url: parsedUrl.url,
+        workflowMode: "single",
+        subtitles: isSubtitle || isTranslator || subtitles,
+        languageHint: sound === "en" ? "en" : undefined,
+        complexAudio: sound === "mixed",
+        attribution: currentFunnelAttribution(pathname),
       });
       const body = (await res.json().catch(() => null)) as (TranscriptResult & TranscriptError) | null;
       if (!res.ok) {
@@ -447,18 +458,19 @@ export function TranscribeTool({
             : "Transcription failed. Please try another link.");
         setStatus("error");
         setError(message);
-        if (res.status === 429 || body?.stage === "quota") {
-          setLimitNotice("quota");
-          setUsage((current) =>
-            current && !current.pro ? { ...current, remaining: 0 } : current,
-          );
-        } else if (body?.stage === "duration_gate") {
-          setLimitNotice("duration");
-        }
-        if (["provider_download_failed", "provider_task_failed", "request_timeout", "poll_timeout", "network_error"].includes(body?.reason ?? "")) {
+        refreshBalance();
+        if (
+          [
+            "provider_download_failed",
+            "provider_task_failed",
+            "request_timeout",
+            "poll_timeout",
+            "network_error",
+          ].includes(body?.reason ?? "")
+        ) {
           setTechnicalRecovery(body?.reason ?? "unknown");
         }
-        if ((body?.upgradeEligible || body?.creditPackEligible) && body.reason) {
+        if (auth.plan !== "pro" && (body?.upgradeEligible || body?.creditPackEligible) && body.reason) {
           setUpgradeRecovery({
             reason: body.reason,
             proEligible: Boolean(body.upgradeEligible),
@@ -482,15 +494,7 @@ export function TranscribeTool({
       setSourceUrl(parsedUrl.url);
       setAnalysis(nextAnalysis);
       setStatus("done");
-      setUsage((current) =>
-        current && !current.pro
-          ? {
-              ...current,
-              usedToday: (current.usedToday ?? 0) + 1,
-              remaining: Math.max(0, (current.remaining ?? 0) - 1),
-            }
-          : current,
-      );
+      refreshBalance();
       const eventContext = {
         ...baseEvent,
         provider: data.telemetry?.provider ?? "unknown",
@@ -506,19 +510,23 @@ export function TranscribeTool({
       trackEvent("analysis_viewed", {
         ...eventContext,
         outcome: "viewed",
-        evidence_coverage: Object.values(nextAnalysis).filter((item) => item.method === "matched")
-          .length / 5,
+        evidence_coverage: Object.values(nextAnalysis).filter((item) => item.method === "matched").length / 5,
       });
 
-      const priorHistory = loadHistory();
-      trackReturningUse(hasPriorDayHistory(priorHistory));
-      const nextHistory = addHistory({
-        url: parsedUrl.url,
-        transcript: data.transcript,
-        language: data.language,
-        timestamps: data.timestamps,
-      });
-      if (showHistory) setHistory(nextHistory);
+      if (remember && showHistory) {
+        const owner = auth.userId || "guest";
+        trackReturningUse(hasPriorDayHistory(loadHistory().filter((item) => item.owner === owner)));
+        setHistory(
+          addHistory({
+            url: parsedUrl.url,
+            transcript: data.transcript,
+            language: data.language,
+            timestamps: data.timestamps,
+            creditJobId: data.creditJobId,
+            owner,
+          }).filter((item) => item.owner === owner),
+        );
+      }
 
       if (isTranslator) await translateCurrentResult(data, targetLanguage);
     } catch {
@@ -531,13 +539,12 @@ export function TranscribeTool({
         outcome: "failed",
         failure_reason: failureCategory(message),
       });
+    } finally {
+      busy.current = false;
     }
   }
 
-  async function translateCurrentResult(
-    data: TranscriptResult,
-    requestedLanguage: TranslationLanguage,
-  ) {
+  async function translateCurrentResult(data: TranscriptResult, requestedLanguage: TranslationLanguage) {
     const eventContext = {
       platform: data.telemetry?.platform ?? "unknown",
       provider: data.telemetry?.provider ?? "unknown",
@@ -556,6 +563,21 @@ export function TranscribeTool({
       });
       return;
     }
+    if (data.timestamps.length > 400 || data.timestamps.reduce((n, s) => n + s.text.length, 0) > 80000) {
+      setTranslationStatus("error");
+      setTranslationFailureReason("segment_limit");
+      setTranslationError(
+        "Translate at most 400 segments and 80,000 characters at once. Shorten your source first.",
+      );
+      return;
+    }
+    if (translationResult?.targetLanguage === requestedLanguage && translationStatus === "done") return;
+    if (
+      translationResult &&
+      translationResult.targetLanguage !== requestedLanguage &&
+      !window.confirm("Changing language starts another translation. Keep the current version by cancelling.")
+    )
+      return;
     setTranslationStatus("loading");
     setSavedTranslationLanguage(null);
     setTranslationError("");
@@ -582,11 +604,37 @@ export function TranscribeTool({
       });
       responseStatus = translationResponse.status;
       const translationBody = (await translationResponse.json().catch(() => null)) as
-        | (TranslationResult & TranscriptError)
-        | null;
+        (TranslationResult & TranscriptError) | null;
       if (!translationResponse.ok || !translationBody?.translatedSegments?.length) {
-        responseReason = translationBody?.reason ?? (translationResponse.ok ? "empty_translation" : undefined);
+        responseReason =
+          translationBody?.reason ?? (translationResponse.ok ? "empty_translation" : undefined);
         throw new Error(translationBody?.error || "Translation did not return aligned subtitle segments.");
+      }
+      if (remember && showHistory) {
+        const owner = auth.userId || "guest";
+        const source = loadHistory().find(
+          (h) =>
+            h.owner === owner &&
+            h.transcript === data.transcript &&
+            h.creditJobId === data.creditJobId &&
+            h.url === (data === result ? sourceUrl : parseSocialUrl(url)?.url),
+        );
+        if (source) {
+          const { translatedSegments, targetLanguage, provider } = translationBody;
+          setHistory(
+            addHistory({
+              url: source.url,
+              transcript: data.transcript,
+              timestamps: data.timestamps,
+              language: data.language,
+              originalTranscript: data.originalTranscript,
+              originalTimestamps: data.originalTimestamps,
+              creditJobId: data.creditJobId,
+              owner,
+              translation: { translatedSegments, targetLanguage, provider },
+            }).filter((h) => h.owner === owner),
+          );
+        }
       }
       setTranslationResult(translationBody);
       setTranslationStatus("done");
@@ -599,16 +647,21 @@ export function TranscribeTool({
         outcome: "succeeded",
       });
     } catch (translationCause) {
-      const message = translationCause instanceof TypeError
-        ? "Couldn't reach the translation service. Please try again."
-        : translationCause instanceof Error
-        ? translationCause.message
-        : "Translation failed. Please try again.";
-      const reason = responseReason ?? (translationCause instanceof TypeError
-        ? "network"
-        : failureCategory(message, responseStatus));
+      const message =
+        translationCause instanceof TypeError
+          ? "Couldn't reach the translation service. Please try again."
+          : translationCause instanceof Error
+            ? translationCause.message
+            : "Translation failed. Please try again.";
+      const reason =
+        responseReason ??
+        (translationCause instanceof TypeError ? "network" : failureCategory(message, responseStatus));
       setTranslationStatus("error");
-      setTranslationError(message);
+      setTranslationError(
+        responseReason === "translation_size_limit"
+          ? "Free translation covers 15,000 characters. Eligible paid jobs support 80,000 characters and 400 segments."
+          : message,
+      );
       setTranslationFailureReason(reason);
       trackEvent("translation_failed", {
         ...eventContext,
@@ -624,6 +677,21 @@ export function TranscribeTool({
     if (!sourceUrl || !translationFailureReason) return;
     const parsedUrl = parseSocialUrl(sourceUrl);
     if (!parsedUrl) return;
+    try {
+      sessionStorage.setItem(
+        "rt-return",
+        JSON.stringify({
+          at: Date.now(),
+          url: parsedUrl.url,
+          owner: auth.userId,
+          language: targetLanguage,
+          result,
+        }),
+      );
+    } catch {
+      setTranslationError("Download your edits before leaving. Device storage is unavailable.");
+      return;
+    }
     rememberPendingWorkflow({
       kind: "single",
       returnPath: pathname,
@@ -640,23 +708,14 @@ export function TranscribeTool({
     router.push(`/?checkout=${plan}#pricing`);
   }
 
-  function continueTranslationWithExistingCredits() {
-    if (!sourceUrl || !availableCreditMinutes || availableCreditMinutes <= 0) return;
-    const parsedUrl = parseSocialUrl(sourceUrl);
-    if (!parsedUrl) return;
-    resumedSourceUrl.current = parsedUrl.url;
-    resumedUseCredits.current = true;
-    trackEvent("credit_translation_continue_click", {
-      platform: parsedUrl.platform,
-      surface: track,
-      workflow_mode: "single",
-      failure_reason: translationFailureReason ?? undefined,
-    });
-    formRef.current?.requestSubmit();
-  }
-
   function continueToUpgrade(plan: "monthly" | "credits_200") {
     const parsedUrl = parseSocialUrl(url);
+    try {
+      sessionStorage.setItem(
+        "rt-return",
+        JSON.stringify({ at: Date.now(), url: parsedUrl?.url, owner: auth.userId, language: targetLanguage }),
+      );
+    } catch {}
     if (!parsedUrl || !upgradeRecovery) return;
     if (plan === "monthly" && !upgradeRecovery.proEligible) return;
     if (plan === "credits_200" && !upgradeRecovery.creditPackEligible) return;
@@ -678,6 +737,7 @@ export function TranscribeTool({
 
   function viewHistory(item: HistoryItem) {
     setResult({
+      ...item,
       transcript: item.transcript,
       language: item.language,
       timestamps: item.timestamps,
@@ -686,11 +746,11 @@ export function TranscribeTool({
     setAnalysis(analyzeTranscript(item.transcript, item.timestamps));
     setStatus("done");
     setError("");
-    setLimitNotice(null);
     setSaveMessage("");
     setSavedLibraryId(null);
-    setTranslationResult(null);
-    setTranslationStatus("idle");
+    setTranslationResult(item.translation ?? null);
+    if (item.translation) setTargetLanguage(item.translation.targetLanguage);
+    setTranslationStatus(item.translation ? "done" : "idle");
     setTranslationFailureReason(null);
     setSavedTranslationLanguage(null);
     resetView();
@@ -714,6 +774,9 @@ export function TranscribeTool({
         transcript: result.transcript,
         language: result.language,
         timestamps: result.timestamps,
+        creditJobId: result.creditJobId,
+        originalTranscript: result.originalTranscript,
+        originalTimestamps: result.originalTimestamps,
         analysis,
       });
       setSavedLibraryId(body.id ?? "saved");
@@ -751,9 +814,15 @@ export function TranscribeTool({
         transcript: result.transcript,
         language: result.language,
         timestamps: result.timestamps,
+        creditJobId: result.creditJobId,
+        originalTranscript: result.originalTranscript,
+        originalTimestamps: result.originalTimestamps,
         analysis,
       });
-      if (!body.id) throw new Error("The transcript was saved, but its Library ID was not returned. The bilingual draft was not saved.");
+      if (!body.id)
+        throw new Error(
+          "The transcript was saved, but its Library ID was not returned. The bilingual draft was not saved.",
+        );
       libraryId = body.id;
       setSavedLibraryId(libraryId);
     }
@@ -776,6 +845,8 @@ export function TranscribeTool({
       transcript: result.transcript,
       language: result.language,
       timestamps: result.timestamps,
+      originalTranscript: result.originalTranscript,
+      originalTimestamps: result.originalTimestamps,
       analysis,
       translationDraft,
     });
@@ -792,7 +863,6 @@ export function TranscribeTool({
     setUrl("");
     setStatus("idle");
     setError("");
-    setLimitNotice(null);
     setResult(null);
     setAnalysis(null);
     setSourceUrl("");
@@ -907,10 +977,7 @@ export function TranscribeTool({
         const subtitle = transcriptSegmentsToSubtitle(result.timestamps, format);
         downloadBlob(
           new Blob([subtitle], {
-            type:
-              format === "srt"
-                ? "application/x-subrip;charset=utf-8"
-                : "text/vtt;charset=utf-8",
+            type: format === "srt" ? "application/x-subrip;charset=utf-8" : "text/vtt;charset=utf-8",
           }),
           `tiktok-subtitles.${format}`,
         );
@@ -965,11 +1032,55 @@ export function TranscribeTool({
   }
 
   // SRT/VTT export is a paid unlock: Pro accounts, or a credit-funded transcription.
-  const subtitleExportUnlocked = auth.plan === "pro" || Boolean(result?.creditJobId);
+  const subtitleExportUnlocked =
+    isSubtitle ||
+    auth.plan === "pro" ||
+    Boolean(result?.creditJobId) ||
+    (usage?.credits?.availableMinutes ?? 0) > 0;
+  function revise(transcript: string, timestamps: NonNullable<TranscriptResult["timestamps"]>) {
+    if (!result) return;
+    const next = {
+      ...result,
+      originalTranscript: result.originalTranscript ?? result.transcript,
+      originalTimestamps: result.originalTimestamps ?? result.timestamps,
+      transcript,
+      timestamps,
+      revision: (result.revision ?? 1) + 1,
+    };
+    setResult(next);
+    setAnalysis(analyzeTranscript(transcript, timestamps));
+    setTranslationResult(null);
+    setTranslationStatus("idle");
+    setTranslationFailureReason(null);
+    setSavedLibraryId(null);
+    setSavedTranslationLanguage(null);
+    setSaveMessage("Updated this version. Save to keep it in your Library.");
+    if (remember && showHistory) {
+      const owner = auth.userId || "guest";
+      setHistory(
+        addHistory({
+          url: sourceUrl,
+          owner,
+          transcript,
+          timestamps,
+          language: next.language,
+          creditJobId: next.creditJobId,
+          originalTranscript: next.originalTranscript,
+          originalTimestamps: next.originalTimestamps,
+        }).filter((h) => h.owner === owner),
+      );
+    }
+  }
 
   const transcriptBlock = result ? (
     <TranscriptBody
+      key={sourceUrl + (result.originalTranscript ?? result.transcript)}
       transcript={result.transcript}
+      creditJobId={result.creditJobId}
+      freeSubtitles={isSubtitle}
+      originalTranscript={result.originalTranscript}
+      originalSegments={result.originalTimestamps}
+      onRevision={revise}
       segments={result.timestamps}
       idPrefix={idPrefix}
       mode={viewMode}
@@ -983,9 +1094,10 @@ export function TranscribeTool({
     />
   ) : null;
 
-  const analysisBlock = analysis && !isSubtitle && !isTranslator ? (
-    <ScriptAnalysisPanel analysis={analysis} onSeek={handleSeek} />
-  ) : null;
+  const analysisBlock =
+    analysis && !isSubtitle && !isTranslator ? (
+      <ScriptAnalysisPanel analysis={analysis} onSeek={handleSeek} />
+    ) : null;
 
   return (
     <div className="relative z-10 w-full">
@@ -999,13 +1111,11 @@ export function TranscribeTool({
           htmlFor={`${idPrefix}-video-url`}
           className="mb-2.5 block text-[11px] font-bold uppercase tracking-[0.1em] text-irislight"
         >
-          Video URL
+          {pathname === "/" ? "Public TikTok link" : "Video URL"}
         </label>
         <div
           className={`grid gap-2.5 sm:items-center ${
-            isTranslator
-              ? "sm:grid-cols-[minmax(0,1fr)_180px_220px]"
-              : "sm:grid-cols-[minmax(0,1fr)_220px]"
+            isTranslator ? "sm:grid-cols-[minmax(0,1fr)_180px_220px]" : "sm:grid-cols-[minmax(0,1fr)_220px]"
           }`}
         >
           <input
@@ -1013,7 +1123,11 @@ export function TranscribeTool({
             type="url"
             inputMode="url"
             value={url}
-            onChange={(e) => setUrl(e.target.value)}
+            disabled={status === "loading"}
+            onChange={(e) => {
+              setUrl(e.target.value);
+              setUpgradeRecovery(null);
+            }}
             placeholder={placeholder}
             aria-label="Video URL"
             className="min-h-12 min-w-0 w-full rounded-lg border-[1.5px] border-line bg-canvas/90 px-4 text-base text-body outline-none transition focus:border-iris focus:shadow-[0_0_0_3px_rgba(99,102,241,0.15)]"
@@ -1040,85 +1154,132 @@ export function TranscribeTool({
           <button
             type="submit"
             disabled={status === "loading" || translationStatus === "loading"}
-            className="inline-flex min-h-12 w-full items-center justify-center whitespace-nowrap rounded-lg border border-irislight/35 bg-iris px-5 text-[15px] font-semibold text-white transition-colors hover:bg-irisdeep disabled:opacity-60"
+            className="inline-flex min-h-[50px] w-full items-center justify-center whitespace-nowrap rounded-lg border border-irislight/35 bg-iris px-5 text-[15px] font-semibold text-white transition-colors hover:bg-irisdeep disabled:opacity-60"
           >
             {translationStatus === "loading"
               ? "Translating…"
               : status === "loading"
-              ? "Transcribing…"
-              : isExtractor
-                ? "Extract Script — Free"
-                : isSubtitle
-                  ? "Create Subtitles — Free"
-                  : isTranslator
-                    ? "Translate TikTok — Free"
-                    : "Transcribe Now — Free"}
+                ? "Transcribing…"
+                : isExtractor
+                  ? "Extract Script — Free"
+                  : isSubtitle
+                    ? "Create Subtitles — Free"
+                    : isTranslator
+                      ? "Translate TikTok — Free"
+                      : "Get my transcript"}
           </button>
         </div>
+        <button
+          type="button"
+          className="mt-1 flex min-h-11 w-full items-center justify-between text-sm text-body sm:hidden"
+          aria-expanded={options}
+          onClick={() => toggleOptions(!options)}
+        >
+          <span>Speech, timing &amp; history</span>
+          <span>{options ? "−" : "+"}</span>
+        </button>
+        <div
+          className={`mt-2 ${options ? "flex" : "hidden sm:flex"} flex-wrap items-center gap-x-4 text-left text-[13px] text-body`}
+        >
+          <label className="flex min-h-11 items-center gap-2">
+            Speech
+            <select
+              className="min-h-11 max-w-full bg-canvas px-2 text-body"
+              value={sound}
+              onChange={(e) => setSound(e.target.value)}
+            >
+              <option value="auto">Auto-detect</option>
+              <option value="en">Clear English</option>
+              <option value="mixed">Mixed or noisy</option>
+            </select>
+          </label>
+          {!isTranslator && !isSubtitle && (
+            <label className="flex min-h-11 items-center gap-2">
+              <input type="checkbox" checked={subtitles} onChange={(e) => wantSubtitles(e.target.checked)} />
+              Prioritize subtitle timing
+            </label>
+          )}
+          {showHistory && (
+            <label className="flex min-h-11 items-center gap-2">
+              <input
+                type="checkbox"
+                checked={remember}
+                onChange={(e) => {
+                  const enabled = e.target.checked;
+                  keep(enabled);
+                  try {
+                    localStorage.setItem("rt-history-opt", enabled ? "1" : "0");
+                    if (!enabled) setHistory(clearHistory());
+                  } catch {
+                    keep(false);
+                  }
+                }}
+              />
+              Keep history on this device
+            </label>
+          )}
+        </div>
       </form>
-
-      {usage && !usage.pro ? (
-        <p className="mt-2 text-xs text-muted" role="status">
-          {`Free today: ${Math.max(0, usage.remaining ?? 0)} of ${usage.dailyLimit ?? 3} transcriptions left`}
-          {" · "}
-          <Link
-            href="/#pricing"
-            onClick={() =>
-              trackEvent("upgrade_cta_click", { plan: "credits_200", location: "tool_usage_line" })
-            }
-            className="text-irislight underline decoration-dotted underline-offset-2"
-          >
-            Need more? See upgrade options
-          </Link>
+      <p role="status" className="mt-3 text-sm leading-6 text-muted">
+        {usage?.pro
+          ? `Pro · ${usage.remaining} videos and ${Math.floor((usage.remainingSeconds ?? 0) / 60)} min remaining this month`
+          : usage
+            ? `${usage.remaining} of ${usage.dailyLimit ?? 3} free today per IP · Up to 5 min each`
+            : "No sign-up · 3 free per IP per day · Up to 5 min each"}
+        {!!usage?.credits?.availableMinutes && (
+          <>
+            {" "}
+            · {usage.credits.availableMinutes} pack minutes left{" "}
+            {usage.credits.nextExpiryAt &&
+              "· Next expiry " + new Date(usage.credits.nextExpiryAt).toLocaleDateString()}
+          </>
+        )}
+        {(usage?.remaining === 0 || (usage?.pro && usage.remainingSeconds === 0)) && (
+          <> · Resets {resetLabel(usage.resetAt)}</>
+        )}
+      </p>
+      {resumeMessage && (
+        <p role="status" className="mt-2 text-sm text-irislight">
+          {resumeMessage}
         </p>
-      ) : null}
+      )}
 
+      {result && status === "done" && (
+        <p className="my-2 text-sm text-irislight" role="status">
+          {!!result.chargedMinutes && `Charged ${result.chargedMinutes} pack minute(s). `}
+          {!result.timestamps?.length
+            ? "Timing unavailable. You can still edit, copy and download TXT."
+            : result.timing === "review"
+              ? "Review long subtitle lines against the recording."
+              : ""}
+        </p>
+      )}
       {status === "error" && (
         <div className="mt-3" role="alert">
           <p className="text-sm text-red-400">{error}</p>
-          {limitNotice ? (
-            <div className="mt-3 rounded-xl border border-irislight/35 bg-iris/[0.08] p-4 text-left">
-              <p className="text-sm font-semibold text-ink">
-                {limitNotice === "quota"
-                  ? "You've used all 3 free transcriptions for today"
-                  : "Free transcriptions cover videos up to 5 minutes"}
-              </p>
-              <p className="mt-1 text-xs leading-5 text-muted">
-                {limitNotice === "quota"
-                  ? `Your free allowance resets tomorrow. Keep going with a one-time 200-minute pack — ${PRICE.creditPack} — or Pro at ${PRICE.proMonthly}/month (${PRICE.proAnnual}/year).`
-                  : `Longer videos need a paid plan: a one-time 200-minute pack is ${PRICE.creditPack}, or Pro is ${PRICE.proMonthly}/month (${PRICE.proAnnual}/year).`}
-              </p>
-              <div className="mt-3">
-                <Link
-                  href="/#pricing"
-                  onClick={() =>
-                    trackEvent("upgrade_cta_click", { plan: "credits_200", location: "free_limit_notice" })
-                  }
-                  className="inline-flex min-h-10 items-center justify-center rounded-lg bg-iris px-4 text-sm font-semibold text-white transition hover:bg-irisdeep"
-                >
-                  See plans and pricing
-                </Link>
-              </div>
-            </div>
-          ) : null}
           {upgradeRecovery ? (
             <div className="mt-3 rounded-xl border border-irislight/35 bg-iris/[0.08] p-4 text-left">
               <p className="text-sm font-semibold text-ink">Keep this video and continue after payment</p>
               <p className="mt-1 text-xs leading-5 text-muted">
-                This task has not completed and will not use paid minutes. We keep the public video URL
-                in this browser tab and retry it only after payment is confirmed. One-time credits cover
-                single videos; Pro also includes batch work.
+                This task has not completed and will not use paid minutes. We keep the public video URL in
+                this browser tab. Review it after checkout and choose when to continue. No automatic retry.
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {upgradeRecovery.creditPackEligible ? (
-                  <button type="button" onClick={() => continueToUpgrade("credits_200")}
-                    className="inline-flex min-h-10 items-center justify-center rounded-lg bg-iris px-4 text-sm font-semibold text-white transition hover:bg-irisdeep">
+                  <button
+                    type="button"
+                    onClick={() => continueToUpgrade("credits_200")}
+                    className="inline-flex min-h-10 items-center justify-center rounded-lg bg-iris px-4 text-sm font-semibold text-white transition hover:bg-irisdeep"
+                  >
                     One-time 200 minutes — {PRICE.creditPack}
                   </button>
                 ) : null}
                 {upgradeRecovery.proEligible ? (
-                  <button type="button" onClick={() => continueToUpgrade("monthly")}
-                    className="inline-flex min-h-10 items-center justify-center rounded-lg border border-iris/50 px-4 text-sm font-semibold text-irislight transition hover:bg-iris/[0.08]">
+                  <button
+                    type="button"
+                    onClick={() => continueToUpgrade("monthly")}
+                    className="inline-flex min-h-10 items-center justify-center rounded-lg border border-iris/50 px-4 text-sm font-semibold text-irislight transition hover:bg-iris/[0.08]"
+                  >
                     Pro subscription — {PRICE.proMonthlyPerMo}
                   </button>
                 ) : null}
@@ -1129,13 +1290,17 @@ export function TranscribeTool({
             <div className="mt-3 rounded-xl border border-line bg-surface p-4 text-left">
               <p className="text-sm font-semibold text-ink">The video was not transcribed</p>
               <p className="mt-1 text-xs leading-5 text-muted">
-                You were not charged for this failed attempt. Retry the public link once, or use an audio file if the media host keeps blocking access.
+                You were not charged for this failed attempt. Retry the public link once, or use an audio file
+                if the media host keeps blocking access.
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={() => {
-                    trackEvent("transcription_recovery_retry", { surface: track, failure_reason: technicalRecovery });
+                    trackEvent("transcription_recovery_retry", {
+                      surface: track,
+                      failure_reason: technicalRecovery,
+                    });
                     formRef.current?.requestSubmit();
                   }}
                   className="inline-flex min-h-10 items-center rounded-lg border border-iris/50 px-4 text-sm font-semibold text-irislight transition hover:bg-iris/[0.08]"
@@ -1144,7 +1309,12 @@ export function TranscribeTool({
                 </button>
                 <Link
                   href="/tools/mp3-to-text"
-                  onClick={() => trackEvent("transcription_recovery_upload_click", { surface: track, failure_reason: technicalRecovery })}
+                  onClick={() =>
+                    trackEvent("transcription_recovery_upload_click", {
+                      surface: track,
+                      failure_reason: technicalRecovery,
+                    })
+                  }
                   className="inline-flex min-h-10 items-center rounded-lg border border-line px-4 text-sm font-semibold text-body transition hover:border-iris"
                 >
                   Upload an audio file
@@ -1156,7 +1326,10 @@ export function TranscribeTool({
       )}
 
       {status === "done" && result && (
-        <div id="transcript-result" className="mt-4 rounded-2xl border border-line bg-surface/95 p-4 text-left shadow-[0_24px_80px_rgba(0,0,0,0.2)] backdrop-blur-xl sm:p-6">
+        <div
+          id="transcript-result"
+          className="mt-4 rounded-2xl border border-line bg-surface/95 p-4 text-left shadow-[0_24px_80px_rgba(0,0,0,0.2)] backdrop-blur-xl sm:p-6"
+        >
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs font-semibold uppercase tracking-[0.07em] text-irislight">
               {isExtractor
@@ -1316,7 +1489,10 @@ export function TranscribeTool({
                   </a>
                 )}
                 {savedLibraryId ? (
-                  <Link href="/library" className="rounded-lg border border-iris/50 px-3.5 py-2 text-xs font-semibold text-irislight">
+                  <Link
+                    href="/library"
+                    className="rounded-lg border border-iris/50 px-3.5 py-2 text-xs font-semibold text-irislight"
+                  >
                     Open Library
                   </Link>
                 ) : null}
@@ -1329,10 +1505,14 @@ export function TranscribeTool({
                 </button>
               </div>
             </div>
-            {saveMessage ? <p className="mt-2 text-xs text-muted" role="status">{saveMessage}</p> : null}
+            {saveMessage ? (
+              <p className="mt-2 text-xs text-muted" role="status">
+                {saveMessage}
+              </p>
+            ) : null}
           </div>
 
-          {!subtitleExportUnlocked && !upgradeNudgeDismissed ? (
+          {!subtitleExportUnlocked && !!result.timestamps?.length && !upgradeNudgeDismissed ? (
             <div className="mb-5 rounded-xl border border-iris/30 bg-iris/[0.06] p-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="max-w-xl">
@@ -1366,15 +1546,15 @@ export function TranscribeTool({
 
           {isSubtitle ? (
             <p className="mb-3 rounded-lg border border-amber-300/20 bg-amber-300/[0.06] px-3 py-2 text-xs leading-5 text-muted">
-              Source type: AI transcription of the public video audio. Review names, music-heavy
-              sections, and overlapping speech before publishing.
+              Source type: AI transcription of the public video audio. Review names, music-heavy sections, and
+              overlapping speech before publishing.
             </p>
           ) : null}
 
           {isTranslator ? (
             <p className="mb-3 rounded-lg border border-amber-300/20 bg-amber-300/[0.06] px-3 py-2 text-xs leading-5 text-muted">
-              Source type: AI transcription plus machine translation. Text shown inside the video
-              frames is not translated. Review slang, names, claims, and calls to action.
+              Source type: AI transcription plus machine translation. Text shown inside the video frames is
+              not translated. Review slang, names, claims, and calls to action.
             </p>
           ) : null}
 
@@ -1396,26 +1576,40 @@ export function TranscribeTool({
               {analysisBlock}
             </>
           )}
-
-          {!isTranslator && result.telemetry?.platform === "tiktok" && result.timestamps?.length ? (
-            <section className="mt-5 rounded-xl border border-iris/30 bg-iris/[0.06] p-4" aria-label="Continue to translation">
+          {(!isTranslator || translationStatus === "idle") &&
+          (detectPlatform(sourceUrl) === "tiktok" || result.creditJobId || usage?.pro) &&
+          result.timestamps?.length ? (
+            <section
+              className="mt-5 rounded-xl border border-iris/30 bg-iris/[0.06] p-4"
+              aria-label="Continue to translation"
+            >
               <h2 className="text-sm font-semibold text-ink">Continue with the same transcript</h2>
               <p className="mt-1 text-xs leading-5 text-muted">
-                Translate these timed words without transcribing the video again. Review both
-                languages before copying or exporting subtitles. Free translation: one video per day.
+                Translate these timed words without transcribing the video again. Review both languages before
+                copying or exporting subtitles. Free translation: one video per day.
               </p>
-              {translationStatus !== "done" ? (
+              {translationStatus !== "done" || usage?.pro ? (
                 <div className="mt-3 flex flex-wrap items-end gap-2">
                   <label className="min-w-40 text-xs font-medium text-muted">
                     Translate to
-                    <select value={targetLanguage} onChange={(event) => setTargetLanguage(event.target.value as TranslationLanguage)}
-                      className="mt-1 block min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-sm text-body">
-                      {TRANSLATION_LANGUAGES.map((language) => <option key={language} value={language}>{language}</option>)}
+                    <select
+                      value={targetLanguage}
+                      onChange={(event) => setTargetLanguage(event.target.value as TranslationLanguage)}
+                      className="mt-1 block min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-sm text-body"
+                    >
+                      {TRANSLATION_LANGUAGES.map((language) => (
+                        <option key={language} value={language}>
+                          {language}
+                        </option>
+                      ))}
                     </select>
                   </label>
-                  <button type="button" disabled={translationStatus === "loading"}
+                  <button
+                    type="button"
+                    disabled={translationStatus === "loading"}
                     onClick={() => void translateCurrentResult(result, targetLanguage)}
-                    className="min-h-10 rounded-lg bg-iris px-4 text-sm font-semibold text-white disabled:opacity-60">
+                    className="min-h-10 rounded-lg bg-iris px-4 text-sm font-semibold text-white disabled:opacity-60"
+                  >
                     {translationStatus === "loading" ? "Translating…" : "Translate this result"}
                   </button>
                 </div>
@@ -1424,61 +1618,60 @@ export function TranscribeTool({
           ) : null}
 
           {translationStatus === "loading" ? (
-            <div className="mt-4 rounded-xl border border-iris/25 bg-iris/[0.06] p-4 text-sm text-muted" role="status">
+            <div
+              className="mt-4 rounded-xl border border-iris/25 bg-iris/[0.06] p-4 text-sm text-muted"
+              role="status"
+            >
               Translating each timed segment to {targetLanguage}…
             </div>
           ) : null}
           {translationStatus === "error" ? (
             <div className="mt-4" role="alert">
               <p className="text-sm text-red-400">{translationError}</p>
-              {isTranslator && result.timestamps?.length &&
+              {isTranslator &&
+              result.timestamps?.length &&
+              translationFailureReason !== "segment_limit" &&
               translationFailureReason !== "timestamps_unavailable" &&
               translationFailureReason !== "invalid_segments" &&
               translationFailureReason !== "invalid_target_language" &&
               translationFailureReason !== "translation_size_limit" &&
               translationFailureReason !== "daily_limit" &&
               translationFailureReason !== "credit_translation_used" ? (
-                <button type="button" onClick={() => void translateCurrentResult(result, targetLanguage)}
-                  className="mt-3 min-h-10 rounded-lg border border-iris/50 px-4 text-sm font-semibold text-irislight hover:bg-iris/[0.08]">
+                <button
+                  type="button"
+                  onClick={() => void translateCurrentResult(result, targetLanguage)}
+                  className="mt-3 min-h-10 rounded-lg border border-iris/50 px-4 text-sm font-semibold text-irislight hover:bg-iris/[0.08]"
+                >
                   Retry translation without transcribing again
                 </button>
               ) : null}
-              {isTranslator && auth.plan !== "pro" && !result?.creditJobId && sourceUrl &&
-              (translationFailureReason === "daily_limit" || translationFailureReason === "translation_size_limit") ? (
-                <div className="mt-3 rounded-xl border border-irislight/35 bg-iris/[0.08] p-4">
-                  <p className="text-sm font-semibold text-ink">Translate more videos after the free limit</p>
-                  <p className="mt-1 text-xs leading-5 text-muted">
-                    The one-time 200-minute pack includes one translation for each credit-funded transcript.
-                    Pro is for recurring work. Existing minutes can be used now; after a new purchase is
-                    confirmed, we will reopen this video. A paid-minute transcription is needed before translation.
-                  </p>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {auth.authenticated && availableCreditMinutes === undefined ? (
-                      <span className="text-xs text-muted">Checking your minute balance…</span>
-                    ) : availableCreditMinutes !== null && (availableCreditMinutes ?? 0) > 0 ? (
-                      <button type="button" onClick={continueTranslationWithExistingCredits}
-                        className="min-h-10 rounded-lg bg-iris px-4 text-sm font-semibold text-white hover:bg-irisdeep">
-                        Use my minute credits
-                      </button>
-                    ) : !auth.authenticated || availableCreditMinutes === 0 ? (
-                      <button type="button" onClick={() => continueTranslationToUpgrade("credits_200")}
-                        className="min-h-10 rounded-lg bg-iris px-4 text-sm font-semibold text-white hover:bg-irisdeep">
-                        One-time 200 minutes — {PRICE.creditPack}
-                      </button>
-                    ) : (
-                      <Link href="/account" className="text-xs font-semibold text-irislight underline">
-                        Check your balance before buying more minutes
-                      </Link>
-                    )}
-                    <button type="button" onClick={() => continueTranslationToUpgrade("monthly")}
-                      className="min-h-10 rounded-lg border border-iris/50 px-4 text-sm font-semibold text-irislight hover:bg-iris/[0.08]">
-                      Pro subscription — {PRICE.proMonthlyPerMo}
-                    </button>
-                  </div>
-                </div>
-              ) : null}
+              {isTranslator &&
+                auth.plan !== "pro" &&
+                !result.creditJobId &&
+                sourceUrl &&
+                (translationFailureReason === "daily_limit" ||
+                  translationFailureReason === "translation_size_limit") && (
+                  <button
+                    type="button"
+                    onClick={() => continueTranslationToUpgrade("monthly")}
+                    className="mt-2 min-h-11 text-irislight"
+                  >
+                    Review Pro translation options
+                  </button>
+                )}
             </div>
           ) : null}
+          {translationResult &&
+            isTranslator &&
+            usage?.pro &&
+            targetLanguage !== translationResult.targetLanguage && (
+              <button
+                className="mt-3 min-h-11 text-irislight"
+                onClick={() => void translateCurrentResult(result, targetLanguage)}
+              >
+                Translate current text to {targetLanguage}
+              </button>
+            )}
           {translationResult ? (
             <div className="mt-4">
               <TranslationPanel
@@ -1486,21 +1679,29 @@ export function TranscribeTool({
                 initialSegments={translationResult.translatedSegments}
                 targetLanguage={translationResult.targetLanguage}
                 initiallySaved={savedTranslationLanguage === translationResult.targetLanguage}
-                onSave={auth.authenticated
-                  ? (segments) => handleSaveTranslation({
-                      targetLanguage: translationResult.targetLanguage,
-                      segments,
-                    })
-                  : undefined}
-                signInHref={auth.authenticated
-                  ? undefined
-                  : `/api/auth/login?returnTo=${encodeURIComponent(`${pathname}#transcript-result`)}`}
-                onSignInSave={auth.authenticated
-                  ? undefined
-                  : (segments) => rememberSaveBeforeSignIn({
-                      targetLanguage: translationResult.targetLanguage,
-                      segments,
-                    })}
+                onSave={
+                  auth.authenticated
+                    ? (segments) =>
+                        handleSaveTranslation({
+                          targetLanguage: translationResult.targetLanguage,
+                          segments,
+                        })
+                    : undefined
+                }
+                signInHref={
+                  auth.authenticated
+                    ? undefined
+                    : `/api/auth/login?returnTo=${encodeURIComponent(`${pathname}#transcript-result`)}`
+                }
+                onSignInSave={
+                  auth.authenticated
+                    ? undefined
+                    : (segments) =>
+                        rememberSaveBeforeSignIn({
+                          targetLanguage: translationResult.targetLanguage,
+                          segments,
+                        })
+                }
                 analyticsProps={{
                   platform: "tiktok",
                   provider: translationResult.provider,
@@ -1511,7 +1712,21 @@ export function TranscribeTool({
             </div>
           ) : null}
 
-          {!isTranslator ? <ResearchPack key={sourceUrl + result.transcript} sources={[{ url: sourceUrl, status: "done", transcript: result.transcript, timestamps: result.timestamps, analysis }]} surface="single" /> : null}
+          {!isTranslator ? (
+            <ResearchPack
+              key={sourceUrl + result.transcript}
+              sources={[
+                {
+                  url: sourceUrl,
+                  status: "done",
+                  transcript: result.transcript,
+                  timestamps: result.timestamps,
+                  analysis,
+                },
+              ]}
+              surface="single"
+            />
+          ) : null}
 
           <TranscriptFeedback
             kind={isTranslator ? "translation" : "transcript"}
@@ -1537,19 +1752,70 @@ export function TranscribeTool({
                 Sign in & save
               </a>
             )}
-            <Link href="/library" className="rounded-lg border border-line px-3.5 py-2 text-xs font-medium text-muted">
+            <Link
+              href="/library"
+              className="rounded-lg border border-line px-3.5 py-2 text-xs font-medium text-muted"
+            >
               Open Library
             </Link>
-            <Link href="/batch" className="rounded-lg border border-line px-3.5 py-2 text-xs font-medium text-muted">
+            <Link
+              href="/batch"
+              className="rounded-lg border border-line px-3.5 py-2 text-xs font-medium text-muted"
+            >
               Compare up to 10 videos
             </Link>
-            <button type="button" onClick={startNextTranscript} className="rounded-lg border border-line px-3.5 py-2 text-xs font-medium text-muted">
+            <button
+              className="min-h-11 rounded-lg border border-line px-3 text-sm text-body"
+              onClick={() => {
+                try {
+                  sessionStorage.setItem(
+                    "rt-compare",
+                    JSON.stringify({
+                      at: Date.now(),
+                      owner: auth.userId,
+                      row: {
+                        url: sourceUrl,
+                        transcript: result.transcript,
+                        timestamps: result.timestamps,
+                        analysis,
+                        language: result.language,
+                        creditJobId: result.creditJobId,
+                        revision: result.revision ?? 1,
+                        status: "done",
+                      },
+                    }),
+                  );
+                  router.push("/batch");
+                } catch {
+                  setSaveMessage("Device storage is unavailable. Download your work before leaving.");
+                }
+              }}
+            >
+              Compare with another video
+            </button>
+            {createTrial && (
+              <button
+                type="button"
+                className="min-h-11 rounded-lg border border-iris/50 px-3 text-sm text-irislight"
+                onClick={() =>
+                  bringToStudio(
+                    [{ url: sourceUrl, text: result.transcript, revision: result.revision ?? 1 }],
+                    router.push,
+                  )
+                }
+              >
+                Use in Create
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={startNextTranscript}
+              className="rounded-lg border border-line px-3.5 py-2 text-xs font-medium text-muted"
+            >
               Transcribe another
             </button>
           </div>
-          <p className="mt-4 border-t border-linesub pt-3 text-[11px] text-muted">
-            {RESULT_DISCLAIMER}
-          </p>
+          <p className="mt-4 border-t border-linesub pt-3 text-[11px] text-muted">{RESULT_DISCLAIMER}</p>
         </div>
       )}
 

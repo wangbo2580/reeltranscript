@@ -5,6 +5,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Shared transcript · ReelTranscript",
+  referrer: "no-referrer",
   robots: { index: false, follow: false },
 };
 

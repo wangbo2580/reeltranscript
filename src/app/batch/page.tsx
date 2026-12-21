@@ -1,3 +1,4 @@
+import { Modes } from "@/components/Modes";
 import type { Metadata } from "next";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
@@ -32,20 +33,22 @@ export default function BatchPage() {
   return (
     <>
       <Header />
-      <main className="mx-auto max-w-[1200px] px-6 py-12 sm:py-16">
-        <div className="mb-8 max-w-3xl">
-          <div className="text-xs font-bold uppercase tracking-[0.1em] text-irislight">Free evidence preview · Pro campaign workspace</div>
+      <main className="mx-auto max-w-[1200px] px-4 py-7 sm:px-6 sm:py-12">
+        <div className="mx-auto mb-5 max-w-3xl text-center">
+          <div className="text-xs font-bold uppercase tracking-[0.1em] text-irislight">
+            Research · Compare 2–3 sources free
+          </div>
           <h1 className="mt-2 text-3xl font-extrabold tracking-[-0.03em] text-ink sm:text-4xl">
-            Batch transcribe TikTok & Reel videos
+            Compare TikTok and Reel transcripts
           </h1>
           <p className="mt-3 text-base leading-7 text-muted">
-            Paste the public TikTok or Instagram Reel links you already collected. Transcribe each
-            one, compare what the scripts actually say, correct the draft against timestamp
-            evidence, and export a report that keeps gaps and failures visible.
+            Paste links, check the cost, then compare opening lines and supporting quotes. Export a CSV or a
+            research brief.
           </p>
         </div>
-        <ResearchExample />
+        <Modes active="Research" />
         <BatchWorkspace />
+        <ResearchExample />
       </main>
       <Footer />
     </>

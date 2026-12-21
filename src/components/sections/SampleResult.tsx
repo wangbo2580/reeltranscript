@@ -1,62 +1,128 @@
-import { TrackedLink } from "@/components/TrackedLink";
-
-const SAMPLE_LINES = [
-  { time: "0:00", text: "I used to lose the best customer questions after answering them." },
-  { time: "0:05", text: "Now I save one useful answer and turn it into a short product demo." },
-  { time: "0:11", text: "The question gives me the opening, and the answer gives me the steps." },
-  { time: "0:17", text: "I check the wording before sharing the clip with my team." },
-];
-
+"use client";
+import { useState } from "react";
+import { createTrial } from "@/lib/studio";
+import { trackEvent } from "@/lib/analytics";
 export function SampleResult() {
+  const [mode, pick] = useState("Transcript");
+  const [revised, edit] = useState(false);
+  const [notice, say] = useState("");
+  const text = `The drawer is ${revised ? "fifteen" : "fifty"} inches wide inside.`;
+  const tabs = ["Transcript", "Research", ...(createTrial ? ["Create"] : [])];
   return (
-    <section className="px-6 py-[72px]" aria-labelledby="sample-transcript-title">
-      <div className="mx-auto grid max-w-[1100px] gap-5 lg:grid-cols-[1.1fr_0.9fr]">
-        <div className="rounded-xl border border-line bg-surface p-6">
-          <div className="text-xs font-bold uppercase tracking-[0.08em] text-irislight">Example output · fictional video</div>
-          <h2 id="sample-transcript-title" className="mt-3 text-2xl font-bold tracking-[-0.03em] text-ink">
-            A TikTok transcript you can actually work with
-          </h2>
-          <p className="mt-3 text-sm leading-7 text-muted">
-            The tool turns speech from a reachable public video into editable text. Timestamps appear
-            when the transcription provider returns them; this example is illustrative, not a real
-            creator&apos;s video or a promise of perfect recognition.
-          </p>
-          <ol className="mt-5 space-y-3" aria-label="Illustrative timestamped transcript">
-            {SAMPLE_LINES.map((line) => (
-              <li key={line.time} className="grid grid-cols-[3rem_1fr] gap-3 border-t border-linesub pt-3 text-sm leading-6">
-                <span className="font-mono text-xs text-irislight">{line.time}</span>
-                <span className="text-body">{line.text}</span>
-              </li>
-            ))}
-          </ol>
+    <section id="example" className="mx-auto max-w-4xl scroll-mt-20 px-4 py-12">
+      <p className="text-xs font-bold uppercase tracking-widest text-irislight">
+        Original example · No minutes used
+      </p>
+      <h2 className="mb-5 mt-2 text-3xl font-bold tracking-tight text-ink">Will the divider fit?</h2>
+      <div className="overflow-hidden rounded-2xl border border-line bg-surface">
+        <div className="flex gap-2 border-b border-line px-3">
+          {tabs.map((t) => (
+            <button
+              key={t}
+              aria-pressed={mode === t}
+              className="min-h-12 border-b-2 border-transparent px-2 text-sm text-muted aria-pressed:border-irislight aria-pressed:text-ink sm:px-4"
+              onClick={() => {
+                pick(t);
+                trackEvent("example_viewed", { surface: t });
+              }}
+            >
+              {t}
+            </button>
+          ))}
         </div>
-        <div className="rounded-xl border border-linesub bg-canvas p-6">
-          <h3 className="text-lg font-bold text-ink">What happens after transcription?</h3>
-          <p className="mt-3 text-sm leading-7 text-body">
-            Check names and numbers against the video, then copy the spoken text or download TXT.
-            If timing is available, a minute pack or Pro can unlock SRT/VTT subtitle exports. You
-            choose whether to save a result to your Library.
-          </p>
-          <div className="mt-5 space-y-3 text-sm">
-            <TrackedLink
-              href="/tiktok-script-extractor"
-              eventName="workflow_path_click"
-              eventProps={{ source_page: "/", destination: "/tiktok-script-extractor", intent: "script_analysis", placement: "homepage_sample_result" }}
-              className="block rounded-lg border border-line p-3 text-irislight transition-colors hover:border-iris"
-            >
-              Need the hook, proof, and CTA? Inspect the script structure.
-            </TrackedLink>
-            <TrackedLink
-              href="/translate-tiktok-video-to-english"
-              eventName="workflow_path_click"
-              eventProps={{ source_page: "/", destination: "/translate-tiktok-video-to-english", intent: "translate_spoken_audio", placement: "homepage_sample_result" }}
-              className="block rounded-lg border border-line p-3 text-irislight transition-colors hover:border-iris"
-            >
-              Need English text? Translate the spoken audio.
-            </TrackedLink>
-          </div>
+        <div className="space-y-4 p-5 text-body sm:p-7">
+          {mode === "Transcript" ? (
+            <>
+              <p className="flex gap-4">
+                <span className="font-mono text-sm text-irislight">00:00</span>This divider looked right until
+                I shut the drawer.
+              </p>
+              <p className="flex gap-4">
+                <span className="font-mono text-sm text-irislight">00:04</span>
+                <span>
+                  The drawer is{" "}
+                  <strong className="rounded bg-iris/20 px-1 text-ink">
+                    {revised ? "fifteen" : "fifty"}
+                  </strong>{" "}
+                  inches wide inside.
+                </span>
+              </p>
+              <p className="text-sm text-muted">
+                The speaker said fifteen. Correct the measurement before quoting it.
+              </p>
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  className="min-h-11 rounded-lg bg-iris px-4 text-sm font-semibold text-white"
+                  onClick={() => {
+                    edit(!revised);
+                    say("");
+                  }}
+                >
+                  {revised ? "Restore first pass" : "Change fifty to fifteen"}
+                </button>
+                <button
+                  className="min-h-11 rounded-lg border border-line px-4 text-sm"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(text);
+                      say("Line copied");
+                    } catch {
+                      say("Select the line above to copy it.");
+                    }
+                  }}
+                >
+                  Copy line
+                </button>
+                <span role="status" className="text-xs">
+                  {notice}
+                </span>
+              </div>
+            </>
+          ) : mode === "Research" ? (
+            <>
+              <p>
+                <strong className="text-irislight">A · 00:00</strong> “This divider looked right until I shut
+                the drawer.”
+              </p>
+              <p>A problem opens the clip. Check the measurement at 00:04.</p>
+              <p>
+                <strong className="text-irislight">B · Timing unavailable</strong> “Grab a tape measure before
+                you order anything.”
+              </p>
+              <p>An instruction opens the clip. No dimensions are given.</p>
+              <a href="/batch" className="inline-block py-3 text-irislight">
+                Compare your own videos →
+              </a>
+            </>
+          ) : (
+            <>
+              <p>“Here’s where to put the tape measure.”</p>
+              <p className="text-muted">Close-up of the tape touching the inside edge.</p>
+              <p>“Measure from one inside wall to the other. Write that number down before you shop.”</p>
+              <a href="/create" className="inline-block py-3 text-irislight">
+                Start my script →
+              </a>
+            </>
+          )}
         </div>
       </div>
+      <p className="mt-3 text-sm text-muted">
+        Illustrative script written for this example. Check names and numbers against your recording.
+      </p>
+      <nav aria-label="Transcript tools" className="mt-3 flex flex-wrap gap-x-5 text-sm text-irislight">
+        <a className="py-3 hover:underline" href="/tiktok-transcript-with-timestamps">
+          Check timestamps
+        </a>
+        <a className="py-3 hover:underline" href="/tiktok-script-extractor">
+          Extract the script
+        </a>
+        <a className="py-3 hover:underline" href="/translate-tiktok-video-to-english">
+          Translate to English
+        </a>
+        <a className="py-3 hover:underline" href="/guides/real-tiktok-transcript">
+          How to verify a transcript
+        </a>
+      </nav>
     </section>
   );
 }

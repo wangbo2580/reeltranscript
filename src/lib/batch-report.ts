@@ -13,6 +13,7 @@ export type BatchReportRow = {
 const SECTION_KEYS: ScriptSectionKey[] = ["hook", "problem", "solution", "proof", "cta"];
 
 function csvCell(value: string): string {
+  if (/^[\s\uFEFF]*[=+@-]/u.test(value)) value = "'" + value;
   return `"${value.replaceAll('"', '""')}"`;
 }
 function evidenceTime(evidence: ScriptEvidence | undefined): string {
@@ -65,8 +66,7 @@ export function buildEvidenceMarkdown({
   const completed = rows.filter((row) => row.status === "done" && row.analysis && row.transcript);
   const failed = rows.filter((row) => row.status === "error");
   const matched = completed.reduce(
-    (sum, row) =>
-      sum + Object.values(row.analysis!).filter((item) => item.method !== "unresolved").length,
+    (sum, row) => sum + Object.values(row.analysis!).filter((item) => item.method !== "unresolved").length,
     0,
   );
   const coverage = completed.length

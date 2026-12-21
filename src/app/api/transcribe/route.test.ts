@@ -3,6 +3,8 @@ const mocks = vi.hoisted(() => ({
   pro: false,
   signedIn: false,
   availableCredits: 200,
+  used: vi.fn(async () => ({ count: 0, durationSeconds: 0 })),
+  consume: vi.fn(async () => ({ creditJobId: "entitled" })),
   mediaDurationSec: 30,
   refundFree: vi.fn(),
   refundPro: vi.fn(),
@@ -16,12 +18,17 @@ vi.mock("@/server/auth", () => ({ currentUser: async () => mocks.pro || mocks.si
 vi.mock("@/server/ratelimit", () => ({ reserveFreeSlot: mocks.reserveFree, refundDaily: mocks.refundFree }));
 vi.mock("@/server/credits", () => ({
   billableCreditMinutes: (seconds: number) => Math.ceil(seconds / 60),
-  consumeCreditReservation: vi.fn(),
+  consumeCreditReservation: mocks.consume,
   getCreditSummary: async () => ({ availableMinutes: mocks.availableCredits }),
   releaseCreditReservation: mocks.releaseCredits,
   reserveCreditMinutes: mocks.reserveCredits,
 }));
+vi.mock("@/server/receipts", () => ({
+  operationKey: async () => "key",
+  runOnce: async (_env: unknown, _id: string, work: () => Promise<Response>) => work(),
+}));
 vi.mock("@/server/usage", () => ({
+  monthlyUsed: mocks.used, PRO_MONTHLY_LIMIT: 300, PRO_MONTHLY_SECOND_LIMIT: 54000,
   billableDurationSeconds: Math.ceil, PRO_MONTHLY_MINUTE_LIMIT: 900,
   reserveProMonthly: async () => ({ month: "test-month" }), reserveProDuration: async () => 30,
   refundProMonthly: mocks.refundPro, releaseProDuration: vi.fn(),
@@ -73,7 +80,7 @@ it("uses paid minute credits when a signed-in user explicitly resumes a short vi
     method: "POST",
     body: JSON.stringify({
       url: "https://www.tiktok.com/@test/video/1234567890123456789",
-      useCredits: true,
+      useCredits: true, confirmedMinutes: 1, requestId: "test-operation-123456",
     }),
   }));
   expect(res.status).toBe(503); // Mock ASR has no key; reservation must be refunded.
@@ -88,7 +95,7 @@ it("does not allow anonymous callers to select paid minute credits", async () =>
     method: "POST",
     body: JSON.stringify({
       url: "https://www.tiktok.com/@test/video/1234567890123456789",
-      useCredits: true,
+      useCredits: true, confirmedMinutes: 1, requestId: "test-operation-123456",
     }),
   }));
   expect(res.status).toBe(401);
@@ -103,7 +110,7 @@ it("rejects an explicit credit request with no balance before resolving media", 
     method: "POST",
     body: JSON.stringify({
       url: "https://www.tiktok.com/@test/video/1234567890123456789",
-      useCredits: true,
+      useCredits: true, confirmedMinutes: 1, requestId: "test-operation-123456",
     }),
   }));
   expect(res.status).toBe(402);
@@ -173,7 +180,7 @@ it("does not apply the free duration cap to Pro users", async () => {
   expect(mocks.reserveFree).not.toHaveBeenCalled();
 });
 
-it("bills paid minute credits for signed-in users over the free duration cap", async () => {
+it("asks before spending minutes above the free duration cap", async () => {
   mocks.signedIn = true;
   mocks.mediaDurationSec = 600;
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -182,8 +189,68 @@ it("bills paid minute credits for signed-in users over the free duration cap", a
     method: "POST",
     body: JSON.stringify({ url: "https://www.tiktok.com/@test/video/1234567890123456789" }),
   }));
-  expect(res.status).toBe(503); // downstream ASR unavailable; credits were spent then released
-  expect(mocks.reserveCredits).toHaveBeenCalledWith({}, "test-user", 10);
-  expect(mocks.releaseCredits).toHaveBeenCalledTimes(1);
-  expect(mocks.refundFree).toHaveBeenCalledTimes(1); // free daily slot refunded when switching to credits
+  expect(res.status).toBe(400);
+  expect(await res.json()).toMatchObject({ requiredMinutes: 10, upgradeEligible: false });
+  expect(mocks.reserveCredits).not.toHaveBeenCalled();
+  expect(mocks.refundFree).toHaveBeenCalledTimes(1);
+});
+
+import * as router from "@/server/asr-router";
+
+const submit = (extra: Record<string, unknown>) => POST(new Request("https://reeltranscript.com/api/transcribe", {
+  method: "POST", body: JSON.stringify({
+    url: "https://www.tiktok.com/@test/video/1234567890123456789",
+    requestId: "test-operation-123456", ...extra,
+  }),
+}));
+const accepted = { useCredits: true, confirmedMinutes: 1 };
+
+it("does not spend an existing balance on the fourth daily request", async () => {
+  mocks.signedIn = true;
+  mocks.reserveFree.mockResolvedValueOnce({ ok: false, status: 429, reason: "daily", dailyLimit: 3 });
+  const response = await submit({});
+  expect(response.status).toBe(429);
+  expect(await response.json()).toMatchObject({ availableMinutes: 200, upgradeEligible: false });
+  expect(mocks.reserveCredits).not.toHaveBeenCalled();
+});
+it.each([
+  [{ useCredits: true }, 409, "credit_confirmation_required"],
+  [{ ...accepted, requestId: "short" }, 400, "request_id_required"],
+  [{ workflowMode: "batch", batchSize: 4 }, 402, "batch_limit"],
+] as const)("rejects invalid consent or batch before any reservation %j", async (body, status, reason) => {
+  mocks.signedIn = true;
+  const response = await submit(body);
+  expect(response.status).toBe(status);
+  expect(await response.json()).toMatchObject({ reason });
+  expect(mocks.reserveFree).not.toHaveBeenCalled();
+  expect(mocks.reserveCredits).not.toHaveBeenCalled();
+});
+it.each([[0, 422], [61, 409]])("rejects unknown or changed credit estimates before inference %s", async (duration, code) => {
+  mocks.signedIn = true;
+  mocks.mediaDurationSec = duration;
+  expect((await submit(accepted)).status).toBe(code);
+  expect(mocks.reserveCredits).not.toHaveBeenCalled();
+});
+it("does not let a high ceiling bypass the Pro allowance", async () => {
+  mocks.pro = true;
+  expect((await submit({ ...accepted, confirmedMinutes: 60 })).status).toBe(409);
+  expect(mocks.reserveCredits).not.toHaveBeenCalled();
+});
+it.each([30, 61])("settles only once within the approved ceiling after fallback %s", async durationSec => {
+  mocks.signedIn = true;
+  vi.spyOn(router, "routeAsr").mockResolvedValueOnce({
+    durationSec, transcript: "Hello", segments: [], engine: "fun-asr", timing: "unavailable", fallback: true,
+  });
+  const res = await submit(accepted);
+  expect(mocks.reserveCredits).toHaveBeenCalledTimes(1);
+  if (durationSec === 61) {
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({ requiredMinutes: 2 });
+    expect(mocks.releaseCredits).toHaveBeenCalledTimes(1);
+    expect(mocks.consume).not.toHaveBeenCalled();
+  } else {
+    expect(await res.json()).toMatchObject({ chargedMinutes: 1, creditJobId: "entitled" });
+    expect(mocks.consume).toHaveBeenCalledTimes(1);
+    expect(mocks.releaseCredits).not.toHaveBeenCalled();
+  }
 });

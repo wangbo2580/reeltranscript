@@ -82,6 +82,27 @@ export default function BlogIndexPage() {
             </Link>
           ))}
         </div>
+        <section aria-labelledby="more-guides" className="mt-10 border-t border-line pt-6">
+          <h2 id="more-guides" className="mb-3 text-lg font-bold text-ink">More transcription guides</h2>
+          <nav aria-labelledby="more-guides" className="grid gap-x-6 sm:grid-cols-2">
+            {[
+              ["/tiktok-transcript", "Read a verbatim TikTok transcript"],
+              ["/tiktok-script-generator", "Turn a TikTok into an editable script"],
+              ["/guides/reel-transcript", "Get a transcript from an Instagram Reel"],
+              ["/guides/translate-tiktok-from-russian", "Translate a Russian TikTok into English"],
+              ["/reeltranscript", "How ReelTranscript works"],
+              ["/reeltranscript-review", "Our review of accuracy and limits"],
+            ].map(([href, label]) => (
+              <Link
+                key={href}
+                href={href}
+                className="flex min-h-11 items-center text-sm text-irislight hover:underline"
+              >
+                {label}
+              </Link>
+            ))}
+          </nav>
+        </section>
       </main>
       <Footer />
     </>

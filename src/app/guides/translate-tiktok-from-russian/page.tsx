@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Header } from "@/components/layout/Header";
+import { Footer } from "@/components/layout/Footer";
 import { safeJsonLd } from "@/lib/json-ld";
 import { PUBLIC_FEATURES, SITE } from "@/lib/site";
 
@@ -114,14 +116,15 @@ export default function TranslateTikTokFromRussianGuidePage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
+      <Header />
       <main className="mx-auto w-full max-w-3xl px-4 py-12 sm:px-6">
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{H1}</h1>
-        <p className="mt-4 text-lg text-gray-600">
+        <p className="mt-4 text-lg text-muted">
           A five-step walkthrough for turning the spoken Russian audio in a public TikTok into an
           editable English transcript and bilingual subtitles — review every line against the source
           before you use it.
         </p>
-        <p className="mt-3 text-lg text-gray-600">
+        <p className="mt-3 text-lg text-muted">
           Quick answer: copy the public TikTok URL, paste it into the{" "}
           <Link href={TOOL_PATH} className="text-irislight">
             Russian → English translator
@@ -133,14 +136,14 @@ export default function TranslateTikTokFromRussianGuidePage() {
         <div className="mt-6">
           <Link
             href={TOOL_PATH}
-            className="inline-block rounded-lg bg-irislight px-5 py-3 text-sm font-semibold text-white"
+            className="inline-block rounded-lg bg-irisdeep px-5 py-3 text-sm font-semibold text-white"
           >
             Open the Russian → English Translator
           </Link>
         </div>
 
         <h2 className="mt-12 text-2xl font-bold">What you need before you start</h2>
-        <ul className="mt-3 list-disc space-y-1 pl-6 text-gray-700">
+        <ul className="mt-3 list-disc space-y-1 pl-6 text-body">
           <li>A public TikTok video with audible Russian speech</li>
           <li>
             The free{" "}
@@ -159,13 +162,13 @@ export default function TranslateTikTokFromRussianGuidePage() {
               <h3 className="text-lg font-semibold">
                 Step {index + 1} — {step.name}
               </h3>
-              <p className="mt-1 text-gray-700">{step.text}</p>
+              <p className="mt-1 text-body">{step.text}</p>
             </li>
           ))}
         </ol>
 
         <h2 className="mt-12 text-2xl font-bold">Review the English draft before you use it</h2>
-        <p className="mt-3 text-gray-700">
+        <p className="mt-3 text-body">
           Every translated line stays aligned to its timestamp, so you can replay the exact moment
           instead of trusting a detached paragraph. Names and brand terms often need transliteration
           instead of a word-for-word swap, numbers and prices deserve a second look because people
@@ -179,7 +182,7 @@ export default function TranslateTikTokFromRussianGuidePage() {
         </p>
 
         <h2 className="mt-12 text-2xl font-bold">Copy or export the result</h2>
-        <p className="mt-3 text-gray-700">
+        <p className="mt-3 text-body">
           Copy the English transcript straight into notes, briefs, or research files, or download
           subtitle files: a translated-only SRT for a clean English track, a bilingual SRT that
           keeps each Russian line beside its translation, or a WebVTT file for web players.
@@ -189,12 +192,12 @@ export default function TranslateTikTokFromRussianGuidePage() {
         {FAQ.map((item) => (
           <div key={item.q} className="mt-6">
             <h3 className="text-lg font-semibold">{item.q}</h3>
-            <p className="mt-1 text-gray-700">{item.a}</p>
+            <p className="mt-1 text-body">{item.a}</p>
           </div>
         ))}
 
         <h2 className="mt-12 text-2xl font-bold">Next steps</h2>
-        <ul className="mt-3 list-disc space-y-1 pl-6 text-gray-700">
+        <ul className="mt-3 list-disc space-y-1 pl-6 text-body">
           <li>
             See every spoken segment beside its source time in the{" "}
             <Link href="/tiktok-transcript-with-timestamps" className="text-irislight">
@@ -217,6 +220,7 @@ export default function TranslateTikTokFromRussianGuidePage() {
           </li>
         </ul>
       </main>
+      <Footer />
     </>
   );
 }

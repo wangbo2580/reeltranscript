@@ -128,7 +128,7 @@ function sentences(input: string): string[] {
     .map((part) => part.trim())
     .filter(Boolean)
     .flatMap(splitLongPart)
-    .slice(0, 80);
+    .slice(0, 2000);
 }
 
 function unresolved(): ScriptEvidence {
@@ -139,7 +139,7 @@ function evidenceParts(transcript: string, segments: SegmentLike[]): ScriptEvide
   const timestamped = segments
     .map((segment, segmentIndex) => ({ segment, segmentIndex }))
     .filter(({ segment }) => segment.text.trim().length > 0)
-    .slice(0, 80)
+    .slice(0, 2000)
     .map(({ segment, segmentIndex }) => ({
       text: segment.text.trim(),
       segmentIndex,
@@ -158,10 +158,7 @@ function findByWords(parts: ScriptEvidence[], words: string[]): ScriptEvidence |
   });
 }
 
-export function analyzeTranscript(
-  transcript: string,
-  segments: SegmentLike[] = [],
-): ScriptAnalysis {
+export function analyzeTranscript(transcript: string, segments: SegmentLike[] = []): ScriptAnalysis {
   const parts = evidenceParts(transcript, segments);
   const hook = parts[0] ?? unresolved();
   const cta = [...parts].reverse().find((part) => {
@@ -172,7 +169,16 @@ export function analyzeTranscript(
     hook,
     problem: findByWords(parts, PROBLEM_WORDS) ?? unresolved(),
     solution: findByWords(parts, SOLUTION_WORDS) ?? unresolved(),
-    proof: findByWords(parts, PROOF_WORDS) ?? unresolved(),
+    proof:
+      findByWords(
+        parts.filter(
+          (p) =>
+            !/\b(?:no|not|never|without|cannot|can['’]t|didn['’]t|doesn['’]t|isn['’]t)\b|没有|并非|不能|未能/i.test(
+              p.text,
+            ),
+        ),
+        PROOF_WORDS,
+      ) ?? unresolved(),
     cta: cta ?? unresolved(),
   };
 }

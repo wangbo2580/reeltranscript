@@ -57,7 +57,7 @@ it("records the free daily limit and returns a recoverable reason", async () => 
   expect(await response.json()).toMatchObject({
     reason: "daily_limit",
     upgradeEligible: true,
-    creditPackEligible: true,
+    creditPackEligible: false, // Packs cover their own jobs only, never a previous free one.
   });
   expect(mocks.funnel).toHaveBeenCalledWith({}, expect.objectContaining({
     event: "translation_failed", reason: "daily_limit", attribution,
@@ -83,5 +83,5 @@ it("treats the translation included with a credit-funded transcript as paid", as
   }));
   expect(response.status).toBe(200);
   expect(mocks.claimCreditTranslation).toHaveBeenCalledWith({}, "test-user", "credit-job-test");
-  expect(mocks.reserve).toHaveBeenCalledWith({}, expect.any(String), true);
+  expect(mocks.reserve).toHaveBeenCalledWith({}, expect.any(String), true, expect.any(Date));
 });

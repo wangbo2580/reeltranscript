@@ -1,149 +1,55 @@
-// Legal page content (from ship-compliance markdown).
-// Developer-facing "Implementation Notes" sections removed.
-// Backtick code spans removed to keep template literals valid.
-// ReelTranscript is operated by an individual based in China.
+// Public policy text shared by all six legal routes.
 
 export const PRIVACY_MD = `# Privacy Policy
 
-**Effective Date:** June 20, 2026
-**Last Updated:** September 13, 2026
+**Last Updated:** December 21, 2026
 
-This Privacy Policy describes how the individual operator of **ReelTranscript**, based in China ("we," "us," or "our"), collects, uses, and protects your information when you use **reeltranscript.com**.
+ReelTranscript is operated by an individual based in China. For privacy requests, email **privacy@reeltranscript.com**. This policy covers reeltranscript.com, including the web tools, Library and share links.
 
-## 1. Who We Are
+## What happens to a video?
 
-ReelTranscript is an AI-powered video transcription tool operated by an individual based in China. Where applicable law requires additional operator or registration information to be displayed, we will provide it on the website.
+- A link check can send the public URL to a resolver such as TikWM or a provider through RapidAPI to retrieve metadata, duration or media. We do not need your social platform password.
+- Transcription sends media to cloud services. Cloudflare runs the application and provides D1 database and R2 object storage. An upload may be made available to a processor through a temporary file link. Keep file links private.
+- Depending on language, timing needs, plan and availability, speech recognition may use Alibaba Cloud Model Studio (Fun-ASR), Cloudflare Workers AI (Whisper) or DeepInfra (Qwen3-ASR). If one route cannot handle a job, another provider may receive the media. Translation sends text to Alibaba Cloud (Qwen). Only use content you are permitted to process.
+- Tools marked as local process files in your browser. Choosing cloud transcription or translation sends the required input off the device.
 
-Contact for privacy matters: **privacy@reeltranscript.com**
+## Accounts, saving and sharing
 
-## 2. What We Collect
+Google sign-in provides an account identifier, email and name. We use these to authenticate you and associate purchases and saved items with your account. Creem handles payment details as Merchant of Record. We receive identifiers, transaction and subscription status, amounts and dates to grant access, reconcile payments and handle disputes.
 
-### 2.1 Information We Collect Automatically
+When you choose Save, Library data can include a source URL, title, transcript, edits, translation, timing, tags, analysis, job references and drafts. Saved items are private by default. **Anyone who obtains an enabled share link can read the current shared transcript, title, language, timing and source URL, including later edits.** Disable sharing or delete the item to stop future access. Copies other people have made cannot be recalled.
 
-**IP Address** — We use your IP address solely to enforce usage limits and prevent abuse. We store only a pseudonymous HMAC-based counter linked to a time window, not the raw IP address. We do not use this counter to build advertising profiles.
+## Usage, support and optional analytics
 
-**Usage Analytics** — We collect anonymized, aggregated data about how visitors use our site. See Section 4 (Third-Party Services) for details.
+We process network addresses for security, quotas and abuse prevention. We use keyed identifiers for IP-based limits, job references for retries, and account usage and credit records to deliver paid features. Operational counts and errors help us maintain the service.
 
-### 2.2 Information You Provide
+Feedback may include your account reference, category, reason, note and an optional reply email if you request follow-up. A notification may be forwarded to our support workspace on Slack. Keep sensitive content out of feedback.
 
-**Video URLs** — When you paste a video URL to request transcription, that URL is processed by our server to extract audio. It is not retained after the request unless you explicitly save the result to your Library, in which case the source URL is stored with the saved transcript.
+With permission, we use first-party measurement, Google Analytics 4, Google Tag Manager, Microsoft Clarity, Plausible and Cloudflare Web Analytics. These may process page addresses, referrers, campaigns, device and network information, browser identifiers, account status, plan type and interactions. Clarity can record sessions with text masking enabled. Change your choice in Cookie Preferences. See the [Cookie Policy](/cookie-policy).
 
-**Temporary Audio Uploads** — When you upload an audio file, it is stored in a private Cloudflare R2 bucket under a random identifier for up to 30 minutes so the transcription provider can fetch it. The file is deleted after processing, and an automated cleanup removes abandoned uploads.
+## How long we keep data
 
-**Device History (Optional)** — The website stores up to 20 recent transcript results in your browser local storage for convenience. This device-only history is not uploaded to our database and can be cleared from the transcript interface or through browser settings.
+- Upload access expires after 30 minutes by default. We request deletion after processing. Abandoned uploads are queued for cleanup during subsequent uploads. Storage cleanup can take longer than link expiry.
+- We schedule daily cleanup of IP-based rate limits older than 90 days. A backlog can take more than one run. First-party visit events become eligible for cleanup after 90 days and temporary job receipts after 30 days. These last two cleanups run with traffic, so deletion can be later.
+- Accounts last until closed. Saved items remain until you delete them or close your account. Browser history and draft controls are described in the [Cookie Policy](/cookie-policy).
+- Our retention policy for billing records is the paid term plus 3 years and for feedback up to 18 months. Legal obligations or an unresolved dispute may require us to preserve relevant records longer. Creem and other providers also have their own retention requirements.
 
-**Batch Draft Recovery (Optional)** — The Batch workspace keeps its current input and completed rows in your browser local storage for up to 24 hours so an accidental refresh does not erase your work. You can remove the draft at any time with **Clear draft**. It is not uploaded to our database unless you explicitly choose **Save completed to Library**.
+## Why we process information
 
-**Saved Library Content (Optional)** — Signed-in users may explicitly save a transcript, its source URL, language, timestamps, structure draft, and tags to their private Library. If you separately choose **Save bilingual draft**, we also store your edited source and translated segments for that language under the saved transcript. Saving either result is optional and is never performed automatically. You can delete an individual bilingual draft or its parent Library item.
+Where a legal basis is required, we rely on providing the service you request, complying with legal obligations, legitimate interests in service reliability and fraud prevention, and consent for optional measurement and follow-up. You can withdraw consent for future processing. Without the necessary media we cannot transcribe it, and without sign-in we cannot provide account features.
 
-**Google Account Details (Signed-in Users)** — If you sign in, Google shares your stable account identifier, email address, and display name with us. We use them to create your account and link paid access to it.
+Our providers and operator may process information outside your country, including in China and the United States. Applicable safeguards depend on the destination and provider. Contact us for details. We may disclose information to comply with valid legal demands or protect users. We do not sell your personal information.
 
-**Creem Checkout and Purchase Details** — Creem, our Merchant of Record, sends us checkout status and, after payment, customer, order, and subscription identifiers needed to resume checkout, activate access, and manage your plan. We retain the secure checkout link on your account while the checkout remains pending. Payment card and billing details remain with Creem and its payment partners.
+## Your controls and rights
 
-**Product and Checkout Feedback (Optional)** — If you send feedback, we store the category, structured answer, optional note, requested feature or service, expected usage frequency, value signal, current page, product workflow, account identifier when signed in, and basic device context such as locale and viewport size. After an unfinished checkout, you may optionally choose one predefined reason that stopped you; we link that reason to the checkout record without collecting card details or a free-form payment explanation. We store a reply email and follow-up status only when you explicitly agree to be contacted about feedback. We do not attach source video URLs, transcript text, or payment details to feedback. A rotating pseudonymous request counter is used only to limit spam.
+In [Account](/account), export your data or delete Library items. For account deletion, access, correction, portability, restriction, objection, or withdrawal of follow-up consent, email **privacy@reeltranscript.com**. We may verify ownership and will respond within 30 days. You can also complain to your local data protection authority. Clearing browser data does not delete your cloud Library or cancel billing.
 
-### 2.3 What We Do NOT Collect
-
-- We do not retain source video or audio after processing; uploaded audio may be held temporarily as described above.
-- We do not store transcription or edited translation results in our database unless a signed-in user explicitly chooses to save them to Library.
-- We do not require account registration for the first free use. Google sign-in is required for Library storage and paid plans.
-- We do not collect payment card details. Google may provide a display name when you sign in, and Creem handles checkout and billing information as Merchant of Record.
-
-## 3. Why We Collect It (Legal Basis)
-
-| Data | Purpose | Legal Basis (GDPR) |
-|:--|:--|:--|
-| IP address + usage count | Enforce free-tier daily limits; prevent abuse | Legitimate Interests |
-| Video URL | Process your transcription request | Contract |
-| Audio data (temporary) | Generate transcript via AI ASR | Contract |
-| Google account details + Creem checkout/subscription data | Manage login, resume a requested checkout, paid access, receipts, tax records, and support | Contract / Legal Obligation |
-| Saved Library content | Provide user-requested storage, search, and deletion | Contract |
-| Product and optional checkout feedback | Investigate problems, improve checkout and product quality, prioritize requests, and reply when requested | Legitimate Interests / Consent |
-| Analytics data | Improve service, understand usage patterns | Consent / Legitimate Interests |
-
-## 4. Third-Party Services
-
-We share data with the following service providers:
-
-| Service | Purpose | Data Shared | Region |
-|:--|:--|:--|:--|
-| Alibaba Cloud — FunASR | AI speech-to-text transcription | Audio data (temporary, deleted after processing) | Singapore |
-| TikWM / configured RapidAPI resolver | Resolve a public social-media URL to temporary media | Submitted public video URL | Global |
-| Creem | Merchant of Record, payment processing, tax, invoices, refunds, and subscription management | Email and billing/order information | Global |
-| Cloudflare | Hosting, CDN, DDoS protection, DNS, D1 data storage, and temporary R2 audio storage | IP addresses (standard transit), account/Library records, and temporary uploaded audio | Global |
-| Slack (only when feedback notification is configured) | Notify the operator about submitted product feedback | Feedback category, optional note, product-discovery signals, reply email when follow-up is enabled, and page path | Global |
-| Plausible Analytics | Privacy-friendly website analytics | No personal data; no cookies | EU |
-| Google Analytics 4 | Website traffic analysis | Anonymized session data; IP anonymization enabled | Global |
-| Microsoft Clarity | Session replay and heatmap analysis | Anonymized click/scroll behavior | Global |
-
-We do not sell your personal data to any third party.
-
-## 5. Data Storage and Retention
-
-| Data | Storage | Retention |
-|:--|:--|:--|
-| IP-based usage counter | Cloudflare D1 | 90 days, then automatically deleted |
-| User account + Pro subscription records | Cloudflare D1 | Account lifetime; billing records retained for subscription duration + 3 years |
-| Pending checkout link and status | Cloudflare D1 | Until checkout completes, expires, or is no longer needed for recovery; related billing audit records may be retained as stated above |
-| Uploaded audio | Private Cloudflare R2 temporary object | Deleted after processing; abandoned uploads expire after approximately 30 minutes, with a 1-day lifecycle backstop |
-| Recent device history | Browser local storage | Up to 20 items, until cleared by you or browser storage is removed |
-| Batch workspace draft | Browser local storage | Up to 24 hours, or until you choose Clear draft |
-| Video URLs | Cloudflare D1 only when saved with a Library item | Until you delete the item or account |
-| Transcription results, structure drafts, and saved bilingual edits | Cloudflare D1 only after an explicit Library save | Until you delete the draft, item, or account |
-| Product and checkout feedback | Cloudflare D1 | Up to 18 months, or earlier when no longer needed or deletion is requested |
-
-## 6. Your Rights
-
-### 6.1 All Users
-
-You may request **Access** (a copy of data we hold about you), **Deletion** (removal of your personal data), and **Correction** (correction of inaccurate data). You can download your account and saved Library data or delete all Library items from **Account → Your data**. For full account deletion or another privacy request, contact us at **privacy@reeltranscript.com**. We will respond within 30 days.
-
-### 6.2 European Users (GDPR)
-
-If you are in the European Economic Area (EEA), you have additional rights: right to restriction of processing, right to data portability, right to object to processing based on legitimate interests, and right to lodge a complaint with your local Data Protection Authority.
-
-### 6.3 California Residents (CCPA)
-
-California residents have the right to know what personal information we collect, to delete it, and to opt out of its "sale." **We do not sell your personal information.** For requests, contact: **privacy@reeltranscript.com**
-
-## 7. Cookies and Tracking
-
-We use a combination of cookieless and cookie-based analytics:
-
-- **Plausible Analytics**: No cookies, no cross-site tracking. GDPR-compliant by design.
-- **Google Analytics 4**: Uses cookies. IP anonymization is enabled. You can opt out via your browser settings or our Cookie Banner.
-- **Microsoft Clarity**: Uses cookies for session recording and heatmaps. You can opt out via our Cookie Banner.
-
-See our **Cookie Policy** for full details and opt-out instructions.
-
-## 8. Children's Privacy
-
-Our service is intended for users aged **13 and older**. We do not knowingly collect personal information from children under 13. If you believe we have inadvertently collected information from a child under 13, please contact us at **privacy@reeltranscript.com** and we will delete it promptly.
-
-## 9. International Data Transfers
-
-Your data may be processed outside your country or region, including through service providers operating in the United States and Singapore. We limit these transfers to what is needed to provide the service and apply the safeguards required by applicable law.
-
-## 10. Security
-
-We implement industry-standard security measures including HTTPS encryption, Cloudflare DDoS protection, and access controls on our databases. However, no method of transmission over the internet is 100% secure.
-
-## 11. Changes to This Policy
-
-We may update this Privacy Policy from time to time. We will post the updated policy on this page with a revised "Last Updated" date. Continued use of the service after changes constitutes acceptance.
-
-## 12. Contact Us
-
-For privacy-related questions, data access requests, or deletion requests:
-
-**Email:** privacy@reeltranscript.com
-
-The operator does not publish a residential address. Where applicable law requires formal service or registration details, they will be provided through the legally required disclosure channel.`;
+The service is for people aged 13 and older. If a child has submitted information without appropriate permission, please contact us. We will post material changes here and update the date above.`;
 
 export const TERMS_MD = `# Terms of Service
 
 **Effective Date:** June 20, 2026
-**Last Updated:** June 20, 2026
+**Last Updated:** December 21, 2026
 
 Please read these Terms of Service ("Terms") carefully before using ReelTranscript ("Service"), operated by an individual based in China ("we," "us," or "our") at **reeltranscript.com**.
 
@@ -151,7 +57,7 @@ By using the Service, you agree to these Terms. If you do not agree, do not use 
 
 ## 1. Service Description
 
-ReelTranscript is an AI-powered transcription tool that converts publicly accessible TikTok, Instagram, and Facebook videos into text. The Service is provided "as is" via our website at reeltranscript.com.
+ReelTranscript is an AI-powered tool for transcribing supported public videos and authorized uploads. You can edit, compare, translate and export results where available. The Service is provided "as is" via our website at reeltranscript.com.
 
 Transcriptions are generated by artificial intelligence and are not guaranteed to be accurate, complete, or error-free.
 
@@ -163,13 +69,14 @@ You must be at least **13 years old** to use the Service. By using the Service, 
 
 ### 3.1 You May
 
-- Use the Service to transcribe publicly accessible social media videos.
+- Submit supported public links or your own files only if you have the necessary rights and permissions.
 - Use transcriptions for personal, educational, research, accessibility, or commentary purposes.
 - Use Pro plan transcriptions for commercial content creation (subject to the rights you hold in the source video).
 
 ### 3.2 You May NOT
 
-- Submit URLs to private, paywalled, or restricted videos you do not have permission to access.
+- Submit private or access-restricted links, bypass platform controls, or submit recordings without permission.
+- Share material involving child exploitation, non-consensual intimate content, unlawful threats, impersonation, harassment or disclosure of private data without a legal basis.
 - Use the Service to transcribe content in violation of applicable laws or the rights of third parties.
 - Circumvent or attempt to circumvent usage limits (e.g., rotating IPs to bypass the free tier).
 - Resell, sublicense, or commercially redistribute the Service itself.
@@ -178,13 +85,13 @@ You must be at least **13 years old** to use the Service. By using the Service, 
 
 ## 4. Your Content and Responsibility
 
-**You are solely responsible** for the video URLs you submit and for ensuring that:
+**You are solely responsible** for the links, files, edits and shared content you submit and for ensuring that:
 
 1. You have the legal right to access and transcribe the content.
 2. Your use of the transcript does not infringe on the intellectual property rights of the video creator or platform.
 3. The content you transcribe does not violate applicable laws in your jurisdiction.
 
-We are not responsible for the content of videos you submit or transcripts you generate. We do not review or endorse transcription results. We store them only when a signed-in user explicitly saves them to a private Library.
+We are not responsible for the content of videos you submit or transcripts you generate. We do not review or endorse transcription results. You give us permission to process submitted material with our providers to deliver the functions you choose. Saving to your Library is optional. If you create a link, anyone with it can read the shared transcript and source information until you disable sharing or delete the item. See our [Privacy Policy](/privacy) and [Copyright Policy](/dmca).
 
 ## 5. Intellectual Property
 
@@ -200,33 +107,23 @@ Transcriptions are AI-generated from content you provide. We do not claim owners
 
 TikTok, Instagram, Facebook, and other platform names are trademarks of their respective owners. ReelTranscript is not affiliated with, endorsed by, or sponsored by TikTok, Instagram, Meta, or ByteDance.
 
-## 6. Free Tier Usage
+## 6. Free use
 
-The free tier provides **3 transcriptions per day** per IP address, with a maximum video length of **5 minutes**. General transcript exports include TXT. The dedicated TikTok Subtitle Downloader also provides a single-video SRT or VTT download when timed captions are available. Other export routes may require a minute pack or Pro. We reserve the right to adjust free-tier limits at any time by updating these Terms.
+Each IP address can transcribe up to 3 videos per UTC day, up to 5 minutes each. Free includes TXT, comparisons of up to 3 videos within your allowance and, where available, one daily TikTok translation. The dedicated TikTok Subtitle Downloader offers a free single-video SRT or VTT download if timing is available.
 
-## 7. Paid Plans and Minute Credits
+## 7. Purchases and renewals
 
-Paid subscriptions and one-time minute packs are sold and billed by **Creem as Merchant of Record**. Creem handles checkout, payment processing, invoices, and applicable indirect taxes. We receive only the identifiers and status information needed to provide your paid access.
+Creem is the Merchant of Record for checkout, payments, invoices, taxes and subscription billing. Prices below are in US dollars. Check the final amount including applicable tax, renewal date and billing interval before paying.
 
-### 7.1 Plans
+- **Pro** costs $8 monthly or $59 annually. It renews automatically at the selected interval until cancelled. Each UTC calendar month includes up to 300 transcriptions or 900 minutes, whichever limit you reach first. Each video can be up to 60 minutes. Compare up to 10 videos in one group. Each new transcription counts toward usage.
+- **Minute Pack** costs $4.99 once for 200 minutes. It expires 12 months after purchase and does not renew. Confirm each video separately, up to 60 minutes each. We round each started minute up, so 61 seconds uses 2 minutes. A paid transcript includes one translation. The comparison limit stays at 3 videos.
+- SRT and VTT exports require usable timing. Outside the free subtitle tool, access may require Pro, an active pack balance or the original credit-funded job. Missing timing cannot be recovered by buying an upgrade.
 
-We offer monthly and annual subscription plans as described on our Pricing page. Plan features and limits are as specified on the Pricing page at the time of purchase.
-
-We also offer a non-renewing 200-minute pack. It is billed per started transcription minute, expires 12 months after purchase, and applies to single-video transcription only. A credit-funded transcript includes one translation and SRT/VTT export. It does not include Batch 10 or a recurring Pro allowance.
-
-### 7.2 Automatic Renewal
-
-**Monthly and Annual plans renew automatically** unless you cancel before the next billing date. You will be charged the then-current subscription price at each renewal. Monthly renews every 30 days; Annual renews every 12 months.
-
-You can cancel at any time from your account settings or by contacting **contact@reeltranscript.com**. Cancellation takes effect at the end of your current billing period; you retain access until then.
-
-### 7.3 Price Changes
-
-We may change subscription prices with at least 30 days' notice. Continued use after the effective date constitutes acceptance of the new price.
+Cancel before renewal via [Account](/account) in the Creem portal or ask contact@reeltranscript.com for help. Access continues until the paid term ends. We give at least 30 days' notice of subscription price changes. Your mandatory consumer rights apply throughout these Terms.
 
 ## 8. Refunds
 
-Please see our separate **Refund Policy** at reeltranscript.com/refund for full details. In summary: first-time monthly or annual subscribers may request a full refund within **7 days** of purchase if the service has not been substantially used; an unused minute pack may be eligible within the same window; subscription renewals and used minute credits are generally not refundable except where required by law.
+See the [Refund Policy](/refund). Within 7 days, first-time subscribers on new accounts with fewer than 20 Pro transcriptions may request a full refund. Exactly 20 goes to manual review. An unused pack may qualify within the same window. Renewals and used packs generally do not qualify. Mandatory rights remain unaffected.
 
 ## 9. Disclaimers
 
@@ -238,7 +135,7 @@ We do not warrant that transcriptions will be accurate, complete, or error-free;
 
 TO THE MAXIMUM EXTENT PERMITTED BY LAW, THE OPERATOR SHALL NOT BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES ARISING FROM YOUR USE OF THE SERVICE, INCLUDING BUT NOT LIMITED TO LOSS OF DATA, LOSS OF REVENUE, OR LOSS OF BUSINESS OPPORTUNITY.
 
-OUR TOTAL LIABILITY TO YOU FOR ANY CLAIM SHALL NOT EXCEED THE AMOUNT YOU PAID TO US IN THE 12 MONTHS PRECEDING THE CLAIM, OR $50, WHICHEVER IS GREATER.
+TO THE EXTENT PERMITTED BY LAW, OUR TOTAL LIABILITY TO YOU FOR ANY CLAIM SHALL NOT EXCEED THE AMOUNT YOU PAID TO US IN THE 12 MONTHS PRECEDING THE CLAIM, OR $50, WHICHEVER IS GREATER.
 
 ## 11. Indemnification
 
@@ -262,222 +159,83 @@ Questions about these Terms? **Email:** contact@reeltranscript.com`;
 
 export const REFUND_MD = `# Refund Policy
 
-**Effective Date:** June 20, 2026
-**Last Updated:** October 9, 2026
+**Last Updated:** December 21, 2026
 
-This policy applies to purchases made through **reeltranscript.com**. **Creem acts as Merchant of Record** and processes checkout, payment, applicable indirect taxes, invoices, refunds, and subscription billing.
+Creem is the Merchant of Record for ReelTranscript. It handles checkout, payment processing, applicable taxes, invoices, subscription billing and refunds.
 
-## 1. Monthly and Annual Subscriptions
+## What qualifies?
 
-### Eligible for Refund
+- **First subscription on a new account** — Request a full refund within 7 days of your first monthly or annual purchase if you used fewer than 20 Pro transcriptions. At exactly 20, we manually check the order, job records and any delivery errors before deciding. We do not automatically approve or reject that boundary.
+- **Minute Pack** — An unused pack may qualify for a full refund if requested within 7 days of purchase. Once any minutes from that pack have been used, it generally does not qualify.
+- Renewals, requests after 7 days and subscriptions with more than 20 Pro transcriptions generally fall outside this voluntary policy.
+- **Billing or delivery problems** — Contact us about duplicate charges, incorrect deductions or paid access that was not delivered. We will check the records and correct the issue or arrange an appropriate refund. Your statutory rights, including any applicable withdrawal rights and payment dispute rights, remain unaffected.
 
-First-time subscribers (new accounts only) may request a full refund within **7 days** of their initial purchase, provided the refund request is submitted within 7 days of the purchase date and the subscriber has used fewer than **20 transcriptions** under the plan.
+## How to request a refund
 
-**To request a refund**, contact us at **contact@reeltranscript.com** with your Creem order ID and account email. We will review eligible requests within **5 business days** and submit approved refunds through Creem. The time for funds to appear depends on the original payment method and financial institution.
+Email **contact@reeltranscript.com** with your Creem order ID, account email and the reason for your request. Do not send card details or passwords. We aim to acknowledge requests within 2 business days and review eligible requests within 5 business days.
 
-### Not Eligible for Refund
+Approved refunds are submitted through Creem to the original payment method. The time until funds appear depends on the payment provider and your bank. A refunded subscription loses the related paid access. Refunds or disputes may reverse credits associated with that purchase.
 
-The following are not eligible for refunds:
+## Stopping renewal
 
-- Subscription renewal charges (after the initial billing period).
-- Purchases where more than 20 transcriptions have been used.
-- Requests submitted more than 7 days after purchase.
-- Requests made as part of a dispute or chargeback process already in progress.
-
-## 2. One-time Minute Packs
-
-An unused 200-minute pack may be eligible for a full refund if requested within **7 days** of purchase. Once any minute credit has been used, the pack is generally non-refundable, except where required by applicable consumer law or where the Service failed to provide the purchased functionality.
-
-Approved refunds and payment disputes revoke all unused credits from that purchase. Minute packs do not renew and therefore do not need to be canceled. Credits expire 12 months after purchase.
-
-## 3. Subscription Cancellation
-
-You may cancel your subscription at any time from **Account → Manage subscription**, which opens Creem's secure Customer Portal, or by emailing **contact@reeltranscript.com**.
-
-Upon cancellation, your subscription will remain active until the end of your current billing period, you will not be charged again after cancellation, and you will not receive a prorated refund for the unused portion of your current billing period.
-
-## 4. Chargebacks
-
-If you have an issue with a charge, please contact us at **contact@reeltranscript.com** before initiating a chargeback. We are happy to resolve issues directly and will respond within 2 business days. Initiating a chargeback without first contacting us may result in your account being suspended and eligibility for future service being revoked.
-
-## 5. Taxes
-
-Creem calculates and displays applicable sales tax, VAT, or GST at checkout as Merchant of Record before you confirm your purchase.
-
-## 6. Contact
-
-For refund requests or billing questions:
-
-**Email:** contact@reeltranscript.com
-**Response time:** Within 2 business days
-
-Please include your Creem order ID, account email, and reason for the refund request.`;
+Use [Account](/account) to manage your subscription through Creem, or email us before renewal. Cancellation stops the next charge and keeps access until the end of the current paid term. It does not automatically refund the remaining period. Minute Packs do not renew.`;
 
 export const COOKIE_MD = `# Cookie Policy
 
-**Effective Date:** June 20, 2026
-**Last Updated:** June 20, 2026
+**Last Updated:** December 21, 2026
 
-This Cookie Policy explains how **reeltranscript.com** uses cookies and similar tracking technologies.
+ReelTranscript uses cookies and browser storage to run the service. Optional analytics are off until you choose **Accept all**. Choose **Essential only** to use the tools without optional measurement.
 
-## 1. What Are Cookies?
+## Service and preference storage
 
-Cookies are small text files stored on your device by your browser when you visit a website. They help websites remember your preferences and understand how you use the site.
+- **rt_session** keeps you signed in for up to 7 days. **rt_oauth_state** and **rt_auth_return** protect sign-in and restore your destination for up to 10 minutes. **rt_auth_event** can signal a recent sign-in for up to 5 minutes.
+- **rt_cookie_consent_v2** stores your choice on this browser until you change it or clear site data. We respect an earlier refusal. We ask again before applying an expanded analytics choice.
+- Tab storage helps resume an action after sign-in, avoid duplicate requests and recognize a checkout return. Pending Library saves expire after 15 minutes. Workflow and checkout hints expire after 24 hours. Expired entries are checked when read.
+- If you use local history, up to 20 results can remain on this device until cleared or replaced. Workspace drafts can contain links and transcript text and are recoverable for up to 24 hours. Clear the draft or browser site data on shared devices.
 
-## 2. Types of Cookies We Use
+## Optional measurement
 
-### 2.1 Strictly Necessary Cookies
+- Our own events measure visits and tool use. Attribution and duplicate-event markers use tab storage. First-party visit records become eligible for cleanup after 90 days.
+- Google Tag Manager manages tags. Google Analytics 4 measures traffic and actions and may use _ga and _ga_* identifiers. Microsoft Clarity provides heatmaps and session recordings with text masking, and may set _clck and _clsk. Plausible and Cloudflare Web Analytics provide visit and performance measurements.
+- Vendor cookie expiry depends on configuration and browser limits. Inspect site data in your browser for actual expiry dates. Google, Microsoft and other providers may process device information and network addresses. Google sign-in and Creem checkout have separate storage practices when you use those services.
 
-These cookies are essential for the website to function. They cannot be disabled.
+## Change your choice
 
-| Cookie | Provider | Purpose | Duration |
-|:--|:--|:--|:--|
-| __cf_bm | Cloudflare | Bot detection and security | 30 minutes |
-| cf_clearance | Cloudflare | DDoS protection | 1 day |
+Open **Cookie Preferences** in the footer at any time and choose Essential only to withdraw. Save your work first. We reload open tabs running analytics to stop measurement and try to remove known first-party analytics identifiers. Your choice also applies to other open tabs for this site. Withdrawal does not erase past records or cookies on other domains. Clear those in browser settings. Blocking all storage can interrupt sign-in, checkout recovery or saving.
 
-No personal data is stored in these cookies.
+See our [Privacy Policy](/privacy) or email **privacy@reeltranscript.com**.`;
 
-### 2.2 Analytics Cookies (Require Consent)
+export const DISCLAIMER_MD = `# Disclaimer
 
-These cookies help us understand how visitors use our site. **They are only set after you accept analytics cookies in our Cookie Banner.**
+**Last Updated:** December 21, 2026
 
-| Cookie | Provider | Purpose | Duration |
-|:--|:--|:--|:--|
-| _ga, _ga_* | Google Analytics 4 | Distinguish users, measure site traffic | 2 years |
-| CLID, SM | Microsoft Clarity | Session recording, heatmaps | 1 year |
+ReelTranscript uses AI for speech recognition and translation. Names, numbers, speakers, timing, wording and language changes can be wrong, especially with music, overlapping speech or mixed languages. Compare quotes, subtitles and translations with the original recording before publishing. Review any suggested analysis yourself.
 
-**Google Analytics**: We have enabled IP anonymization. GA4 data is processed by Google and retained for 26 months.
+Outputs are not certified transcripts or professional legal, medical or financial advice. Do not rely on them alone for safety, evidence or decisions about individuals. Public links can stop working and a video may lack usable speech or timing.
 
-**Microsoft Clarity**: Records anonymized user interactions (clicks, scrolls) to help us improve UI.
+You are responsible for permission to process, share and reuse material. Payment does not transfer rights in an original work. TikTok, Instagram, Facebook and other names belong to their owners. ReelTranscript is independent and is not sponsored by or affiliated with these platforms.
 
-### 2.3 No Advertising or Marketing Cookies
-
-We do not use cookies for advertising, retargeting, or marketing purposes.
-
-## 3. Plausible Analytics (No Cookies)
-
-We also use **Plausible Analytics**, a privacy-friendly analytics tool that does not use cookies and does not collect personally identifiable information. Plausible counts page views and basic traffic metrics without tracking individuals across sites.
-
-## 4. Your Choices
-
-### 4.1 Cookie Banner
-
-When you first visit our site, you will see a Cookie Banner asking for your consent to analytics cookies. You may **Accept all** (enables GA4 and Clarity) or **Reject / Essential only** (only strictly necessary cookies are set). You can change your preferences at any time by clicking the "Cookie Preferences" link in the footer.
-
-### 4.2 Browser Settings
-
-You can also control cookies through your browser settings. Note that disabling cookies may affect your experience on some websites.
-
-- [Chrome cookie settings](https://support.google.com/chrome/answer/95647)
-- [Firefox cookie settings](https://support.mozilla.org/en-US/kb/enable-and-disable-cookies-website-preferences)
-- [Safari cookie settings](https://support.apple.com/guide/safari/manage-cookies-sfri11471/mac)
-- [Edge cookie settings](https://support.microsoft.com/en-us/windows/microsoft-edge-browsing-data-and-privacy-bb8174ba-9d73-dcf2-9b4a-c582b4e640dd)
-
-### 4.3 Google Analytics Opt-Out
-
-You can opt out of Google Analytics tracking across all websites using the [Google Analytics Opt-out Browser Add-on](https://tools.google.com/dlpage/gaoptout).
-
-### 4.4 Microsoft Clarity Opt-Out
-
-You can opt out of Microsoft Clarity by adding your browser to Clarity's opt-out list at [https://clarity.microsoft.com/opt-out](https://clarity.microsoft.com/opt-out).
-
-## 5. Contact
-
-For questions about our use of cookies: **Email:** privacy@reeltranscript.com
-
-## 6. Changes to This Policy
-
-We may update this Cookie Policy to reflect changes in the cookies we use or applicable regulations. Check this page periodically for updates.`;
-
-export const DISCLAIMER_MD = `# AI Transcription Disclaimer
-
-**Last Updated:** June 20, 2026
-
-## AI-Generated Content
-
-Transcripts generated by ReelTranscript are produced by artificial intelligence (Alibaba Cloud FunASR speech recognition). While we strive for accuracy, **transcripts may contain errors**, including but not limited to:
-
-- Misheard words or phrases (especially with accents, dialects, or background noise)
-- Incorrect punctuation or sentence boundaries
-- Errors in proper nouns, brand names, or technical terminology
-- Missing or incorrect speaker identification
-
-**ReelTranscript makes no warranty** that transcripts are accurate, complete, or suitable for any particular purpose. Always review and verify transcripts before relying on them for important purposes such as legal documentation, journalism, captioning, or academic research.
-
-## Copyright and Content Responsibility
-
-- Transcripts are generated from content you provide. You are responsible for ensuring you have the legal right to transcribe the videos you submit.
-- AI-generated transcripts may constitute derivative works. The copyright status of AI-generated text is unsettled in many jurisdictions.
-- We do not provide legal advice. Consult an attorney for specific copyright questions.
-
-## Platform Affiliation
-
-ReelTranscript is an independent tool and is **not affiliated with, endorsed by, or sponsored by** TikTok, Instagram, Meta, ByteDance, or any other social media platform.
-
-TikTok is a trademark of ByteDance Ltd. Instagram and Facebook are trademarks of Meta Platforms, Inc. All other trademarks are the property of their respective owners.`;
+See our [Terms of Service](/terms) and [Copyright Policy](/dmca). For help, email **contact@reeltranscript.com**.`;
 
 export const DMCA_MD = `# Copyright & DMCA Policy
 
-**Effective Date:** June 20, 2026
-**Last Updated:** June 20, 2026
+**Last Updated:** December 21, 2026
 
-## About This Policy
+ReelTranscript processes supported links and temporary uploads. Users can save text and create read-only links. We can review material on reeltranscript.com. Only the source platform can remove an original video hosted there.
 
-ReelTranscript is a tool that transcribes publicly accessible social media videos upon user request. We do not host, store, or distribute source video or audio content. A transcript is retained only when a signed-in user explicitly saves it to a private Library.
+## Report infringement
 
-Nevertheless, we respect intellectual property rights and provide a process for copyright owners to report concerns.
+If you own the rights or are authorized to act for the owner, email **contact@reeltranscript.com**. Include all of the following.
 
-## 1. What We Do and Don't Store
+- Your name, mailing address, email and telephone number.
+- A description or representative list of the works and, where available, a link to the original.
+- The exact ReelTranscript page or share link and enough detail to identify the disputed material.
+- A statement that you believe in good faith that the use is not authorized by the owner, its agent or the law.
+- A statement that the information is accurate and, under penalty of perjury, that you are the owner or authorized to act for the owner.
+- Your physical or electronic signature.
 
-- We do not store video files.
-- We retain uploaded audio only temporarily for transcription and delete it after processing; abandoned uploads are automatically expired.
-- We store transcript text and its source URL only after an explicit Save to Library action.
-- Saved Library items are private to the account and can be deleted by the user.
-- We also store IP-based rate-limiting counters and subscription records.
+## Review and corrections
 
-We can remove a saved Library item or block a source URL when a valid infringement report identifies material processed through the Service.
+We may ask for details, restrict access to disputed material and notify the affected user where appropriate. We may share relevant information to investigate a claim. Repeated infringement may result in account restrictions or termination.
 
-## 2. Copyright Infringement Reporting
-
-If you believe that ReelTranscript is being used to infringe your copyright, or if you believe our service itself infringes your rights, please contact our designated copyright agent:
-
-**Copyright Contact** — ReelTranscript operator, Email: **copyright@reeltranscript.com**
-
-### Your Notice Must Include
-
-Per the Digital Millennium Copyright Act (17 U.S.C. § 512), a valid DMCA notice must include:
-
-1. Your physical or electronic signature.
-2. Identification of the copyrighted work you claim has been infringed.
-3. Identification of the material you claim is infringing and information reasonably sufficient to allow us to locate it.
-4. Your contact information (address, telephone number, and email).
-5. A statement that you have a good faith belief that the disputed use is not authorized by the copyright owner, its agent, or the law.
-6. A statement, made under penalty of perjury, that the information in your notice is accurate and that you are the copyright owner or authorized to act on the copyright owner's behalf.
-
-## 3. Our Response
-
-Upon receipt of a valid copyright notice, we will acknowledge receipt within **5 business days**, review the claim and investigate, and if warranted, take appropriate action, which may include blocking specific URLs from being processed by our service.
-
-## 4. Counter-Notification
-
-If you believe material was wrongly removed or access was wrongly disabled, you may submit a counter-notification to **copyright@reeltranscript.com** including:
-
-1. Your physical or electronic signature.
-2. Identification of the material that was removed and its location before removal.
-3. A statement under penalty of perjury that you have a good faith belief the material was removed or disabled as a result of mistake or misidentification.
-4. Your name, address, and telephone number.
-5. An explanation of why you believe the material was removed or restricted by mistake, together with any supporting information.
-
-## 5. Repeat Infringers
-
-In accordance with the DMCA, we maintain a policy to terminate, in appropriate circumstances, the accounts or access of repeat infringers.
-
-## 6. Terms of Service Relationship
-
-Our Terms of Service require users to ensure they have the legal right to transcribe content they submit. Users who violate this requirement are solely responsible for resulting legal claims.
-
-## Contact
-
-**Email:** copyright@reeltranscript.com
-
-For general legal questions: contact@reeltranscript.com`;
+If you believe access was restricted in error, reply with the item URL, your contact information and evidence of permission, ownership or misidentification. We will review your explanation and any applicable legal procedures before deciding whether to restore access. Do not send deliberately false reports. This contact is for copyright complaints and does not represent a claim of registered agent status.`;

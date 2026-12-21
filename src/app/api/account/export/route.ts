@@ -12,6 +12,8 @@ type ExportedTranscript = {
   platform: string;
   title: string | null;
   transcript: string;
+  original_transcript: string | null;
+  original_timestamps_json: string | null;
   language: string | null;
   timestamps_json: string | null;
   analysis_json: string | null;
@@ -81,7 +83,7 @@ export async function GET(req: Request): Promise<Response> {
       .bind(user.id)
       .all<{ month: string; count: number; duration_seconds: number }>(),
     env.DB.prepare(
-      `SELECT id, source_url, platform, title, transcript, language, timestamps_json,
+      `SELECT id, source_url, platform, title, transcript, original_transcript, original_timestamps_json, language, timestamps_json,
               analysis_json, tags_json, created_at, updated_at
          FROM saved_transcripts WHERE user_id = ?1 ORDER BY created_at DESC`,
     )
@@ -157,6 +159,8 @@ export async function GET(req: Request): Promise<Response> {
       platform: item.platform,
       title: item.title,
       transcript: item.transcript,
+      originalTranscript: item.original_transcript ?? item.transcript,
+      originalTimestamps: parseJson(item.original_timestamps_json ?? item.timestamps_json),
       language: item.language,
       timestamps: parseJson(item.timestamps_json),
       analysis: parseJson(item.analysis_json),

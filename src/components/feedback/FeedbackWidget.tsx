@@ -56,7 +56,7 @@ function defaultCategory(pathname: string): FeedbackCategory {
 export function FeedbackWidget() {
   const pathname = usePathname();
   const auth = useAuth();
-  const accountEmail = auth.authenticated ? auth.email ?? null : null;
+  const accountEmail = auth.authenticated ? (auth.email ?? null) : null;
   const [open, setOpen] = useState(false);
   const [category, setCategory] = useState<FeedbackCategory>(() => defaultCategory(pathname));
   const [message, setMessage] = useState("");
@@ -76,25 +76,28 @@ export function FeedbackWidget() {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const discovery = category === "product_idea" || category === "service_request";
 
-  const show = useCallback((detail: OpenFeedbackDetail = {}) => {
-    setCategory(detail.category ?? defaultCategory(pathname));
-    setMessage(detail.message ?? "");
-    setSource(detail.source ?? (pathname.startsWith("/account") ? "account" : "global_button"));
-    setWorkflowMode(detail.workflowMode ?? (pathname.startsWith("/account") ? "account" : "site"));
-    setPlatform(detail.platform ?? "unknown");
-    setStatus("idle");
-    setError("");
-    setUsageFrequency(null);
-    setValueSignal(null);
-    setFollowUpConsent(false);
-    setUseAccountEmail(false);
-    setEmail("");
-    setOpen(true);
-    trackEvent("feedback_open", {
-      category: detail.category ?? defaultCategory(pathname),
-      surface: detail.source ?? "global_button",
-    });
-  }, [pathname]);
+  const show = useCallback(
+    (detail: OpenFeedbackDetail = {}) => {
+      setCategory(detail.category ?? defaultCategory(pathname));
+      setMessage(detail.message ?? "");
+      setSource(detail.source ?? (pathname.startsWith("/account") ? "account" : "global_button"));
+      setWorkflowMode(detail.workflowMode ?? (pathname.startsWith("/account") ? "account" : "site"));
+      setPlatform(detail.platform ?? "unknown");
+      setStatus("idle");
+      setError("");
+      setUsageFrequency(null);
+      setValueSignal(null);
+      setFollowUpConsent(false);
+      setUseAccountEmail(false);
+      setEmail("");
+      setOpen(true);
+      trackEvent("feedback_open", {
+        category: detail.category ?? defaultCategory(pathname),
+        surface: detail.source ?? "global_button",
+      });
+    },
+    [pathname],
+  );
 
   useEffect(() => {
     const onOpen = (event: Event) => show((event as CustomEvent<OpenFeedbackDetail>).detail ?? {});
@@ -149,8 +152,8 @@ export function FeedbackWidget() {
       email: followUpConsent && !useAccountEmail ? email : undefined,
       followUpConsent,
       useAccountEmail: followUpConsent && useAccountEmail,
-      usageFrequency: discovery ? usageFrequency ?? undefined : undefined,
-      valueSignal: discovery ? valueSignal ?? undefined : undefined,
+      usageFrequency: discovery ? (usageFrequency ?? undefined) : undefined,
+      valueSignal: discovery ? (valueSignal ?? undefined) : undefined,
       website,
       context: { source, workflowMode, platform },
     });
@@ -162,11 +165,11 @@ export function FeedbackWidget() {
     setStatus("success");
     setMessage("");
     setEmail("");
-      setWebsite("");
-      setUsageFrequency(null);
-      setValueSignal(null);
-      setFollowUpConsent(false);
-      setUseAccountEmail(false);
+    setWebsite("");
+    setUsageFrequency(null);
+    setValueSignal(null);
+    setFollowUpConsent(false);
+    setUseAccountEmail(false);
   }
 
   if (pathname.startsWith("/admin/feedback")) return null;
@@ -177,12 +180,18 @@ export function FeedbackWidget() {
         ref={triggerRef}
         type="button"
         onClick={() => show()}
-        className="fixed bottom-5 right-5 z-[70] min-h-11 rounded-full border border-irislight/35 bg-overlay/95 px-4 py-2.5 text-[13px] font-semibold text-ink shadow-[0_16px_45px_rgba(0,0,0,0.38)] backdrop-blur transition hover:-translate-y-0.5 hover:border-irislight hover:bg-irisdeep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-irislight focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+        className="fixed bottom-3 right-3 max-sm:!px-3 sm:bottom-5 sm:right-5 z-[70] min-h-11 rounded-full border border-irislight/35 bg-overlay/95 px-4 py-2.5 text-[13px] font-semibold text-ink shadow-[0_16px_45px_rgba(0,0,0,0.38)] backdrop-blur transition hover:-translate-y-0.5 hover:border-irislight hover:bg-irisdeep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-irislight focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
         aria-haspopup="dialog"
         aria-expanded={open}
+        aria-label="Ideas & feedback"
         data-testid="feedback-trigger"
       >
-        Ideas & feedback
+        <span className="hidden sm:inline">Ideas &amp; feedback</span>
+        <span className="sm:hidden" aria-hidden="true">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M4 4h16v12H9l-5 4zM8 8h8M8 12h5" />
+          </svg>
+        </span>
       </button>
 
       {open ? (
@@ -208,7 +217,8 @@ export function FeedbackWidget() {
                   What should ReelTranscript do next?
                 </h2>
                 <p className="mt-1 text-sm leading-6 text-muted">
-                  Report a problem or describe a feature or service you wish existed. The job behind the request helps us decide what to build.
+                  Report a problem or describe a feature or service you wish existed. The job behind the
+                  request helps us decide what to build.
                 </p>
               </div>
               <button
@@ -221,14 +231,22 @@ export function FeedbackWidget() {
             </div>
 
             {status === "success" ? (
-              <div className="rounded-xl border border-emerald-400/25 bg-emerald-400/[0.07] p-5" role="status">
+              <div
+                className="rounded-xl border border-emerald-400/25 bg-emerald-400/[0.07] p-5"
+                role="status"
+              >
                 <p className="font-semibold text-emerald-300">Feedback received</p>
                 <p className="mt-1 text-sm leading-6 text-muted">
-                  {followUpConsent ? "Thanks. If we need to understand the request better, we may email you." : "Thanks. We saved the need, frequency, and value signal for product review."}
+                  {followUpConsent
+                    ? "Thanks. If we need to understand the request better, we may email you."
+                    : "Thanks. We saved the need, frequency, and value signal for product review."}
                 </p>
                 <button
                   type="button"
-                  onClick={() => { setOpen(false); setStatus("idle"); }}
+                  onClick={() => {
+                    setOpen(false);
+                    setStatus("idle");
+                  }}
                   className="mt-4 rounded-lg bg-iris px-4 py-2 text-sm font-semibold text-white transition hover:bg-irisdeep"
                 >
                   Done
@@ -259,8 +277,13 @@ export function FeedbackWidget() {
                 </fieldset>
 
                 <div>
-                  <label htmlFor="rt-feedback-message" className="mb-1.5 block text-xs font-semibold text-muted">
-                    {discovery ? "What do you wish you could do, and why?" : "What happened, and what did you expect?"}
+                  <label
+                    htmlFor="rt-feedback-message"
+                    className="mb-1.5 block text-xs font-semibold text-muted"
+                  >
+                    {discovery
+                      ? "What do you wish you could do, and why?"
+                      : "What happened, and what did you expect?"}
                   </label>
                   <textarea
                     ref={textareaRef}
@@ -270,7 +293,11 @@ export function FeedbackWidget() {
                     rows={3}
                     maxLength={2000}
                     required
-                    placeholder={discovery ? "Example: turn a folder of weekly creator videos into searchable briefs for my team…" : "Example: the transcript skipped the first sentence after the music intro…"}
+                    placeholder={
+                      discovery
+                        ? "Example: turn a folder of weekly creator videos into searchable briefs for my team…"
+                        : "Example: the transcript skipped the first sentence after the music intro…"
+                    }
                     className="w-full resize-none rounded-xl border border-line bg-canvas px-3.5 py-3 text-body outline-none transition placeholder:text-faint focus:border-irislight focus:ring-2 focus:ring-iris/20"
                   />
                   <div className="mt-1.5 flex items-center justify-between gap-3 text-[11px] text-faint">
@@ -282,10 +309,20 @@ export function FeedbackWidget() {
                 {discovery ? (
                   <div className="grid gap-4 rounded-xl border border-linesub bg-canvas/45 p-4 sm:grid-cols-2">
                     <fieldset>
-                      <legend className="mb-2 text-xs font-semibold text-muted">How often would this help?</legend>
+                      <legend className="mb-2 text-xs font-semibold text-muted">
+                        How often would this help?
+                      </legend>
                       <div className="flex flex-wrap gap-2">
                         {FREQUENCIES.map((option) => (
-                          <button key={option.value} type="button" onClick={() => setUsageFrequency(option.value)} aria-pressed={usageFrequency === option.value} className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${usageFrequency === option.value ? "border-irislight bg-iris text-white" : "border-line text-muted hover:border-irislight hover:text-body"}`}>{option.label}</button>
+                          <button
+                            key={option.value}
+                            type="button"
+                            onClick={() => setUsageFrequency(option.value)}
+                            aria-pressed={usageFrequency === option.value}
+                            className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${usageFrequency === option.value ? "border-irislight bg-iris text-white" : "border-line text-muted hover:border-irislight hover:text-body"}`}
+                          >
+                            {option.label}
+                          </button>
                         ))}
                       </div>
                     </fieldset>
@@ -293,7 +330,15 @@ export function FeedbackWidget() {
                       <legend className="mb-2 text-xs font-semibold text-muted">If it worked well…</legend>
                       <div className="flex flex-wrap gap-2">
                         {VALUE_SIGNALS.map((option) => (
-                          <button key={option.value} type="button" onClick={() => setValueSignal(option.value)} aria-pressed={valueSignal === option.value} className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${valueSignal === option.value ? "border-irislight bg-iris/[0.15] text-body" : "border-line text-muted hover:border-irislight hover:text-body"}`}>{option.label}</button>
+                          <button
+                            key={option.value}
+                            type="button"
+                            onClick={() => setValueSignal(option.value)}
+                            aria-pressed={valueSignal === option.value}
+                            className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${valueSignal === option.value ? "border-irislight bg-iris/[0.15] text-body" : "border-line text-muted hover:border-irislight hover:text-body"}`}
+                          >
+                            {option.label}
+                          </button>
                         ))}
                       </div>
                     </fieldset>
@@ -302,30 +347,68 @@ export function FeedbackWidget() {
 
                 <div className="rounded-xl border border-irislight/20 bg-iris/[0.06] p-4">
                   <label className="flex cursor-pointer items-start gap-3 text-sm text-body">
-                    <input type="checkbox" checked={followUpConsent} onChange={(event) => {
-                      const checked = event.target.checked;
-                      setFollowUpConsent(checked);
-                      setUseAccountEmail(checked && Boolean(accountEmail));
-                    }} className="mt-0.5 h-4 w-4 accent-iris" />
-                    <span><strong>Open to a short follow-up?</strong><span className="mt-0.5 block text-xs leading-5 text-muted">Let us email you only about this feedback, so we can understand the need or invite you to test it.</span></span>
+                    <input
+                      type="checkbox"
+                      checked={followUpConsent}
+                      onChange={(event) => {
+                        const checked = event.target.checked;
+                        setFollowUpConsent(checked);
+                        setUseAccountEmail(checked && Boolean(accountEmail));
+                      }}
+                      className="mt-0.5 h-4 w-4 accent-iris"
+                    />
+                    <span>
+                      <strong>Open to a short follow-up?</strong>
+                      <span className="mt-0.5 block text-xs leading-5 text-muted">
+                        Let us email you only about this feedback, so we can understand the need or invite you
+                        to test it.
+                      </span>
+                    </span>
                   </label>
                   {followUpConsent ? (
                     <div className="mt-3">
                       {accountEmail ? (
                         <label className="mb-3 flex cursor-pointer items-center gap-2 text-xs text-muted">
-                          <input type="checkbox" checked={useAccountEmail} onChange={(event) => setUseAccountEmail(event.target.checked)} className="h-4 w-4 accent-iris" />
-                          <span>Use my signed-in account email: <strong className="text-body">{maskEmail(accountEmail)}</strong></span>
+                          <input
+                            type="checkbox"
+                            checked={useAccountEmail}
+                            onChange={(event) => setUseAccountEmail(event.target.checked)}
+                            className="h-4 w-4 accent-iris"
+                          />
+                          <span>
+                            Use my signed-in account email:{" "}
+                            <strong className="text-body">{maskEmail(accountEmail)}</strong>
+                          </span>
                         </label>
                       ) : null}
-                      {!useAccountEmail ? <>
-                        <label htmlFor="rt-feedback-email" className="mb-1.5 block text-xs font-semibold text-muted">Reply email</label>
-                        <input id="rt-feedback-email" type="email" required value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" placeholder="you@example.com" className="w-full rounded-xl border border-line bg-canvas px-3.5 py-3 text-body outline-none transition placeholder:text-faint focus:border-irislight focus:ring-2 focus:ring-iris/20" />
-                      </> : null}
+                      {!useAccountEmail ? (
+                        <>
+                          <label
+                            htmlFor="rt-feedback-email"
+                            className="mb-1.5 block text-xs font-semibold text-muted"
+                          >
+                            Reply email
+                          </label>
+                          <input
+                            id="rt-feedback-email"
+                            type="email"
+                            required
+                            value={email}
+                            onChange={(event) => setEmail(event.target.value)}
+                            autoComplete="email"
+                            placeholder="you@example.com"
+                            className="w-full rounded-xl border border-line bg-canvas px-3.5 py-3 text-body outline-none transition placeholder:text-faint focus:border-irislight focus:ring-2 focus:ring-iris/20"
+                          />
+                        </>
+                      ) : null}
                     </div>
                   ) : null}
                 </div>
 
-                <div className="absolute -left-[10000px] top-auto h-px w-px overflow-hidden" aria-hidden="true">
+                <div
+                  className="absolute -left-[10000px] top-auto h-px w-px overflow-hidden"
+                  aria-hidden="true"
+                >
                   <label htmlFor="rt-feedback-website">Website</label>
                   <input
                     id="rt-feedback-website"
@@ -336,18 +419,30 @@ export function FeedbackWidget() {
                   />
                 </div>
 
-                {error ? <p className="text-sm text-red-400" role="alert">{error}</p> : null}
+                {error ? (
+                  <p className="text-sm text-red-400" role="alert">
+                    {error}
+                  </p>
+                ) : null}
 
                 <button
                   type="submit"
-                  disabled={status === "sending" || !message.trim() || (followUpConsent && !useAccountEmail && !email.trim())}
+                  disabled={
+                    status === "sending" ||
+                    !message.trim() ||
+                    (followUpConsent && !useAccountEmail && !email.trim())
+                  }
                   className="w-full rounded-xl bg-iris px-4 py-3 text-sm font-semibold text-white transition hover:bg-irisdeep disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {status === "sending" ? "Sending…" : discovery ? "Share this request" : "Send feedback"}
                 </button>
                 <p className="text-center text-[11px] leading-5 text-faint">
-                  Current page and basic device context are included. Your email is stored only when you opt into follow-up. See our{" "}
-                  <Link href="/privacy" className="text-irislight underline underline-offset-2">Privacy Policy</Link>.
+                  Current page and basic device context are included. Your email is stored only when you opt
+                  into follow-up. See our{" "}
+                  <Link href="/privacy" className="text-irislight underline underline-offset-2">
+                    Privacy Policy
+                  </Link>
+                  .
                 </p>
               </form>
             )}

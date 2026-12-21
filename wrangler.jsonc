@@ -5,7 +5,9 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "reeltranscript",
-	"main": ".open-next/worker.js",
+	"main": "worker.js",
+	// UTC 19:43 = 03:43 Asia/Shanghai. Only the production config uses this schedule.
+	"triggers": { "crons": ["43 19 * * *"] },
 	"compatibility_date": "2026-06-16",
 	"routes": [
 		{

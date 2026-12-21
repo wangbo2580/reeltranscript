@@ -25,7 +25,17 @@ export async function trackUpload(
 }
 
 export async function removeUpload(env: AppEnv, key: string): Promise<void> {
-  await env.UPLOADS.delete(key).catch(() => {});
+  try {
+    await env.UPLOADS.delete(key);
+  } catch {
+    // Stop serving the object but keep the row for the next bounded cleanup pass.
+    // Moving it behind older expired rows also prevents a stuck object starving them.
+    await env.DB.prepare(
+      "UPDATE upload_objects SET expires_at = CURRENT_TIMESTAMP WHERE object_key = ?1",
+    ).bind(key).run();
+    console.warn("Temporary upload deletion deferred");
+    return;
+  }
   await env.DB.prepare(`DELETE FROM upload_objects WHERE object_key = ?1`).bind(key).run();
 }
 

@@ -1,5 +1,7 @@
 // Lightweight event tracking — queues for Plausible and also emits to GA4 when present.
 
+import { consentForPage } from "./consent";
+import siteConfig from "../../lib/site-config.json";
 import {
   landingFamilyFromPath,
   sourceClassFromEntry,
@@ -18,11 +20,12 @@ type PlausibleFunction = {
 };
 
 const SESSION_EVENT_PREFIX = "rt_event:";
-const COOKIE_CONSENT_KEY = "rt_cookie_consent";
+
 const ATTRIBUTION_SESSION_KEY = "rt_attribution";
 const MAX_PENDING_GA_EVENTS = 50;
 
-export const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_ID || "G-GKT8HWPBPM";
+export const GA_MEASUREMENT_ID =
+  siteConfig.analyticsTags?.ga4 || process.env.NEXT_PUBLIC_GA_ID || "";
 export const GA_READY_EVENT = "rt-ga-ready";
 
 /**
@@ -76,7 +79,9 @@ type GoogleTagTarget = Pick<Window, "dataLayer" | "gtag">;
  * arguments objects here; pushing rest-parameter arrays leaves the tag loaded
  * but the queued config and events are not dispatched.
  */
-export function ensureGoogleTagQueue(target: GoogleTagTarget): NonNullable<Window["gtag"]> {
+export function ensureGoogleTagQueue(
+  target: GoogleTagTarget,
+): NonNullable<Window["gtag"]> {
   target.dataLayer ??= [];
   target.gtag ??= function gtag() {
     // gtag.js requires the function's arguments object, not a rest-parameter array.
@@ -99,17 +104,12 @@ function scalarProps(props: EventProps): PlausibleProps {
   return Object.fromEntries(
     Object.entries(props).filter((entry): entry is [string, EventPrimitive] => {
       const value = entry[1];
-      return value === undefined || ["string", "number", "boolean"].includes(typeof value);
+      return (
+        value === undefined ||
+        ["string", "number", "boolean"].includes(typeof value)
+      );
     }),
   );
-}
-
-function hasAcceptedCookieAnalytics(): boolean {
-  try {
-    return window.localStorage.getItem(COOKIE_CONSENT_KEY) === "accepted";
-  } catch {
-    return false;
-  }
 }
 
 export function setAnalyticsContext(props: PlausibleProps): void {
@@ -133,7 +133,9 @@ export function currentFunnelAttribution(pathname: string): FunnelAttribution {
 }
 
 export function safePagePath(location: Pick<Location, "pathname">): string {
-  return location.pathname || "/";
+  return location.pathname?.startsWith("/share/")
+    ? "/share"
+    : location.pathname || "/";
 }
 
 type AttributionContext = {
@@ -154,8 +156,14 @@ export function trafficClassFromSearch(
     : "natural";
 }
 
-function cleanDimension(value: string | null, maxLength = 100): string | undefined {
-  const cleaned = value?.trim().replace(/[^a-zA-Z0-9._~-]/g, "_").slice(0, maxLength);
+function cleanDimension(
+  value: string | null,
+  maxLength = 100,
+): string | undefined {
+  const cleaned = value
+    ?.trim()
+    .replace(/[^a-zA-Z0-9._~-]/g, "_")
+    .slice(0, maxLength);
   return cleaned || undefined;
 }
 
@@ -189,7 +197,9 @@ export function sessionAttribution(
     const trafficClass = trafficClassFromSearch(location.search);
     let referrerHost: string | undefined;
     try {
-      referrerHost = referrer ? cleanDimension(new URL(referrer).hostname, 120) : undefined;
+      referrerHost = referrer
+        ? cleanDimension(new URL(referrer).hostname, 120)
+        : undefined;
     } catch {
       referrerHost = undefined;
     }
@@ -201,7 +211,10 @@ export function sessionAttribution(
       entry_referrer_host: referrerHost,
       traffic_class: trafficClass,
     };
-    window.sessionStorage.setItem(ATTRIBUTION_SESSION_KEY, JSON.stringify(context));
+    window.sessionStorage.setItem(
+      ATTRIBUTION_SESSION_KEY,
+      JSON.stringify(context),
+    );
     return context;
   } catch {
     return fallback;
@@ -209,7 +222,7 @@ export function sessionAttribution(
 }
 
 export function flushPendingGaEvents(): void {
-  if (typeof window === "undefined" || !window.gtag) return;
+  if (!consentForPage() || !window.gtag) return;
   for (const event of pendingGaEvents.splice(0)) {
     window.gtag("event", event.name, event.props);
   }
@@ -217,11 +230,14 @@ export function flushPendingGaEvents(): void {
 
 function emitClientEvent(name: string, props: EventProps): void {
   const plausibleProps = scalarProps(props);
-  plausibleClient()(name, Object.keys(plausibleProps).length ? { props: plausibleProps } : undefined);
+  plausibleClient()(
+    name,
+    Object.keys(plausibleProps).length ? { props: plausibleProps } : undefined,
+  );
   if (window.gtag) {
     window.gtag("event", name, props);
   } else if (
-    hasAcceptedCookieAnalytics() &&
+    consentForPage() &&
     pendingGaEvents.length < MAX_PENDING_GA_EVENTS
   ) {
     // Preserve events emitted during hydration while the consented GA script loads.
@@ -230,7 +246,7 @@ function emitClientEvent(name: string, props: EventProps): void {
 }
 
 export function trackEvent(name: string, props?: EventProps): void {
-  if (typeof window === "undefined") return;
+  if (!consentForPage()) return;
   const eventProps: EventProps = { ...analyticsContext, ...props };
   emitClientEvent(name, eventProps);
   // Mirror each tool-funnel action onto its canonical GA4 key-conversion event
@@ -239,7 +255,10 @@ export function trackEvent(name: string, props?: EventProps): void {
   if (keyConversion) emitClientEvent(keyConversion, eventProps);
 }
 
-export function trackEventOncePerSession(name: string, props?: EventProps): void {
+export function trackEventOncePerSession(
+  name: string,
+  props?: EventProps,
+): void {
   trackEventOncePerSessionWithKey(name, name, props);
 }
 
@@ -248,7 +267,7 @@ export function trackEventOncePerSessionWithKey(
   dedupeKey: string,
   props?: EventProps,
 ): void {
-  if (typeof window === "undefined") return;
+  if (!consentForPage()) return;
   const key = `${SESSION_EVENT_PREFIX}${name}:${dedupeKey}`;
   try {
     if (window.sessionStorage.getItem(key)) return;
@@ -270,14 +289,22 @@ export function trackReturningUse(hasPriorDayLocalResult: boolean): void {
 export function failureCategory(message: string, status?: number): string {
   if (status === 429 || /limit|too many/i.test(message)) return "rate_limit";
   if (status === 401 || /sign in|authenticated/i.test(message)) return "auth";
-  if (status === 403 || /pro required|upgrade/i.test(message)) return "entitlement";
-  if (status === 409 && /checkout|plan|payment/i.test(message)) return "checkout_in_progress";
-  if (status === 400 || /invalid|unsupported|private|deleted|fetch/i.test(message)) {
+  if (status === 403 || /pro required|upgrade/i.test(message))
+    return "entitlement";
+  if (status === 409 && /checkout|plan|payment/i.test(message))
+    return "checkout_in_progress";
+  if (
+    status === 400 ||
+    /invalid|unsupported|private|deleted|fetch/i.test(message)
+  ) {
     return "invalid_source";
   }
-  if (status === 413 || /too (large|long)|over 5 min/i.test(message)) return "size_or_duration";
-  if (status === 415 || /file type|file contents/i.test(message)) return "file_format";
-  if (status === 422 || /verify.*duration/i.test(message)) return "duration_unknown";
+  if (status === 413 || /too (large|long)|over 5 min/i.test(message))
+    return "size_or_duration";
+  if (status === 415 || /file type|file contents/i.test(message))
+    return "file_format";
+  if (status === 422 || /verify.*duration/i.test(message))
+    return "duration_unknown";
   if (status && status >= 500) return "provider_or_server";
   if (/reach|network|service/i.test(message)) return "network";
   return "unknown";

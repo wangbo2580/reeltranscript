@@ -2,6 +2,8 @@ import { currentUser, isPro } from "@/server/auth";
 import { getEnv } from "@/server/env";
 import { errorJson, json } from "@/server/http";
 import type { ScriptAnalysis } from "@/lib/script-analysis";
+import { canAccessCreditJob } from "@/server/credits";
+import { checkedTrack, matchesTrack } from "@/server/timing";
 import type { Segment } from "@/server/srt";
 import type { TranslationLanguage } from "@/lib/translation";
 
@@ -12,6 +14,9 @@ type LibraryRow = {
   source_url: string;
   platform: string;
   title: string | null;
+  original_transcript: string | null;
+  original_timestamps_json: string | null;
+  credit_job_id: string | null;
   transcript: string;
   language: string | null;
   timestamps_json: string | null;
@@ -43,6 +48,9 @@ function serializeRow(row: LibraryRow) {
     platform: row.platform,
     title: row.title,
     transcript: row.transcript,
+    originalTranscript: row.original_transcript ?? row.transcript,
+    originalTimestamps: parseJson<Segment[]>(row.original_timestamps_json ?? row.timestamps_json, []),
+    creditJobId: row.credit_job_id,
     language: row.language,
     timestamps: parseJson<Segment[]>(row.timestamps_json, []),
     analysis: parseJson<ScriptAnalysis | null>(row.analysis_json, null),
@@ -137,6 +145,9 @@ export async function POST(req: Request): Promise<Response> {
     platform?: string;
     title?: string;
     transcript?: string;
+    originalTranscript?: string;
+    originalTimestamps?: Segment[];
+    creditJobId?: string;
     language?: string;
     timestamps?: Segment[];
     analysis?: ScriptAnalysis;
@@ -150,22 +161,18 @@ export async function POST(req: Request): Promise<Response> {
     return errorJson("Transcript must be between 1 and 100,000 characters.", 400);
   }
 
-  if (!isPro(user)) {
-    const count = await env.DB.prepare(
-      `SELECT COUNT(*) AS total FROM saved_transcripts WHERE user_id = ?1`,
-    )
-      .bind(user.id)
-      .first<{ total: number }>();
-    if ((count?.total ?? 0) >= 20) {
-      return errorJson("Free accounts can save up to 20 transcripts. Upgrade for unlimited library storage.", 403);
-    }
-  }
+  const job = typeof body?.creditJobId === "string" ? body.creditJobId : null;
+  if (job && !await canAccessCreditJob(env, user.id, job)) return errorJson("Transcript not found.", 404);
+  const track = checkedTrack(body?.timestamps);
+  const original = typeof body?.originalTranscript === "string" && body.originalTranscript.trim() || transcript;
+  if (original.length > 100_000) return errorJson("Original text too long.", 400);
+  const originalTrack = checkedTrack(body?.originalTimestamps ?? body?.timestamps);
 
   const duplicate = await env.DB.prepare(
     `SELECT id FROM saved_transcripts
-      WHERE user_id = ?1 AND source_url = ?2 AND transcript = ?3 LIMIT 1`,
+      WHERE user_id = ?1 AND source_url = ?2 AND transcript = ?3 AND credit_job_id IS ?4 AND COALESCE(original_transcript, transcript) = ?5 LIMIT 1`,
   )
-    .bind(user.id, sourceUrl, transcript)
+    .bind(user.id, sourceUrl, transcript, job, original)
     .first<{ id: string }>();
   if (duplicate) return json({ id: duplicate.id, saved: true, duplicate: true });
 
@@ -176,11 +183,12 @@ export async function POST(req: Request): Promise<Response> {
     .filter(Boolean)
     .slice(0, 10);
 
-  await env.DB.prepare(
+  const inserted = await env.DB.prepare(
     `INSERT INTO saved_transcripts
       (id, user_id, source_url, platform, title, transcript, language,
-       timestamps_json, analysis_json, tags_json)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)`,
+       timestamps_json, analysis_json, tags_json, credit_job_id, original_transcript, original_timestamps_json)
+     SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13
+     WHERE ?14 = 1 OR (SELECT COUNT(*) FROM saved_transcripts WHERE user_id = ?2) < 20`,
   )
     .bind(
       id,
@@ -190,12 +198,14 @@ export async function POST(req: Request): Promise<Response> {
       body?.title?.trim().slice(0, 160) || null,
       transcript,
       body?.language?.slice(0, 40) || null,
-      JSON.stringify((body?.timestamps ?? []).slice(0, 2_000)),
+      JSON.stringify(matchesTrack(transcript, track) ? track : []),
       body?.analysis ? JSON.stringify(body.analysis) : null,
-      JSON.stringify(tags),
+      JSON.stringify(tags), job, original,
+      JSON.stringify(matchesTrack(original, originalTrack) ? originalTrack : []), isPro(user) ? 1 : 0,
     )
     .run();
 
+  if (!inserted.meta.changes) return errorJson("Free accounts can save up to 20 transcripts.", 403);
   return json({ id, saved: true }, 201);
 }
 

@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
-import { AnalyticsScripts } from "@/components/Analytics";
-import { AnalyticsTracker } from "@/components/AnalyticsTracker";
 import { CookieConsent } from "@/components/CookieConsent";
 import { SiteBackground } from "@/components/layout/SiteBackground";
 import { FeedbackWidget } from "@/components/feedback/FeedbackWidget";
@@ -62,11 +60,9 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body className={`${dmSans.variable} antialiased`}>
+      <body data-clarity-mask="true" className={`${dmSans.variable} antialiased`}>
         <SiteBackground />
         <div className="relative z-10 min-h-screen">{children}</div>
-        <AnalyticsTracker />
-        <AnalyticsScripts />
         <CookieConsent />
         <CheckoutRecoveryPrompt />
         <FeedbackWidget />

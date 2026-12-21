@@ -13,6 +13,11 @@ export type TranscriptViewMode = "plain" | "timestamped";
 type Props = {
   transcript: string;
   segments?: Segment[];
+  onRevision?: (text: string, segments: Segment[]) => void;
+  creditJobId?: string | null;
+  freeSubtitles?: boolean;
+  originalTranscript?: string;
+  originalSegments?: Segment[];
   /** Unique per result instance so segment anchor ids don't collide on a page. */
   idPrefix?: string;
   mode: TranscriptViewMode;
@@ -46,59 +51,14 @@ function countMatches(text: string, query: string): number {
   if (!query) return 0;
   return text.match(new RegExp(escapeRegExp(query), "gi"))?.length ?? 0;
 }
-
-/**
- * Segment starts may arrive in seconds or milliseconds depending on the ASR
- * payload. Transcriptions are capped at one hour (HARD_MAX_DURATION_SEC), so a
- * start above 3600 can only be milliseconds — detect the unit per track and
- * return cue times in milliseconds, each cue ending where the next one starts.
- */
-function segmentCueTimes(segments: Segment[]): Array<{ startMs: number; endMs: number }> {
-  const starts = segments.map((segment) => Number(segment.start) || 0);
-  const inMilliseconds = Math.max(0, ...starts) > 3600;
-  const startMs = starts.map((start) => (inMilliseconds ? start : start * 1000));
-  return startMs.map((start, index) => {
-    const next = index + 1 < startMs.length ? startMs[index + 1] : start + 3000;
-    return { startMs: start, endMs: Math.max(start + 200, next) };
-  });
+/** Preserve actual cue boundaries. A change in line count invalidates timing. */
+function segmentCueTimes(segments: Segment[]) {
+  return segments.map((s) => ({ startMs: Math.round(s.start * 1000), endMs: Math.round(s.end * 1000) }));
 }
-
-/**
- * Spread the current (possibly edited) transcript text across the segment
- * timecodes: one non-empty line per cue when the line count matches, otherwise
- * words are distributed proportionally to each segment's original length so
- * edited text still lands near its original timing.
- */
 function alignTextToCues(text: string, segments: Segment[]): TimedCue[] {
-  const times = segmentCueTimes(segments);
-  const lines = text.split("\n").map((line) => line.trim()).filter(Boolean);
-  if (lines.length === segments.length) {
-    return times.map((time, index) => ({ ...time, text: lines[index] }));
-  }
-
-  const words = text.split(/\s+/).filter(Boolean);
-  const weights = segments.map(
-    (segment) => Math.max(1, segment.text.trim().split(/\s+/).filter(Boolean).length),
-  );
-  const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
-  const cues: TimedCue[] = [];
-  let consumed = 0;
-  let cumulative = 0;
-
-  for (let index = 0; index < segments.length; index += 1) {
-    cumulative += weights[index];
-    const target =
-      index === segments.length - 1
-        ? words.length
-        : Math.round((words.length * cumulative) / totalWeight);
-    cues.push({
-      ...times[index],
-      text: words.slice(consumed, Math.max(consumed, target)).join(" "),
-    });
-    consumed = Math.max(consumed, target);
-  }
-
-  return cues;
+  const lines = text.split("\n").map((s) => s.trim());
+  if (lines.length !== segments.length || lines.some((s) => !s)) return [];
+  return segmentCueTimes(segments).map((time, i) => ({ ...time, text: lines[i] }));
 }
 
 function downloadText(text: string, filename: string, type: string) {
@@ -113,6 +73,11 @@ function downloadText(text: string, filename: string, type: string) {
 export function TranscriptBody({
   transcript,
   segments,
+  creditJobId,
+  onRevision,
+  freeSubtitles,
+  originalTranscript,
+  originalSegments,
   idPrefix = "t",
   mode,
   onModeChange,
@@ -122,6 +87,10 @@ export function TranscriptBody({
   const hasSegments = !!segments?.length;
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const [draft, setDraft] = useState<string | null>(null);
+  const [initial] = useState(() => ({
+    text: originalTranscript ?? transcript,
+    cues: originalSegments ?? segments ?? [],
+  }));
   const [editing, setEditing] = useState(false);
   const [editValue, setEditValue] = useState("");
   const [search, setSearch] = useState("");
@@ -134,13 +103,12 @@ export function TranscriptBody({
 
   // While editing, view and exports follow the live editor text; afterwards they
   // follow the saved draft, falling back to the original transcript.
-  const currentText = editing ? editValue : draft ?? transcript;
+  const currentText = editing ? editValue : (draft ?? transcript);
   const divergedFromOriginal = currentText !== transcript;
-  const alignedCues =
-    segments && divergedFromOriginal ? alignTextToCues(currentText, segments) : null;
+  const alignedCues = segments && divergedFromOriginal ? alignTextToCues(currentText, segments) : null;
   const displaySegments: DisplaySegment[] = alignedCues
     ? alignedCues.map((cue, index) => ({ start: segments![index].start, text: cue.text }))
-    : segments ?? [];
+    : (segments ?? []);
   const matchCount = countMatches(currentText, search);
 
   function copySegment(index: number, text: string) {
@@ -156,7 +124,7 @@ export function TranscriptBody({
   }
 
   function startEditing() {
-    setEditValue(draft ?? transcript);
+    setEditValue(draft ?? (segments?.length ? segments.map((s) => s.text).join("\n") : transcript));
     setStatus("");
     setEditing(true);
   }
@@ -167,17 +135,29 @@ export function TranscriptBody({
   }
 
   function saveDraft() {
-    setDraft(editValue);
+    const text = editValue.trim();
+    if (!text) {
+      setStatus("Enter text to save.");
+      return;
+    }
+    const aligned = alignTextToCues(text, segments ?? []).map((c) => ({
+      start: c.startMs / 1000,
+      end: c.endMs / 1000,
+      text: c.text,
+    }));
+    if (onRevision) onRevision(text, aligned);
+    else setDraft(text);
     setEditing(false);
     setStatus(
-      editValue === transcript
-        ? "Draft saved — it still matches the original transcript."
-        : "Draft saved on this page. View, copy, and downloads now use your edits.",
+      aligned.length
+        ? "Changes applied to this version."
+        : "Text updated. Timing is unavailable for this version.",
     );
   }
 
   function discardDraft() {
     setDraft(null);
+    onRevision?.(initial.text, initial.cues);
     setStatus("Draft discarded — showing the original transcript.");
   }
 
@@ -247,11 +227,23 @@ export function TranscriptBody({
     setUpgradeFeature(null);
     setStatus("");
     try {
+      if (freeSubtitles) {
+        const timed = cues.map((c) => ({ start: c.startMs / 1000, end: c.endMs / 1000, text: c.text }));
+        const { segmentsToSrt, segmentsToVtt } = await import("@/server/srt");
+        downloadText(
+          format === "srt" ? segmentsToSrt(timed) : segmentsToVtt(timed),
+          "subtitles." + format,
+          SUBTITLE_MIME[format],
+        );
+        trackDownload(format);
+        return;
+      }
       const response = await fetch(`/api/export/${format}`, {
         method: "POST",
         credentials: "include",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
+          creditJobId,
           timestamps: cues.map((cue) => ({
             start: cue.startMs / 1000,
             end: cue.endMs / 1000,
@@ -261,9 +253,7 @@ export function TranscriptBody({
         }),
       });
       if (response.status === 402) {
-        const payload = (await response.json().catch(() => null)) as
-          | { error?: string }
-          | null;
+        const payload = (await response.json().catch(() => null)) as { error?: string } | null;
         setUpgradeFeature(format);
         setUpgradeMessage(payload?.error ?? "SRT/VTT export is locked on the free plan.");
         trackEvent("result_download", {
@@ -308,9 +298,7 @@ export function TranscriptBody({
           ))}
         </div>
       ) : !hasSegments ? (
-        <p className="mb-3 text-[11px] text-faint">
-          Timestamp view unavailable for this transcript.
-        </p>
+        <p className="mb-3 text-[11px] text-faint">Timestamp view unavailable for this transcript.</p>
       ) : null}
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -331,7 +319,7 @@ export function TranscriptBody({
               Cancel
             </button>
             <span className="text-[11px] text-faint">
-              Edits stay on this page — nothing is uploaded.
+              Keep one line per timed segment to preserve timing. Apply edits before exporting.
             </span>
           </>
         ) : (
@@ -343,13 +331,13 @@ export function TranscriptBody({
             >
               {"Edit & search"}
             </button>
-            {draft !== null ? (
+            {draft !== null || initial.text !== transcript ? (
               <button
                 type="button"
                 onClick={discardDraft}
                 className="text-[11px] text-faint underline decoration-dotted underline-offset-2 hover:text-muted"
               >
-                Discard draft
+                Restore original
               </button>
             ) : null}
           </>
@@ -413,9 +401,7 @@ export function TranscriptBody({
               className="min-h-9 w-52 rounded-md border border-line bg-canvas px-2.5 py-1.5 text-sm text-body outline-none focus:border-iris"
             />
             <span className="text-[11px] text-faint">
-              {search
-                ? `${matchCount} match${matchCount === 1 ? "" : "es"}`
-                : "Case-insensitive"}
+              {search ? `${matchCount} match${matchCount === 1 ? "" : "es"}` : "Case-insensitive"}
             </span>
             <label className="sr-only" htmlFor={`${idPrefix}-transcript-replace`}>
               Replace with

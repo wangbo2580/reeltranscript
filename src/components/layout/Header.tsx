@@ -86,7 +86,7 @@ export function Header() {
           aria-label="Toggle menu"
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
-          className="flex h-10 w-10 items-center justify-center rounded-lg border border-line text-body md:hidden"
+          className="flex h-11 w-11 items-center justify-center rounded-lg border border-line text-body md:hidden"
         >
           <span className="text-lg leading-none">{open ? "✕" : "☰"}</span>
         </button>
@@ -101,7 +101,7 @@ export function Header() {
                 key={item.href}
                 href={item.href}
                 onClick={() => setOpen(false)}
-                className="rounded-lg px-3 py-2.5 text-sm font-medium text-muted hover:bg-surface hover:text-body"
+                className="flex min-h-11 items-center rounded-lg px-3 py-2.5 text-sm font-medium text-muted hover:bg-surface hover:text-body"
               >
                 {item.label}
               </Link>
@@ -136,7 +136,7 @@ export function Header() {
                   href="/api/auth/login"
                   prefetch={false}
                   onClick={() => trackEvent("auth_login_click", { location: "header_mobile" })}
-                  className="mt-1 rounded-lg px-3 py-2.5 text-sm font-medium text-muted hover:bg-surface hover:text-body"
+                  className="mt-1 flex min-h-11 items-center rounded-lg px-3 py-2.5 text-sm font-medium text-muted hover:bg-surface hover:text-body"
                 >
                   Sign in
                 </Link>

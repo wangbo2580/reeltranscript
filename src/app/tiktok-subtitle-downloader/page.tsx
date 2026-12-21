@@ -141,7 +141,7 @@ export default function TikTokSubtitleDownloaderPage() {
           Yes — the free tiktok subtitle download is the default experience on this page, not a
           trial. Transcribing a public TikTok video costs nothing and needs no account: paste the
           link above, select Create Subtitles, and download the TXT file. The free tier follows the
-          site's standing quota — three free transcriptions per day, each covering videos up to
+          site&apos;s standing quota — three free transcriptions per day, each covering videos up to
           five minutes — and the allowance resets daily. There is no watermark, no per-download
           charge, and no credit card required.
         </p>

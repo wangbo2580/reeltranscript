@@ -69,7 +69,7 @@ export function Footer() {
 
         <p className="text-[11px] leading-[1.7] text-muted">{TRADEMARK_NOTICE}</p>
         <p className="mt-2 text-[11px] text-muted">
-          © 2026 {SITE.name}. All rights reserved.
+          © 2026 {SITE.name}. Operated by an individual based in China. All rights reserved.
         </p>
       </div>
     </footer>

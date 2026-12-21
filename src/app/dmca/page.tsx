@@ -5,7 +5,7 @@ import { DMCA_MD } from "@/content/legal";
 export const metadata: Metadata = {
   title: "Copyright & DMCA Policy",
   description:
-    "ReelTranscript copyright and DMCA policy. We do not host video content. Report copyright concerns to copyright@reeltranscript.com.",
+    "ReelTranscript copyright and DMCA policy. Email contact@reeltranscript.com about a shared transcript or other material on this site.",
   alternates: { canonical: "/dmca" },
 };
 

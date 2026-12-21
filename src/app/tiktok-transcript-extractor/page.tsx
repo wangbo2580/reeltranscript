@@ -235,8 +235,7 @@ export default function TikTokTranscriptExtractorPage() {
                 across 30+ supported languages.
               </li>
               <li>
-                <strong>Private by default:</strong> the transcript stays on your device unless
-                you choose to save it to your Library.
+                <strong>Private by default:</strong> only transcripts you choose to save are added to your Library.
               </li>
             </ul>
 

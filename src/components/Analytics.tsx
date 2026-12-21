@@ -8,6 +8,8 @@
 // code (never inline script text), and every URL named here is a vendor tag
 // host; the Plausible src and domain are read from the config.
 
+import { consentForPage } from "@/lib/consent";
+import { ensureGoogleTagQueue, GA_MEASUREMENT_ID } from "@/lib/analytics";
 import { useEffect } from "react";
 import siteConfig from "../../lib/site-config.json";
 
@@ -28,7 +30,15 @@ declare global {
 }
 
 function appendScript(src: string, attributes?: Record<string, string>): void {
+  if (
+    !consentForPage() ||
+    Array.from(document.scripts).some(
+      (script) => script.src === new URL(src, location.href).href,
+    )
+  )
+    return;
   const script = document.createElement("script");
+  script.referrerPolicy = "origin";
   script.src = src;
   script.async = true;
   for (const [key, value] of Object.entries(attributes ?? {})) {
@@ -37,25 +47,29 @@ function appendScript(src: string, attributes?: Record<string, string>): void {
   document.head.appendChild(script);
 }
 
+let initialized = false;
 export function AnalyticsScripts() {
   useEffect(() => {
     // Preview builds and local dev must never load measurement tags.
     if (process.env.NEXT_PUBLIC_BUILD_ENV !== "production") return;
     const tags: AnalyticsTags | undefined = siteConfig.analyticsTags;
-    if (!tags) return;
+    if (!tags || initialized || !consentForPage()) return;
+    initialized = true;
 
     // Each vendor loads only when its key is present in analyticsTags.
-    if (tags.ga4) {
-      // gtag.js requires the arguments object pushed into dataLayer, so the
-      // bootstrap is code, not script text.
-      window.dataLayer = window.dataLayer || [];
-      window.gtag = function gtag() {
-        // eslint-disable-next-line prefer-rest-params
-        window.dataLayer?.push(arguments);
-      };
-      window.gtag("js", new Date());
-      window.gtag("config", tags.ga4);
-      appendScript(`https://www.googletagmanager.com/gtag/js?id=${tags.ga4}`);
+    if (GA_MEASUREMENT_ID) {
+      const gtag = ensureGoogleTagQueue(window);
+      gtag("consent", "default", {
+        analytics_storage: "granted",
+        ad_storage: "denied",
+        ad_user_data: "denied",
+        ad_personalization: "denied",
+      });
+      gtag("js", new Date());
+      // AnalyticsTracker owns configuration and the single page_view.
+      appendScript(
+        `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`,
+      );
     }
 
     if (tags.clarity) {

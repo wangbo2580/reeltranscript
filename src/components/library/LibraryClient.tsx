@@ -22,6 +22,9 @@ type LibraryItem = {
   platform: string;
   title: string | null;
   transcript: string;
+  creditJobId?: string | null;
+  originalTranscript?: string;
+  originalTimestamps?: Array<{ start: number; end: number; text: string }>;
   language: string | null;
   timestamps: Array<{ start: number; end: number; text: string }>;
   analysis: ScriptAnalysis | null;
@@ -31,9 +34,7 @@ type LibraryItem = {
 };
 
 function downloadTranscript(item: LibraryItem) {
-  const href = URL.createObjectURL(
-    new Blob([item.transcript], { type: "text/plain;charset=utf-8" }),
-  );
+  const href = URL.createObjectURL(new Blob([item.transcript], { type: "text/plain;charset=utf-8" }));
   const anchor = document.createElement("a");
   anchor.href = href;
   anchor.download = `${item.title?.trim() || "transcript"}.txt`;
@@ -137,7 +138,11 @@ export function LibraryClient() {
     }
   }
 
-  async function updateTranslationDraft(item: LibraryItem, draft: LibraryTranslationDraft, segments: TranslatedSegment[]) {
+  async function updateTranslationDraft(
+    item: LibraryItem,
+    draft: LibraryTranslationDraft,
+    segments: TranslatedSegment[],
+  ) {
     const response = await fetch(`/api/library/${item.id}/translation`, {
       method: "PUT",
       credentials: "include",
@@ -152,14 +157,20 @@ export function LibraryClient() {
     const update = (current: LibraryItem) => ({
       ...current,
       translationDrafts: current.translationDrafts.map((entry) =>
-        entry.targetLanguage === draft.targetLanguage ? updatedDraft : entry),
+        entry.targetLanguage === draft.targetLanguage ? updatedDraft : entry,
+      ),
     });
-    setSelected((current) => current?.id === item.id ? update(current) : current);
-    setItems((current) => current.map((entry) => entry.id === item.id ? update(entry) : entry));
+    setSelected((current) => (current?.id === item.id ? update(current) : current));
+    setItems((current) => current.map((entry) => (entry.id === item.id ? update(entry) : entry)));
   }
 
   async function deleteTranslationDraft(item: LibraryItem, draft: LibraryTranslationDraft) {
-    if (!window.confirm(`Delete the ${draft.targetLanguage} bilingual draft? The source transcript will remain.`)) return;
+    if (
+      !window.confirm(
+        `Delete the ${draft.targetLanguage} bilingual draft? The source transcript will remain.`,
+      )
+    )
+      return;
     const response = await fetch(
       `/api/library/${item.id}/translation?targetLanguage=${encodeURIComponent(draft.targetLanguage)}`,
       { method: "DELETE", credentials: "include" },
@@ -170,10 +181,12 @@ export function LibraryClient() {
     }
     const update = (current: LibraryItem) => ({
       ...current,
-      translationDrafts: current.translationDrafts.filter((entry) => entry.targetLanguage !== draft.targetLanguage),
+      translationDrafts: current.translationDrafts.filter(
+        (entry) => entry.targetLanguage !== draft.targetLanguage,
+      ),
     });
-    setSelected((current) => current?.id === item.id ? update(current) : current);
-    setItems((current) => current.map((entry) => entry.id === item.id ? update(entry) : entry));
+    setSelected((current) => (current?.id === item.id ? update(current) : current));
+    setItems((current) => current.map((entry) => (entry.id === item.id ? update(entry) : entry)));
   }
 
   function selectItem(item: LibraryItem) {
@@ -194,11 +207,11 @@ export function LibraryClient() {
         try {
           const response = await fetch(`/api/library/${item.id}/translation`, { credentials: "include" });
           if (!response.ok) throw new Error("Could not load saved bilingual drafts.");
-          const body = await response.json() as { drafts: LibraryTranslationDraft[] };
+          const body = (await response.json()) as { drafts: LibraryTranslationDraft[] };
           if (requestId === draftRequest.current) {
-            setSelected((current) => current?.id === item.id
-              ? { ...current, translationDrafts: body.drafts }
-              : current);
+            setSelected((current) =>
+              current?.id === item.id ? { ...current, translationDrafts: body.drafts } : current,
+            );
           }
         } catch (cause) {
           if (requestId === draftRequest.current) {
@@ -255,6 +268,9 @@ export function LibraryClient() {
   }
 
   async function enableShare(item: LibraryItem) {
+    if (!window.confirm(
+      "Create a read-only link? Anyone with it can see the title, source URL, language, transcript, timestamps and future edits. Turn sharing off or delete the item to stop access. Copies already made will remain."
+    )) return;
     setShareBusy(true);
     setError("");
     try {
@@ -310,8 +326,17 @@ export function LibraryClient() {
       .filter(Boolean)
       .slice(0, 10);
     const transcript = draftTranscript.trim();
-    const transcriptChanged = transcript !== item.transcript;
-    const analysis = transcriptChanged ? analyzeTranscript(transcript) : item.analysis;
+    const transcriptChanged = transcript !== items.find((x) => x.id === item.id)?.transcript;
+    const restored = transcript === item.originalTranscript;
+    const lines = transcript.split("\n");
+    const timestamps = restored
+      ? (item.originalTimestamps ?? [])
+      : transcript === item.transcript
+        ? item.timestamps
+        : lines.length === item.timestamps.length && lines.every((l) => l.trim())
+          ? item.timestamps.map((t, i) => ({ ...t, text: lines[i] }))
+          : [];
+    const analysis = transcriptChanged ? analyzeTranscript(transcript, timestamps) : item.analysis;
     try {
       const response = await fetch(`/api/library/${item.id}`, {
         method: "PATCH",
@@ -320,7 +345,7 @@ export function LibraryClient() {
         body: JSON.stringify({
           title: draftTitle,
           tags,
-          ...(transcriptChanged ? { transcript, analysis } : {}),
+          ...(transcriptChanged ? { transcript, analysis, timestamps } : {}),
         }),
       });
       if (!response.ok) {
@@ -333,7 +358,7 @@ export function LibraryClient() {
         tags,
         transcript,
         analysis,
-        timestamps: transcriptChanged ? [] : item.timestamps,
+        timestamps,
       };
       setSelected(updated);
       setItems((current) => current.map((entry) => (entry.id === item.id ? updated : entry)));
@@ -367,7 +392,7 @@ export function LibraryClient() {
       <div className="rounded-xl border border-line bg-surface p-8 text-center">
         <h2 className="text-xl font-bold text-ink">Sign in to build your script library</h2>
         <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-muted">
-          Guest transcripts stay on your device. Saving to the cloud is always explicit.
+          Transcription uses cloud processing. You choose which results to save to your Library.
         </p>
         <Link
           href="/api/auth/login"
@@ -403,7 +428,9 @@ export function LibraryClient() {
         </form>
         {error ? <p className="mt-3 text-sm text-red-400">{error}</p> : null}
         <div className="mt-4 flex items-center justify-between text-xs text-muted">
-          <span>{items.length} of {total} saved</span>
+          <span>
+            {items.length} of {total} saved
+          </span>
           {loading ? <span>Refreshing…</span> : null}
         </div>
         <ul className="mt-2 divide-y divide-linesub">
@@ -415,7 +442,9 @@ export function LibraryClient() {
                 </span>
                 <span className="mt-1 block text-[11px] text-faint">
                   {item.platform} · {new Date(item.createdAt).toLocaleDateString()}
-                  {item.translationDrafts.length ? ` · ${item.translationDrafts.length} bilingual draft${item.translationDrafts.length === 1 ? "" : "s"}` : ""}
+                  {item.translationDrafts.length
+                    ? ` · ${item.translationDrafts.length} bilingual draft${item.translationDrafts.length === 1 ? "" : "s"}`
+                    : ""}
                 </span>
               </button>
             </li>
@@ -538,6 +567,19 @@ export function LibraryClient() {
                 </div>
               ) : null}
               <TranscriptBody
+                key={selected.id}
+                originalTranscript={selected.originalTranscript}
+                originalSegments={selected.originalTimestamps}
+                creditJobId={selected.creditJobId}
+                onRevision={(transcript, timestamps) => {
+                  setDraftTranscript(transcript);
+                  setSelected({
+                    ...selected,
+                    transcript,
+                    timestamps,
+                    analysis: analyzeTranscript(transcript, timestamps),
+                  });
+                }}
                 transcript={selected.transcript}
                 segments={selected.timestamps}
                 idPrefix="lib"
@@ -552,13 +594,22 @@ export function LibraryClient() {
               />
               {selected.translationDrafts.length ? (
                 <div className="mt-5 space-y-5" aria-label="Saved bilingual drafts">
-                  {draftsLoading ? <p className="text-xs text-muted" role="status">Loading bilingual drafts…</p> : null}
-                  {draftsError ? <p className="text-xs text-red-400" role="alert">{draftsError}</p> : null}
+                  {draftsLoading ? (
+                    <p className="text-xs text-muted" role="status">
+                      Loading bilingual drafts…
+                    </p>
+                  ) : null}
+                  {draftsError ? (
+                    <p className="text-xs text-red-400" role="alert">
+                      {draftsError}
+                    </p>
+                  ) : null}
                   {selected.translationDrafts.map((draft) => (
                     <div key={`${selected.id}:${draft.targetLanguage}`}>
                       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                         <p className="text-xs text-muted">
-                          Saved {draft.targetLanguage} draft · updated {new Date(draft.updatedAt).toLocaleDateString()}
+                          Saved {draft.targetLanguage} draft · updated{" "}
+                          {new Date(draft.updatedAt).toLocaleDateString()}
                         </p>
                         <button
                           type="button"
@@ -569,22 +620,25 @@ export function LibraryClient() {
                           Delete this draft
                         </button>
                       </div>
-                      {draft.segments ? <TranslationPanel
-                        initialSegments={draft.segments}
-                        targetLanguage={draft.targetLanguage}
-                        initiallySaved
-                        onSave={(segments) => updateTranslationDraft(selected, draft, segments)}
-                        analyticsProps={{
-                          platform: selected.platform,
-                          provider: "unknown",
-                          surface: "library",
-                          workflow_mode: "single",
-                        }}
-                      /> : null}
+                      {draft.segments ? (
+                        <TranslationPanel
+                          initialSegments={draft.segments}
+                          targetLanguage={draft.targetLanguage}
+                          initiallySaved
+                          onSave={(segments) => updateTranslationDraft(selected, draft, segments)}
+                          analyticsProps={{
+                            platform: selected.platform,
+                            provider: "unknown",
+                            surface: "library",
+                            workflow_mode: "single",
+                          }}
+                        />
+                      ) : null}
                     </div>
                   ))}
                   <p className="text-xs leading-5 text-muted">
-                    These are independent edited snapshots. Changing the source transcript below does not rewrite a saved bilingual draft.
+                    These are independent edited snapshots. Changing the source transcript below does not
+                    rewrite a saved bilingual draft.
                   </p>
                 </div>
               ) : null}
@@ -606,7 +660,14 @@ export function LibraryClient() {
                   className="mt-1.5 w-full resize-y rounded-lg border border-line bg-canvas px-3 py-2 text-sm leading-6 text-body outline-none focus:border-iris"
                 />
                 <span className="mt-1 block text-[11px] leading-5 text-faint">
-                  Editing the transcript clears old timestamp links and regenerates the structure draft so evidence is never shown against stale text.
+                  Keep one line per timing segment. Save changes to update the Library.
+                  <button
+                    type="button"
+                    className="ml-2 min-h-11 text-irislight"
+                    onClick={() => setDraftTranscript(selected.originalTranscript ?? selected.transcript)}
+                  >
+                    Restore original text
+                  </button>
                 </span>
               </label>
               <label className="text-xs font-medium text-muted">
@@ -646,12 +707,17 @@ export function LibraryClient() {
           <div className="flex min-h-[360px] items-center justify-center text-center">
             <div>
               <h2 className="text-xl font-bold text-ink">Your saved research lives here</h2>
-              <p className="mt-2 text-sm text-muted">Choose a transcript to review, correct, copy, or export it again.</p>
+              <p className="mt-2 text-sm text-muted">
+                Choose a transcript to review, correct, copy, or export it again.
+              </p>
               <div className="mt-4 flex flex-wrap justify-center gap-2">
                 <Link href="/#top" className="rounded-lg bg-iris px-4 py-2 text-xs font-semibold text-white">
                   Start another transcript
                 </Link>
-                <Link href="/batch" className="rounded-lg border border-line px-4 py-2 text-xs font-medium text-muted">
+                <Link
+                  href="/batch"
+                  className="rounded-lg border border-line px-4 py-2 text-xs font-medium text-muted"
+                >
                   Compare 2+ videos
                 </Link>
               </div>

@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Header } from "@/components/layout/Header";
+import { Footer } from "@/components/layout/Footer";
 import { safeJsonLd } from "@/lib/json-ld";
 import { SITE } from "@/lib/site";
 
@@ -162,15 +164,16 @@ export default function ReelTranscriptGuidePage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
+      <Header />
       <main className="mx-auto w-full max-w-3xl px-4 py-12 sm:px-6">
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{H1}</h1>
-        <p className="mt-4 text-lg text-gray-600">
+        <p className="mt-4 text-lg text-muted">
           A Reel transcript turns the spoken audio of an Instagram Reel into text you can read,
           search, quote, and reuse. This guide covers both ways to get one — paste the Reel link,
           or upload the audio file — plus what the output gives you: copyable TXT, timestamps, and
           SRT/VTT subtitle export.
         </p>
-        <p className="mt-3 text-lg text-gray-600">
+        <p className="mt-3 text-lg text-muted">
           Quick answer: copy the Reel link from the share sheet, paste it into the{" "}
           <Link href={HOME_TOOL_PATH} className="text-irislight">
             free Reel transcript tool
@@ -184,14 +187,14 @@ export default function ReelTranscriptGuidePage() {
         <div className="mt-6">
           <Link
             href={HOME_TOOL_PATH}
-            className="inline-block rounded-lg bg-irislight px-5 py-3 text-sm font-semibold text-white"
+            className="inline-block rounded-lg bg-irisdeep px-5 py-3 text-sm font-semibold text-white"
           >
             Open the Free Reel Transcript Tool
           </Link>
         </div>
 
         <h2 className="mt-12 text-2xl font-bold">Two ways to turn a Reel into text</h2>
-        <p className="mt-3 text-gray-700">
+        <p className="mt-3 text-body">
           ReelTranscript supports both paths for a Reel transcript. The link path fetches the
           public Reel directly and is usually fastest. The upload path works from audio you
           already have, which helps when a link will not resolve or when the words live in a file
@@ -206,11 +209,11 @@ export default function ReelTranscriptGuidePage() {
               <h3 className="text-lg font-semibold">
                 Step {index + 1} — {step.name}
               </h3>
-              <p className="mt-1 text-gray-700">{step.text}</p>
+              <p className="mt-1 text-body">{step.text}</p>
             </li>
           ))}
         </ol>
-        <p className="mt-4 text-gray-700">
+        <p className="mt-4 text-body">
           The{" "}
           <Link href={HOME_TOOL_PATH} className="text-irislight">
             free Reel transcript tool
@@ -225,11 +228,11 @@ export default function ReelTranscriptGuidePage() {
               <h3 className="text-lg font-semibold">
                 Step {index + 1} — {step.name}
               </h3>
-              <p className="mt-1 text-gray-700">{step.text}</p>
+              <p className="mt-1 text-body">{step.text}</p>
             </li>
           ))}
         </ol>
-        <p className="mt-4 text-gray-700">
+        <p className="mt-4 text-body">
           The{" "}
           <Link href={UPLOAD_TOOL_PATH} className="text-irislight">
             MP3 to Text tool
@@ -239,7 +242,7 @@ export default function ReelTranscriptGuidePage() {
         </p>
 
         <h2 className="mt-12 text-2xl font-bold">What the Reel transcript looks like</h2>
-        <p className="mt-3 text-gray-700">
+        <p className="mt-3 text-body">
           The sample below is illustrative — not a real creator&apos;s Reel — but it shows the
           shape of the output: one line per spoken segment, each anchored to the moment it was
           said.
@@ -254,14 +257,14 @@ export default function ReelTranscriptGuidePage() {
         </div>
 
         <h3 className="mt-8 text-lg font-semibold">Copy the TXT</h3>
-        <p className="mt-1 text-gray-700">
+        <p className="mt-1 text-body">
           The transcript is copy-paste ready. Copy it straight into notes, a brief, a caption
           draft, or research files, or download it as a .txt file — the free-tier export, with no
           account required to read or copy the text.
         </p>
 
         <h3 className="mt-6 text-lg font-semibold">Use the timestamps</h3>
-        <p className="mt-1 text-gray-700">
+        <p className="mt-1 text-body">
           When segment timing is returned, every line keeps the second it was spoken, so a
           doubtful word points at an exact moment to replay rather than a full rewatch. Timestamps
           are also what make subtitle files possible — the same timing powers the SRT and VTT
@@ -269,7 +272,7 @@ export default function ReelTranscriptGuidePage() {
         </p>
 
         <h3 className="mt-6 text-lg font-semibold">Export SRT or VTT</h3>
-        <p className="mt-1 text-gray-700">
+        <p className="mt-1 text-body">
           The minute pack and Pro plans can download the timed transcript as an SRT file for video
           editors or a WebVTT file for web players. Subtitle export is offered only when the
           transcription step returns reliable segment times for that clip; otherwise the TXT copy
@@ -281,7 +284,7 @@ export default function ReelTranscriptGuidePage() {
         </p>
 
         <h2 className="mt-12 text-2xl font-bold">Which Reels can be transcribed</h2>
-        <p className="mt-3 text-gray-700">
+        <p className="mt-3 text-body">
           Only publicly viewable Reels can be fetched — private, deleted, age-restricted, and
           region-locked posts return nothing, and the tool never asks for an Instagram login. A
           Reel with no spoken words has nothing to transcribe, and speech buried under loud music
@@ -290,7 +293,7 @@ export default function ReelTranscriptGuidePage() {
         </p>
 
         <h2 className="mt-12 text-2xl font-bold">Related guides and tools</h2>
-        <ul className="mt-3 list-disc space-y-1 pl-6 text-gray-700">
+        <ul className="mt-3 list-disc space-y-1 pl-6 text-body">
           <li>
             Working from TikTok instead? The{" "}
             <Link href={TIKTOK_GUIDE_PATH} className="text-irislight">
@@ -320,10 +323,11 @@ export default function ReelTranscriptGuidePage() {
         {FAQ.map((item) => (
           <div key={item.q} className="mt-6">
             <h3 className="text-lg font-semibold">{item.q}</h3>
-            <p className="mt-1 text-gray-700">{item.a}</p>
+            <p className="mt-1 text-body">{item.a}</p>
           </div>
         ))}
       </main>
+      <Footer />
     </>
   );
 }

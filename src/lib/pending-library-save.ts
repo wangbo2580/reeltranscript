@@ -8,6 +8,10 @@ export type PendingLibrarySave = {
   sourceUrl: string;
   platform: string;
   transcript: string;
+  creditJobId?: string | null;
+  owner?: string;
+  originalTranscript?: string;
+  originalTimestamps?: Array<{ start: number; end: number; text: string }>;
   language?: string;
   timestamps?: Array<{ start: number; end: number; text: string }>;
   analysis: ScriptAnalysis;
@@ -56,9 +60,7 @@ export function parsePendingLibrarySave(
   }
 }
 
-export function rememberPendingLibrarySave(
-  value: Omit<PendingLibrarySave, "version" | "createdAt">,
-): void {
+export function rememberPendingLibrarySave(value: Omit<PendingLibrarySave, "version" | "createdAt">): void {
   if (typeof window === "undefined") return;
   try {
     window.sessionStorage.setItem(

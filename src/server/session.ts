@@ -47,8 +47,8 @@ export async function verifySession(
   token: string,
   secret: string,
 ): Promise<SessionPayload | null> {
-  const [body, sig] = token.split(".");
-  if (!body || !sig) return null;
+  const [body, sig, extra] = token.split(".");
+  if (!body || !sig || extra !== undefined || !/^[A-Za-z0-9_-]{43}$/.test(sig)) return null;
   const key = await hmacKey(secret);
   const ok = await crypto.subtle.verify(
     "HMAC",

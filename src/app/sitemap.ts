@@ -25,13 +25,7 @@ const LAUNCH_TOOLS = [
 // after its functional review (see operations/logs/operations-log.md).
 const SITEMAP_EXCLUDE = new Set<string>();
 
-// Workspace pages (/batch, /library) and payment-return pages (/account,
-// /pro/success) stay out of the sitemap: they all carry noindex metadata, and
-// a noindex URL must never be sitemap-listed — otherwise Search Console
-// reports "Submitted URL marked 'noindex'" for the entry. /batch and /library
-// had been listed here while declaring `robots: { index: false }`; both were
-// removed on 2026-12 (see
-// docs/shipsite/changes/2026-12-diagnosis/seo-diagnosis.md §1.2/§3).
+// /batch is a public research tool. Private library and payment returns stay out.
 // /admin/feedback is a protected management path, never a sitemap entry.
 
 const HIGH_PRIORITY_ROUTES = new Set<string>([
@@ -312,5 +306,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.6,
   };
 
-  return [...staticEntries, generatorEntry, videoGeneratorEntry, scriptGeneratorEntry, extractorEntry, videoToTextConverterEntry, transcriptEntry, reviewEntry, ...guideEntries, ...toolEntries];
+  const batchEntry = {
+    url: SITE.url + "/batch",
+    lastModified: "2026-12-15",
+    changeFrequency: "monthly" as const,
+    priority: 0.5,
+  };
+
+  return [...staticEntries, batchEntry, generatorEntry, videoGeneratorEntry, scriptGeneratorEntry, extractorEntry, videoToTextConverterEntry, transcriptEntry, reviewEntry, ...guideEntries, ...toolEntries];
 }

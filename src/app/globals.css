@@ -206,3 +206,29 @@ textarea {
   color: var(--color-body);
   background: var(--color-surface);
 }
+
+#transcript-tool { scroll-margin-top: 88px; }
+#transcript-tool ::placeholder { color: #919baa; }
+main :where(button, a, summary, select, input, textarea):focus-visible {
+  outline: 2px solid var(--color-irislight);
+  outline-offset: 3px;
+}
+@media (max-width: 640px) {
+  main button, main summary { min-height: 44px; }
+  main input:not([type="checkbox"]):not([type="radio"]), main textarea, main select { font-size: 16px; }
+  main :where(p, h2, h3) { overflow-wrap: anywhere; }
+}
+
+#example .font-mono { flex-shrink: 0; white-space: nowrap; }
+@media (max-width: 640px) {
+  [data-testid="feedback-trigger"] {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    inset: auto;
+    margin: 0 auto 24px;
+  }
+  [data-testid="feedback-trigger"] > span:first-child { display: inline; }
+  #batch-workspace textarea::placeholder { color: #919baa; }
+}

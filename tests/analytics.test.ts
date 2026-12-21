@@ -1,3 +1,4 @@
+import { mayMeasurePath, setOptionalAnalytics } from "../src/lib/consent";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
@@ -22,10 +23,7 @@ test("analytics failure categories never expose raw source data", () => {
 });
 
 test("analytics page dimension excludes query parameters and checkout identifiers", () => {
-  assert.equal(
-    safePagePath({ pathname: "/pro/success" }),
-    "/pro/success",
-  );
+  assert.equal(safePagePath({ pathname: "/pro/success" }), "/pro/success");
 });
 
 test("traffic classification only accepts controlled release and synthetic flags", () => {
@@ -62,7 +60,10 @@ test("key conversion event names follow the GA4 contract", () => {
     resultCopyOrDownload: "result_copy_or_download",
   });
   assert.equal(keyConversionFor("transcript_submit"), "submit_transcribe");
-  assert.equal(keyConversionFor("transcription_completed"), "transcribe_success");
+  assert.equal(
+    keyConversionFor("transcription_completed"),
+    "transcribe_success",
+  );
   assert.equal(keyConversionFor("result_copy"), "result_copy_or_download");
   assert.equal(keyConversionFor("result_download"), "result_copy_or_download");
   assert.equal(keyConversionFor("faq_open"), undefined);
@@ -78,6 +79,10 @@ test("each tool action mirrors onto exactly one canonical GA4 key event", () => 
   globalWithWindow.window = windowTarget;
   try {
     ensureGoogleTagQueue(windowTarget);
+    setOptionalAnalytics(false);
+    trackEvent("before_choice");
+    assert.equal(windowTarget.dataLayer?.length, 0);
+    setOptionalAnalytics(true);
     trackEvent("transcript_submit", { outcome: "started" });
     trackEvent("result_download", { format: "txt" });
     trackEvent("faq_open", { question: "q" });
@@ -93,6 +98,20 @@ test("each tool action mirrors onto exactly one canonical GA4 key event", () => 
       ["event", "faq_open", { question: "q" }],
     ]);
   } finally {
+    setOptionalAnalytics(false);
     globalWithWindow.window = previousWindow;
   }
+});
+
+test("analytics stays off on private link and infrastructure paths", () => {
+  for (const path of [
+    "/share/opaque",
+    "/files/a",
+    "/api/auth",
+    "/admin",
+    "/share",
+  ]) {
+    assert.equal(mayMeasurePath(path), false);
+  }
+  assert.equal(mayMeasurePath("/privacy"), true);
 });

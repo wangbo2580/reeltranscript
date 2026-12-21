@@ -6,6 +6,9 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
  * (and mirrored into `.dev.vars` for local dev). Keep in sync with wrangler.jsonc.
  */
 export interface AppEnv {
+  ASR_ROUTING?: "v2" | "legacy";
+  DEEPINFRA_API_KEY?: string;
+  AI?: { run(model: string, input: { audio: string; task: string; language: string }): Promise<unknown> };
   DB: D1Database;
   UPLOADS: R2Bucket; // temporary audio uploads for /tools/mp3-to-text (deleted right after ASR)
 

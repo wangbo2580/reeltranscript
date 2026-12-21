@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Header } from "@/components/layout/Header";
+import { Footer } from "@/components/layout/Footer";
 import { safeJsonLd } from "@/lib/json-ld";
 import { SITE } from "@/lib/site";
 
@@ -64,7 +66,7 @@ const FAQ = [
   },
   {
     q: "Is this free, and do I need an account?",
-    a: "Yes and no. The free tier covers three transcripts per day, up to five minutes each, with no signup and no card. The transcript stays on your device unless you explicitly save it to your Library.",
+    a: "Yes and no. The free tier covers three transcripts per day, up to five minutes each, with no signup and no card. Cloud transcription does not automatically add the result to your Library.",
   },
   {
     q: "Can I use a real transcript as a direct quotation?",
@@ -121,9 +123,10 @@ export default function RealTikTokTranscriptGuidePage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
+      <Header />
       <main className="mx-auto w-full max-w-3xl px-4 py-12 sm:px-6">
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{H1}</h1>
-        <p className="mt-4 text-lg text-gray-600">
+        <p className="mt-4 text-lg text-muted">
           A real TikTok transcript is one you can quote: faithful to the audio and complete, with
           no dropped lines. This guide walks through a free four-step workflow and the two checks
           that separate a usable transcript from plausible-looking filler.
@@ -131,14 +134,14 @@ export default function RealTikTokTranscriptGuidePage() {
         <div className="mt-6">
           <Link
             href={TOOL_PATH}
-            className="inline-block rounded-lg bg-irislight px-5 py-3 text-sm font-semibold text-white"
+            className="inline-block rounded-lg bg-irisdeep px-5 py-3 text-sm font-semibold text-white"
           >
             Open the Free TikTok Transcript Generator
           </Link>
         </div>
 
         <h2 className="mt-12 text-2xl font-bold">What “real” means for a transcript</h2>
-        <p className="mt-3 text-gray-700">
+        <p className="mt-3 text-body">
           Two properties, and they are checked differently. <strong>Real</strong> means the text
           was produced from the video&apos;s own audio and matches what was actually said — not a
           paraphrase, and never invented text for a video that could not be fetched.
@@ -154,13 +157,13 @@ export default function RealTikTokTranscriptGuidePage() {
               <h3 className="text-lg font-semibold">
                 Step {index + 1} — {step.name}
               </h3>
-              <p className="mt-1 text-gray-700">{step.text}</p>
+              <p className="mt-1 text-body">{step.text}</p>
             </li>
           ))}
         </ol>
 
         <h2 className="mt-12 text-2xl font-bold">What a checkable transcript looks like</h2>
-        <p className="mt-3 text-gray-700">
+        <p className="mt-3 text-body">
           The block below is an illustrative sample — not a real creator&apos;s video — with
           segment timing attached. Timing is what makes completeness checkable: you can see at a
           glance where the cues sit, and any suspicious gap points at an exact moment to replay.
@@ -173,7 +176,7 @@ export default function RealTikTokTranscriptGuidePage() {
             {SAMPLE_TRANSCRIPT}
           </pre>
         </div>
-        <p className="mt-3 text-gray-700">
+        <p className="mt-3 text-body">
           Notice the jump from 00:07 to 00:19. That is exactly the kind of gap a reviewer should
           replay in the video: either the speaker paused, or a line was lost under the music. A
           transcript without timings can still be checked — count topic turns instead — but you
@@ -181,7 +184,7 @@ export default function RealTikTokTranscriptGuidePage() {
         </p>
 
         <h2 className="mt-12 text-2xl font-bold">Red flags that a transcript is not real</h2>
-        <ul className="mt-3 list-disc space-y-1 pl-6 text-gray-700">
+        <ul className="mt-3 list-disc space-y-1 pl-6 text-body">
           <li>
             Text appears for a link that failed to load — a real tool reports the fetch failure
             instead of returning plausible filler
@@ -201,7 +204,7 @@ export default function RealTikTokTranscriptGuidePage() {
         </ul>
 
         <h2 className="mt-12 text-2xl font-bold">Before you quote it</h2>
-        <p className="mt-3 text-gray-700">
+        <p className="mt-3 text-body">
           A transcript is a draft until the lines you rely on have been replayed against their
           moments. When every spoken segment needs to stay anchored to its source time — for
           citations, ad review, or fact-checking — the{" "}
@@ -215,12 +218,12 @@ export default function RealTikTokTranscriptGuidePage() {
         {FAQ.map((item) => (
           <div key={item.q} className="mt-6">
             <h3 className="text-lg font-semibold">{item.q}</h3>
-            <p className="mt-1 text-gray-700">{item.a}</p>
+            <p className="mt-1 text-body">{item.a}</p>
           </div>
         ))}
 
         <h2 className="mt-12 text-2xl font-bold">Next steps</h2>
-        <ul className="mt-3 list-disc space-y-1 pl-6 text-gray-700">
+        <ul className="mt-3 list-disc space-y-1 pl-6 text-body">
           <li>
             Run a video through the free{" "}
             <Link href={TOOL_PATH} className="text-irislight">
@@ -257,6 +260,7 @@ export default function RealTikTokTranscriptGuidePage() {
           </li>
         </ul>
       </main>
+      <Footer />
     </>
   );
 }

@@ -233,7 +233,12 @@ const EXPECTED_SITEMAP_PATHS = [
   "/disclaimer",
   "/dmca",
   "/batch",
-  "/library",
+  "/guides/real-tiktok-transcript",
+  "/guides/reel-transcript",
+  "/reeltranscript-review",
+  "/tiktok-transcript",
+  "/tiktok-transcript-extractor",
+  "/tiktok-video-to-text-converter",
   "/reeltranscript",
   "/guides/translate-tiktok-from-russian",
   "/tools",
@@ -259,6 +264,7 @@ const EXPECTED_SITEMAP_PATHS = [
 // pages carrying noindex metadata, the protected admin path, the disabled
 // duplicate tool slug, and redirect-only sources from next.config.ts.
 const FORBIDDEN_SITEMAP_PATHS = [
+  "/library",
   "/account",
   "/pro/success",
   "/admin/feedback",
@@ -307,9 +313,9 @@ test("noindex, workspace, admin, and redirect-only addresses stay out of the sit
   }
 });
 
-test("the nav-linked /batch and /library pages joined the sitemap with traceable dates", () => {
+test("only the public batch workspace belongs in the sitemap", () => {
   const entries = sitemap();
-  for (const path of ["/batch", "/library"]) {
+  for (const path of ["/batch"]) {
     const entry = entries.find((item) => item.url === `https://reeltranscript.com${path}`);
     assert.ok(entry, `missing sitemap entry for ${path}`);
     assert.equal(entry.lastModified, APP_PAGES_DATE);

@@ -1,3 +1,4 @@
+import { submitMedia } from "@/lib/client-job";
 // Shared client flow for local-file transcription: upload to /api/upload
 // (temporary R2 storage), then transcribe via /api/transcribe with the same
 // ASR, quota, and /api/export/* endpoints used by URL transcription.
@@ -58,9 +59,7 @@ export async function uploadAndTranscribe(
       failure_reason: "upload_failed",
       http_status: up.status,
     });
-    throw new Error(
-      await errorMessage(up, "Upload failed. Please try a smaller or different file."),
-    );
+    throw new Error(await errorMessage(up, "Upload failed. Please try a smaller or different file."));
   }
   const uploadBody = (await up.json().catch(() => null)) as { fileKey?: string } | null;
   if (!uploadBody?.fileKey) {
@@ -79,11 +78,7 @@ export async function uploadAndTranscribe(
     typeof options.durationSec === "number" && options.durationSec > 0
       ? Math.round(options.durationSec)
       : undefined;
-  const res = await fetch("/api/transcribe", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ fileKey, durationSec, workflowMode: "single" }),
-  });
+  const res = await submitMedia({ fileKey, durationSec, workflowMode: "single" });
   if (!res.ok) {
     trackEvent("transcription_failed", {
       platform: "upload",

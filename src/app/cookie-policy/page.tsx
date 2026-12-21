@@ -5,7 +5,7 @@ import { COOKIE_MD } from "@/content/legal";
 export const metadata: Metadata = {
   title: "Cookie Policy",
   description:
-    "How ReelTranscript uses cookies. Plausible is cookieless; GA4 and Microsoft Clarity load only after you accept analytics cookies.",
+    "Manage essential storage, optional analytics, session recordings and cookie choices on ReelTranscript.",
   alternates: { canonical: "/cookie-policy" },
 };
 

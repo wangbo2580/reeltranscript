@@ -234,8 +234,7 @@ export default function TikTokVideoToTextConverterPage() {
                 with a minute pack or Pro.
               </li>
               <li>
-                <strong>Private by default:</strong> the converted text stays on your device
-                unless you choose to save it to your Library.
+                <strong>Private by default:</strong> only transcripts you choose to save are added to your Library.
               </li>
             </ul>
             <p>
@@ -341,16 +340,13 @@ export default function TikTokVideoToTextConverterPage() {
                 session runs. Nothing is installed, and no microphone or file access is used.
               </li>
               <li>
-                Fetched audio is kept only temporarily: ownership checks and a 30-minute
-                time-to-live delete it, and a one-day bucket lifecycle rule acts as a backstop.
+                Cloud providers process media temporarily to transcribe the speech.
               </li>
               <li>
-                The converted text stays on your device unless you explicitly save it to your
-                Library.
+                Cloud transcription does not automatically add the result to your Library.
               </li>
               <li>
-                Operational metrics are daily aggregate counters only — they never store a URL,
-                transcript text, account id, email, or raw IP address.
+                We record usage and billing details. Visit analytics require your consent.
               </li>
             </ul>
             <p>

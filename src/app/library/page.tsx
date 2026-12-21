@@ -21,7 +21,7 @@ export default function LibraryPage() {
             Script Library
           </h1>
           <p className="mt-3 max-w-2xl text-base leading-7 text-muted">
-            Search the transcripts and script structures you chose to save. Source media is never stored.
+            Search the transcripts and script structures you chose to save. The Library does not save a copy of your source media.
           </p>
         </div>
         <LibraryClient />

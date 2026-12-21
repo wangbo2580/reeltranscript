@@ -265,7 +265,7 @@ Usually well under a minute for a short clip. Most of the wait is the transcript
 Most often the video was deleted or made private. If it is still publicly viewable, retry — the link-resolution step is occasionally busy and usually succeeds on a second attempt.
 
 **Can I transcribe a video I downloaded instead of pasting a link?**
-Yes, through [MP3 to Text](/tools/mp3-to-text) — extract the audio and upload it. The upload is deleted after transcription.
+Yes, through [MP3 to Text](/tools/mp3-to-text) — extract the audio and upload it. We request deletion after transcription. Temporary storage cleanup can take longer.
 
 **Do you keep my videos or transcripts?**
 Source media is fetched to produce the transcript and is not retained. Transcripts are stored only if you are signed in and choose to save them to your Library.

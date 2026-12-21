@@ -317,8 +317,7 @@ export default function TikTokVideoTranscriptGeneratorPage() {
                 each spoken segment beside its source time.
               </li>
               <li>
-                <strong>Private by default:</strong> the transcript stays on your device unless
-                you choose to save it to your Library.
+                <strong>Private by default:</strong> only transcripts you choose to save are added to your Library.
               </li>
             </ul>
             <p>
@@ -433,15 +432,10 @@ export default function TikTokVideoTranscriptGeneratorPage() {
             <h2>Privacy and security</h2>
             <p>
               This page works from the public link you paste — your own media files are never
-              uploaded to run it. The tool fetches only the public audio of the video and sends it
-              to the transcription provider over an encrypted connection; temporary upload copies
-              are deleted automatically after processing, with a one-day storage lifecycle rule as
-              a backstop. Operational telemetry is aggregate counters only: it never stores a video
-              URL, transcript text, account id, or raw IP address.
+              uploaded to run it. Cloud providers process media temporarily for transcription. Saving a transcript to your Library is optional. We record usage and billing details. Visit analytics require your consent.
             </p>
             <p>
-              Your transcript result stays on your device unless you explicitly save it to your
-              Library while signed in. How source media, rate limits, and Library saves are
+              Cloud transcription does not automatically add the result to your Library. How source media, rate limits, and Library saves are
               handled is described in the{" "}
               <Link href="/privacy" className="text-irislight">Privacy Policy</Link>.
             </p>

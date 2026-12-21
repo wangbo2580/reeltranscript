@@ -1,4 +1,7 @@
 "use client";
+import { TranslationPanel } from "@/components/results/TranslationPanel";
+import { TRANSLATION_LANGUAGES, type TranslatedSegment } from "@/lib/translation";
+import { balances, submitMedia } from "@/lib/client-job";
 
 import Link from "next/link";
 import { useRef, useState } from "react";
@@ -14,6 +17,7 @@ type TranscriptResult = {
   timestamps?: Array<{ start: number; end: number; text: string }>;
   durationSec?: number;
   creditJobId?: string | null;
+  chargedMinutes?: number;
 };
 
 type Status = "idle" | "reading" | "uploading" | "transcribing" | "error" | "done";
@@ -41,6 +45,11 @@ export function FileTranscribeTool() {
   const [status, setStatus] = useState<Status>("idle");
   const [fileName, setFileName] = useState("");
   const [error, setError] = useState("");
+  const [remaining, left] = useState<number | null>(null);
+  const [language, setLanguage] = useState("English");
+  const [translated, showTranslation] = useState<TranslatedSegment[]>([]);
+  const [busyTranslation, translating] = useState(false);
+  const [notice, message] = useState("");
   const [result, setResult] = useState<TranscriptResult | null>(null);
   const [copied, setCopied] = useState(false);
   const [downloadingSrt, setDownloadingSrt] = useState(false);
@@ -57,6 +66,9 @@ export function FileTranscribeTool() {
     setError("");
     setResult(null);
     setFileName(file.name);
+    showTranslation([]);
+    message("");
+    left(null);
 
     setStatus("reading");
     const startedAt = performance.now();
@@ -93,18 +105,13 @@ export function FileTranscribeTool() {
       // 2. Transcribe by key — reuses the same ASR + limits as URL transcription.
       setStatus("transcribing");
       trackEvent("transcription_started", { ...eventContext, provider: "upload", outcome: "started" });
-      const res = await fetch("/api/transcribe", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fileKey, durationSec, workflowMode: "single" }),
-      });
+      const res = await submitMedia({ fileKey, durationSec, workflowMode: "single" });
 
       if (res.status === 429) {
         const body = (await res.json().catch(() => null)) as { error?: string } | null;
         setStatus("error");
         setError(
-          body?.error ||
-            "You've reached the current transcription allowance. Try again after it resets.",
+          body?.error || "You've reached the current transcription allowance. Try again after it resets.",
         );
         trackEvent("transcription_failed", {
           ...eventContext,
@@ -132,6 +139,9 @@ export function FileTranscribeTool() {
 
       const data = (await res.json()) as TranscriptResult;
       setResult(data);
+      void balances()
+        .then((b) => left(b.credits?.availableMinutes ?? 0))
+        .catch(() => {});
       setViewMode("plain");
       setStatus("done");
       trackEvent("transcription_completed", {
@@ -189,6 +199,31 @@ export function FileTranscribeTool() {
     });
   }
 
+  async function translateFile() {
+    if (!result?.timestamps?.length || busyTranslation) return;
+    translating(true);
+    message("");
+    try {
+      const r = await fetch("/api/translate", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          segments: result.timestamps,
+          targetLanguage: language,
+          creditJobId: result.creditJobId,
+        }),
+      });
+      const body = (await r.json()) as { translatedSegments?: TranslatedSegment[]; error?: string };
+      if (!r.ok || !body.translatedSegments?.length)
+        throw new Error(body.error || "Translation unavailable.");
+      showTranslation(body.translatedSegments);
+      trackEvent("translation_completed", { surface: "upload", target_language: language });
+    } catch (e) {
+      message(e instanceof Error ? e.message : "Translation unavailable.");
+    } finally {
+      translating(false);
+    }
+  }
   async function handleDownloadSubtitles(format: "srt" | "vtt") {
     if (!result?.timestamps?.length) return;
     if (format === "srt") setDownloadingSrt(true);
@@ -260,10 +295,7 @@ export function FileTranscribeTool() {
         />
         <p className="mt-3 text-[13px] text-muted">
           {fileName ? `Selected: ${fileName}` : "MP3, M4A, WAV, AAC, OGG · up to 5 min free"}{" "}
-          <Link
-            href="/tools/audio-extractor"
-            className="font-semibold text-irislight hover:underline"
-          >
+          <Link href="/tools/audio-extractor" className="font-semibold text-irislight hover:underline">
             Video file? Extract the audio first →
           </Link>
         </p>
@@ -281,7 +313,7 @@ export function FileTranscribeTool() {
             <span className="text-xs font-semibold uppercase tracking-[0.07em] text-irislight">
               Transcript{result.language ? ` · ${result.language}` : ""}
             </span>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={handleCopy}
@@ -296,29 +328,35 @@ export function FileTranscribeTool() {
               >
                 Download .txt
               </button>
-              {(auth.plan === "pro" || Boolean(result.creditJobId)) && result.timestamps?.length ? (
-              <>
-                <button
-                  type="button"
-                  disabled={downloadingSrt}
-                  onClick={() => handleDownloadSubtitles("srt")}
-                  className="rounded-lg border border-iris/50 px-3 py-1.5 text-xs font-medium text-irislight transition-colors hover:bg-iris/[0.08] disabled:opacity-60"
-                >
-                  {downloadingSrt ? "Preparing…" : "Download .srt"}
-                </button>
-                <button
-                  type="button"
-                  disabled={downloadingVtt}
-                  onClick={() => handleDownloadSubtitles("vtt")}
-                  className="rounded-lg border border-iris/50 px-3 py-1.5 text-xs font-medium text-irislight transition-colors hover:bg-iris/[0.08] disabled:opacity-60"
-                >
-                  {downloadingVtt ? "Preparing…" : "Download .vtt"}
-                </button>
-              </>
-            ) : null}
+              {(auth.plan === "pro" || Boolean(result.creditJobId) || !!remaining) &&
+              result.timestamps?.length ? (
+                <>
+                  <button
+                    type="button"
+                    disabled={downloadingSrt}
+                    onClick={() => handleDownloadSubtitles("srt")}
+                    className="rounded-lg border border-iris/50 px-3 py-1.5 text-xs font-medium text-irislight transition-colors hover:bg-iris/[0.08] disabled:opacity-60"
+                  >
+                    {downloadingSrt ? "Preparing…" : "Download .srt"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={downloadingVtt}
+                    onClick={() => handleDownloadSubtitles("vtt")}
+                    className="rounded-lg border border-iris/50 px-3 py-1.5 text-xs font-medium text-irislight transition-colors hover:bg-iris/[0.08] disabled:opacity-60"
+                  >
+                    {downloadingVtt ? "Preparing…" : "Download .vtt"}
+                  </button>
+                </>
+              ) : null}
             </div>
           </div>
           <TranscriptBody
+            creditJobId={result.creditJobId}
+            onRevision={(transcript, timestamps) => {
+              setResult({ ...result, transcript, timestamps });
+              showTranslation([]);
+            }}
             transcript={result.transcript}
             segments={result.timestamps}
             idPrefix="mp3"
@@ -326,7 +364,47 @@ export function FileTranscribeTool() {
             onModeChange={setViewMode}
           />
 
-          {auth.plan !== "pro" && (
+          {!!result.chargedMinutes && (
+            <p className="mt-3 text-sm text-body">
+              Used {result.chargedMinutes} pack minutes. {remaining !== null && `${remaining} left.`}
+            </p>
+          )}
+          {!!result.timestamps?.length && (auth.plan === "pro" || result.creditJobId) && (
+            <div className="mt-4 space-y-3">
+              {translated.length ? (
+                <TranslationPanel
+                  initialSegments={translated}
+                  targetLanguage={language}
+                  analyticsProps={{ surface: "upload" }}
+                />
+              ) : (
+                <div className="flex flex-wrap gap-3">
+                  <select
+                    disabled={busyTranslation}
+                    aria-label="Translate audio transcript to"
+                    value={language}
+                    onChange={(e) => setLanguage(e.target.value)}
+                    className="min-h-11 rounded-lg bg-canvas px-3 text-body"
+                  >
+                    {TRANSLATION_LANGUAGES.map((l) => (
+                      <option key={l}>{l}</option>
+                    ))}
+                  </select>
+                  <button
+                    className="min-h-11 rounded-lg bg-iris px-4 text-white"
+                    disabled={busyTranslation}
+                    onClick={translateFile}
+                  >
+                    {busyTranslation ? "Translating…" : "Translate this file"}
+                  </button>
+                </div>
+              )}
+              <p role="status" className="text-sm text-muted">
+                {notice || "Download your work before leaving. Audio files are temporary."}
+              </p>
+            </div>
+          )}
+          {auth.plan !== "pro" && !result.creditJobId && !remaining && (
             <div className="mt-4 flex flex-col gap-3 rounded-xl border border-iris/30 bg-overlay p-4 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-[13px] leading-[1.6] text-body">
                 Need 60-min files, timestamped .srt/.vtt subtitles, and up to 900 minutes/month? Go Pro.
@@ -351,9 +429,7 @@ export function FileTranscribeTool() {
             from="mp3-to-text"
           />
 
-          <p className="mt-4 border-t border-linesub pt-3 text-[11px] text-muted">
-            ⚠️ {RESULT_DISCLAIMER}
-          </p>
+          <p className="mt-4 border-t border-linesub pt-3 text-[11px] text-muted">⚠️ {RESULT_DISCLAIMER}</p>
         </div>
       )}
     </div>

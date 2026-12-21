@@ -254,12 +254,10 @@ export default function TikTokTranscriptPage() {
                 session; nothing is installed and no microphone or file access is used.
               </li>
               <li>
-                Fetched audio is kept only temporarily — ownership checks and a 30-minute
-                time-to-live delete it, with a one-day bucket lifecycle rule as a backstop.
+                Cloud providers process media temporarily to transcribe the speech.
               </li>
               <li>
-                The transcript stays on your device unless you explicitly save it to your
-                Library.
+                You choose which transcripts to save to your Library.
               </li>
             </ul>
             <p>

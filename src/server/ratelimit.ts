@@ -50,18 +50,9 @@ async function unbump(env: AppEnv, ip: string, windowKey: string): Promise<void>
  * Call refundDaily() if the transcription ultimately fails — failed jobs
  * should not burn the user's 3/day.
  */
-export async function reserveFreeSlot(env: AppEnv, ip: string): Promise<RateDecision> {
-  const db = env.DB;
-  const now = new Date();
+export async function reserveFreeSlot(env: AppEnv, ip: string, now = new Date()): Promise<RateDecision> {
   const dailyLimit = intVar(env.FREE_DAILY_LIMIT, 3);
   const abuseLimit = intVar(env.ABUSE_HOURLY_LIMIT, 20);
-
-  // Lazy 90-day cleanup (PP retention promise) — only occasionally, it's a range scan.
-  if (Math.random() < 0.05) {
-    await db
-      .prepare(`DELETE FROM rate_limit WHERE updated_at < datetime('now','-90 days')`)
-      .run();
-  }
 
   const hourCount = await bump(env, ip, hourKey(now));
   if (hourCount > abuseLimit) {
@@ -77,8 +68,8 @@ export async function reserveFreeSlot(env: AppEnv, ip: string): Promise<RateDeci
   return { ok: true, dailyUsed: dailyCount, dailyLimit };
 }
 
-export async function refundDaily(env: AppEnv, ip: string): Promise<void> {
-  await unbump(env, ip, dayKey(new Date()));
+export async function refundDaily(env: AppEnv, ip: string, reservedAt = new Date()): Promise<void> {
+  await unbump(env, ip, dayKey(reservedAt));
 }
 
 /** Read-only: how many free transcripts the IP has used today (for /api/usage). */
@@ -104,8 +95,8 @@ export async function reserveTranslationSlot(
   env: AppEnv,
   ip: string,
   pro: boolean,
+  now = new Date(),
 ): Promise<RateDecision> {
-  const now = new Date();
   const dailyLimit = intVar(env.FREE_TRANSLATION_DAILY_LIMIT, 1);
   const hourlyLimit = pro ? 30 : intVar(env.TRANSLATION_HOURLY_LIMIT, 6);
   const hourlyWindow = `translation:${hourKey(now)}`;
@@ -124,6 +115,11 @@ export async function reserveTranslationSlot(
   return { ok: true, dailyUsed: dailyCount, dailyLimit };
 }
 
-export async function refundTranslationDaily(env: AppEnv, ip: string): Promise<void> {
-  await unbump(env, ip, `translation:${dayKey(new Date())}`);
+export async function refundTranslationDaily(env: AppEnv, ip: string, reservedAt = new Date()): Promise<void> {
+  await unbump(env, ip, `translation:${dayKey(reservedAt)}`);
+}
+
+// Explicit duration lookups count only toward the anti-abuse budget.
+export async function allowDurationLookup(env: AppEnv, ip: string): Promise<boolean> {
+  return await bump(env, ip, "duration:" + hourKey(new Date())) <= intVar(env.ABUSE_HOURLY_LIMIT, 20);
 }

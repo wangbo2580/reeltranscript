@@ -1,90 +1,102 @@
 "use client";
 
-import Script from "next/script";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { AnalyticsTracker } from "./AnalyticsTracker";
+import { AnalyticsScripts } from "./Analytics";
 import {
-  ensureGoogleTagQueue,
-  GA_MEASUREMENT_ID,
-  GA_READY_EVENT,
-} from "@/lib/analytics";
+  mayMeasurePath,
+  clearAnalyticsStorage,
+  consentKey,
+  readChoice,
+  setOptionalAnalytics,
+  type Consent,
+} from "@/lib/consent";
+import { GA_MEASUREMENT_ID } from "@/lib/analytics";
 
-const KEY = "rt_cookie_consent"; // "accepted" | "rejected"
-const CLARITY_ID = process.env.NEXT_PUBLIC_CLARITY_ID;
+function revoke() {
+  setOptionalAnalytics(false);
+  window.gtag?.("consent", "update", {
+    analytics_storage: "denied",
+    ad_storage: "denied",
+  });
+  window.clarity?.("consent", false);
+  Reflect.set(window, "ga-disable-" + GA_MEASUREMENT_ID, true);
+  clearAnalyticsStorage();
+  // Unmounting React cannot unload vendor code already executing in the document.
+  window.location.reload();
+}
 
-// Manages the cookie banner and gates GA4 + Clarity behind explicit consent.
-// Plausible / Ahrefs are cookieless and handled separately in AnalyticsScripts.
 export function CookieConsent() {
-  const [consent, setConsent] = useState<string | null>(null);
+  const [accepted, enable] = useState(false);
   const [show, setShow] = useState(false);
-
   useEffect(() => {
-    let stored: string | null = null;
-    try {
-      stored = localStorage.getItem(KEY);
-    } catch {
-      // Treat unavailable storage as no prior choice; the banner still works in-memory.
+    const hydrate = () => {
+      const stored = readChoice();
+      const allow = stored === "accepted" && mayMeasurePath(location.pathname);
+      setOptionalAnalytics(allow);
+      enable(allow);
+      setShow(!stored);
+      if (stored !== "accepted") clearAnalyticsStorage();
+    };
+    const timer = window.setTimeout(hydrate, 0);
+    function open() {
+      setShow(true);
     }
-    // Reconcile browser-only consent state after hydration.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setConsent(stored);
-    setShow(stored === null);
-    const open = () => setShow(true);
+    function changed(e: StorageEvent) {
+      if (e.key !== null && e.key !== consentKey) return;
+      if (readChoice() !== "accepted" && accepted) {
+        enable(false);
+        revoke();
+      } else hydrate();
+    }
+    window.addEventListener("storage", changed);
     window.addEventListener("open-cookie-prefs", open);
-    return () => window.removeEventListener("open-cookie-prefs", open);
-  }, []);
-
-  useEffect(() => {
-    if (consent !== "accepted") return;
-    const gtag = ensureGoogleTagQueue(window);
-    gtag("js", new Date());
-    gtag("config", GA_MEASUREMENT_ID, {
-      anonymize_ip: true,
-      send_page_view: false,
-    });
-    window.dispatchEvent(new Event(GA_READY_EVENT));
-  }, [consent]);
-
-  function choose(value: "accepted" | "rejected") {
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("storage", changed);
+      window.removeEventListener("open-cookie-prefs", open);
+    };
+  }, [accepted]);
+  function choose(value: Consent) {
     try {
-      localStorage.setItem(KEY, value);
+      localStorage.setItem(consentKey, value);
     } catch {
-      // Consent remains valid for this page even if browser storage is blocked.
+      // Fail closed when the preference cannot be stored.
+      if (value === "accepted") {
+        setShow(false);
+        return;
+      }
     }
-    setConsent(value);
+    const allow = value === "accepted" && mayMeasurePath(location.pathname);
+    setOptionalAnalytics(allow);
+    enable(allow);
     setShow(false);
+    if (value === "rejected") {
+      if (accepted) revoke();
+      else clearAnalyticsStorage();
+    }
   }
-
-  const hasCookieTools = Boolean(GA_MEASUREMENT_ID || CLARITY_ID);
-
   return (
     <>
-      {/* Consent-gated, cookie-based analytics */}
-      {consent === "accepted" && GA_MEASUREMENT_ID && (
-        <Script
-          src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
-          strategy="afterInteractive"
-        />
+      {accepted && (
+        <>
+          <AnalyticsScripts />
+          <AnalyticsTracker />
+        </>
       )}
-      {consent === "accepted" && CLARITY_ID && (
-        <Script id="clarity-init" strategy="afterInteractive">
-          {`
-            (function(c,l,a,r,i,t,y){
-              c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-              t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-              y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-            })(window, document, "clarity", "script", "${CLARITY_ID}");
-          `}
-        </Script>
-      )}
-
-      {/* Banner — only when cookie-based tools are configured and choice is pending */}
-      {show && hasCookieTools && (
+      {show && (
         <div className="fixed inset-x-0 bottom-0 z-[100] border-t border-line bg-surface/95 px-5 py-4 backdrop-blur">
           <div className="mx-auto flex max-w-[1100px] flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-[13px] leading-[1.6] text-muted">
-              We use cookieless analytics by default. With your consent we also use analytics
-              cookies (GA4, Clarity) to improve the site.{" "}
+              We use essential storage for sign-in, quotas and checkout. May we
+              also measure visits and actions with analytics cookies and masked
+              session recordings? Change your choice in Cookie Preferences.{" "}
+              {accepted && (
+                <strong>
+                  Save your work before withdrawing. Open tabs on this site may reload.{" "}
+                </strong>
+              )}
               <Link href="/cookie-policy" className="text-irislight underline">
                 Cookie Policy
               </Link>
@@ -93,14 +105,14 @@ export function CookieConsent() {
               <button
                 type="button"
                 onClick={() => choose("rejected")}
-                className="rounded-lg border border-line px-4 py-2 text-[13px] font-medium text-muted transition-colors hover:border-iris hover:text-body"
+                className="min-h-11 rounded-lg border border-line px-4 py-2 text-[13px] font-semibold text-body transition-colors hover:border-iris hover:text-body"
               >
                 Essential only
               </button>
               <button
                 type="button"
                 onClick={() => choose("accepted")}
-                className="rounded-lg border border-irislight/35 bg-iris px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-irisdeep"
+                className="min-h-11 rounded-lg border border-line px-4 py-2 text-[13px] font-semibold text-body transition-colors hover:border-iris"
               >
                 Accept all
               </button>

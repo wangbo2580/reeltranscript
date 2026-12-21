@@ -1,5 +1,6 @@
 "use client";
-
+import { balances, submitMedia, estimateJobs, resetLabel, type Estimate } from "@/lib/client-job";
+import { bringToStudio, createTrial } from "@/lib/studio";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -13,23 +14,17 @@ import { useAuth } from "@/lib/useAuth";
 import { currentFunnelAttribution, failureCategory, trackEvent } from "@/lib/analytics";
 import { TranscriptBody } from "@/components/results/TranscriptBody";
 import { formatTimestamp } from "@/lib/time";
-import {
-  BATCH_DRAFT_KEY,
-  parseBatchDraft,
-  serializeBatchDraft,
-  type BatchDraftRow,
-} from "@/lib/batch-draft";
+import { BATCH_DRAFT_KEY, parseBatchDraft, serializeBatchDraft, type BatchDraftRow } from "@/lib/batch-draft";
 import { buildEvidenceCsv, buildEvidenceMarkdown } from "@/lib/batch-report";
 import { ResearchPack } from "@/components/results/ResearchPack";
-import {
-  clearPendingWorkflow,
-  loadPendingWorkflow,
-  rememberPendingWorkflow,
-} from "@/lib/pending-workflow";
+import { clearPendingWorkflow, loadPendingWorkflow, rememberPendingWorkflow } from "@/lib/pending-workflow";
 import { PRICE } from "@/lib/site";
 
 type Row = {
   url: string;
+  creditJobId?: string | null;
+  chargedMinutes?: number;
+  revision?: number;
   status: "queued" | "working" | "done" | "error";
   transcript?: string;
   language?: string;
@@ -41,6 +36,8 @@ type Row = {
 
 type ApiBody = {
   transcript?: string;
+  creditJobId?: string | null;
+  chargedMinutes?: number;
   language?: string;
   durationSec?: number;
   timestamps?: Array<{ start: number; end: number; text: string }>;
@@ -53,8 +50,26 @@ type ApiBody = {
 
 const SECTION_KEYS: ScriptSectionKey[] = ["hook", "problem", "solution", "proof", "cta"];
 const STOP_WORDS = new Set([
-  "about", "after", "again", "also", "because", "before", "from", "have", "into", "just",
-  "more", "that", "their", "there", "these", "this", "those", "with", "your", "youre",
+  "about",
+  "after",
+  "again",
+  "also",
+  "because",
+  "before",
+  "from",
+  "have",
+  "into",
+  "just",
+  "more",
+  "that",
+  "their",
+  "there",
+  "these",
+  "this",
+  "those",
+  "with",
+  "your",
+  "youre",
 ]);
 
 function commonHookTerms(rows: Row[]): string[] {
@@ -99,12 +114,64 @@ export function BatchWorkspace() {
   const [upgradeRecovery, setUpgradeRecovery] = useState<{ reason: string } | null>(null);
   const [progress, setProgress] = useState<{ current: number; total: number } | null>(null);
   const batchLimit = auth.plan === "pro" ? 10 : 3;
+  const [preview, quote] = useState<Estimate | null>(null);
+  const [selected, choose] = useState<string[]>([]);
+  const [excluded, exclude] = useState<number[]>([]);
+  const [retain, keep] = useState(false);
+  const [checking, check] = useState(false);
+  const [view, changeView] = useState<"timestamped" | "plain">("timestamped");
+  const draftKey = BATCH_DRAFT_KEY + ":" + (auth.userId || "guest");
+  const urls = input
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const planned = urls.map((url, i) => ({ url, i })).filter((r) => !excluded.includes(r.i));
+  const readyRows = preview?.rows.filter((r) => ["free", "pro", "confirm_credits"].includes(r.state)) ?? [];
+  async function estimate() {
+    if (!planned.length || planned.length > 100) {
+      setError("Select 2 to 100 links for review.");
+      return;
+    }
+    setError("");
+    check(true);
+    try {
+      const estimate = await estimateJobs(
+        planned.map(({ url }) => ({
+          url,
+          saved: rows.some((row) => row.url === url && row.status === "done"),
+        })),
+        planned.length <= batchLimit,
+      );
+      quote(estimate);
+      trackEvent("batch_estimated", { item_count: planned.length, minutes: estimate.estimatedMinutes });
+    } catch {
+      setError("Could not check these links. No minutes used.");
+    } finally {
+      check(false);
+    }
+  }
+  function saveDraft() {
+    const draftRows: BatchDraftRow[] = rows.map((row) => ({
+      ...row,
+      status: row.status === "working" ? "queued" : row.status,
+    }));
+    return JSON.stringify({ ...JSON.parse(serializeBatchDraft(input, draftRows)), projectName, projectTags });
+  }
 
   useEffect(() => {
+    if (auth.loading) return;
     try {
-      const raw = window.localStorage.getItem(BATCH_DRAFT_KEY);
+      const returned = sessionStorage.getItem("rt-batch-return");
+      const pendingReturn = returned ? JSON.parse(returned) : null;
+      const raw =
+        pendingReturn && (!pendingReturn.owner || pendingReturn.owner === auth.userId)
+          ? pendingReturn.draft
+          : localStorage.getItem(draftKey);
       const draft = raw ? parseBatchDraft(raw) : null;
       if (draft) {
+        keep(!pendingReturn);
+        setProjectName(String(JSON.parse(raw).projectName || ""));
+        setProjectTags(String(JSON.parse(raw).projectTags || ""));
         setInput(draft.input);
         setRows(
           draft.rows.map((row) => ({
@@ -112,7 +179,7 @@ export function BatchWorkspace() {
             status: row.status === "queued" ? "error" : row.status,
             analysis:
               row.status === "done" && row.transcript
-                ? analyzeTranscript(row.transcript, row.timestamps)
+                ? (row.analysis ?? analyzeTranscript(row.transcript, row.timestamps))
                 : undefined,
           })),
         );
@@ -121,13 +188,28 @@ export function BatchWorkspace() {
           trackEvent("batch_recovered", { count: draft.rows.length });
         }
       } else if (raw) {
-        window.localStorage.removeItem(BATCH_DRAFT_KEY);
+        localStorage.removeItem(draftKey);
+      }
+      const imported = JSON.parse(sessionStorage.getItem("rt-compare") || "null");
+      if (
+        imported &&
+        imported.at > Date.now() - 900000 &&
+        imported.owner === auth.userId &&
+        imported.row?.status === "done"
+      ) {
+        const links = draft?.input.split("\n").filter((l) => l.trim() && l.trim() !== imported.row.url) ?? [];
+        setInput([imported.row.url, ...links, ""].join("\n"));
+        setRows([imported.row, ...(draft?.rows || []).filter((r) => r.url !== imported.row.url)]);
+        setSaveMessage(
+          "Transcript included. Add another link to compare without transcribing the first again.",
+        );
+        sessionStorage.removeItem("rt-compare");
       }
       const requested = new URLSearchParams(window.location.search).get("resume_workflow");
       const pending = requested === "batch" ? loadPendingWorkflow("/batch") : null;
       if (pending?.kind === "batch") {
         clearPendingWorkflow();
-        setSaveMessage("Pro is active. Your batch draft is ready to continue.");
+        setSaveMessage("Your input is ready. Check the current allowance before continuing.");
         trackEvent("paid_workflow_resumed", {
           workflow_mode: "batch",
           failure_reason: pending.failureReason,
@@ -142,42 +224,44 @@ export function BatchWorkspace() {
     } finally {
       setHydrated(true);
     }
-  }, []);
+  }, [auth.loading, auth.userId, draftKey]);
 
   useEffect(() => {
     if (!hydrated) return;
     try {
-      if (!input.trim() && rows.length === 0) {
-        window.localStorage.removeItem(BATCH_DRAFT_KEY);
+      sessionStorage.removeItem("rt-batch-return");
+      if (!retain || (!input.trim() && !rows.length)) {
+        localStorage.removeItem(draftKey);
         return;
       }
-      const draftRows: BatchDraftRow[] = rows.map((row) => ({
-        url: row.url,
-        status: row.status === "working" ? "queued" : row.status,
-        transcript: row.transcript,
-        language: row.language,
-        timestamps: row.timestamps,
-        error: row.error,
-      }));
-      window.localStorage.setItem(BATCH_DRAFT_KEY, serializeBatchDraft(input, draftRows));
+      localStorage.setItem(draftKey, saveDraft());
     } catch {
-      // A full storage quota should not break a completed batch.
+      /* Storage can be disabled. Exports remain available. */
     }
-  }, [hydrated, input, rows]);
+    // saveDraft reads only the listed draft fields.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, retain, draftKey, input, rows, projectName, projectTags]);
 
   async function runBatch() {
-    const urls = [...new Set(input.split(/\r?\n/).map((line) => line.trim()).filter(Boolean))];
-    if (urls.length === 0 || urls.length > batchLimit) {
-      setError(`Paste between 1 and ${batchLimit} public video URLs, one per line.`);
-      return;
-    }
+    if (!preview || preview.overLimit || planned.length < 2 || !readyRows.length || running) return;
+    const urls = planned.map((p) => p.url);
+    const next: Row[] = urls.map((url, index) => {
+      const estimate = preview.rows[index];
+      const prior = rows.find((row) => row.url === url && row.status === "done");
+      if (estimate.state === "reuse" && prior) return prior;
+      if (!readyRows.includes(estimate))
+        return { url, status: "error", error: estimate.state.replaceAll("_", " ") };
+      return { url, status: "queued" };
+    });
+    quote(null);
+    choose([]);
 
     setError("");
     setUpgradeRecovery(null);
     setSaveMessage("");
     setRunning(true);
     setProgress({ current: 0, total: urls.length });
-    setRows(urls.map((url) => ({ url, status: "queued" })));
+    setRows(next);
     setEvidenceRow(null);
     const batchStartedAt = performance.now();
     const platforms = [...new Set(urls.map(detectPlatform))];
@@ -191,9 +275,10 @@ export function BatchWorkspace() {
     });
     let succeeded = 0;
     let failed = 0;
-    let pausedForUpgrade = false;
 
     for (let index = 0; index < urls.length; index += 1) {
+      if (next[index].status !== "queued") continue;
+      const estimate = preview.rows[index];
       setRows((current) =>
         current.map((row, rowIndex) => (rowIndex === index ? { ...row, status: "working" } : row)),
       );
@@ -207,20 +292,12 @@ export function BatchWorkspace() {
       } as const;
       trackEvent("transcript_submit", { ...itemContext, outcome: "started" });
       try {
-        const response = await fetch("/api/transcribe", {
-          method: "POST",
-          credentials: "include",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            url: urls[index],
-            // The API reserves workflowMode "batch" for Pro (402
-            // batch_pro_required otherwise). Non-Pro rows go through the same
-            // server-gated single-URL lane so the free daily allowance stays a
-            // server decision; the loop stays sequential and pauses on the
-            // structured upgrade response instead of bypassing any quota.
-            workflowMode: auth.plan === "pro" ? "batch" : "single",
-            attribution: currentFunnelAttribution("/batch"),
-          }),
+        const response = await submitMedia({
+          url: urls[index],
+          workflowMode: "batch",
+          batchSize: urls.length,
+          confirmedMinutes: estimate.state === "confirm_credits" ? estimate.minutes : undefined,
+          attribution: currentFunnelAttribution("/batch"),
         });
         const body = (await response.json().catch(() => null)) as ApiBody | null;
         if (!response.ok || !body?.transcript) {
@@ -245,6 +322,8 @@ export function BatchWorkspace() {
                   ...row,
                   status: "done",
                   transcript: body.transcript,
+                  creditJobId: body.creditJobId,
+                  chargedMinutes: body.chargedMinutes,
                   language: body.language,
                   timestamps: body.timestamps,
                   analysis,
@@ -291,67 +370,35 @@ export function BatchWorkspace() {
           failure_reason: typed.reason || failureCategory(typed.message, typed.status),
           http_status: typed.status,
         });
-        if (typed.upgradeEligible) {
-          pausedForUpgrade = true;
-          setUpgradeRecovery({ reason: typed.reason ?? "free_limit" });
-          break;
-        }
+        if (typed.upgradeEligible) setUpgradeRecovery({ reason: typed.reason ?? "free_limit" });
       }
       setProgress({ current: index + 1, total: urls.length });
     }
-    if (pausedForUpgrade) {
-      // Show unattempted URLs as explicitly paused instead of a stale "queued".
-      setRows((current) =>
-        current.map((row) =>
-          row.status === "queued"
-            ? { ...row, status: "error", error: "Paused — upgrade to continue this batch." }
-            : row,
-        ),
-      );
-    }
     setProgress(null);
     setRunning(false);
-    const elapsedMs = Math.round(performance.now() - batchStartedAt);
-    if (pausedForUpgrade) {
-      trackEvent("batch_paused_for_upgrade", {
-        platform: batchPlatform,
-        surface: "batch_workspace",
-        workflow_mode: "batch",
-        item_count: urls.length,
-        succeeded,
-        failed,
-        remaining: Math.max(0, urls.length - succeeded - failed),
-        outcome: "paused",
-        elapsed_ms: elapsedMs,
-      });
-    } else {
-      trackEvent("batch_completed", {
-        platform: batchPlatform,
-        surface: "batch_workspace",
-        workflow_mode: "batch",
-        item_count: urls.length,
-        succeeded,
-        failed,
-        outcome: failed === 0 ? "succeeded" : succeeded > 0 ? "partial" : "failed",
-        elapsed_ms: elapsedMs,
-      });
-    }
+    trackEvent("batch_completed", {
+      platform: batchPlatform,
+      item_count: urls.length,
+      succeeded,
+      failed,
+      elapsed_ms: Math.round(performance.now() - batchStartedAt),
+    });
+    void balances()
+      .then((b) =>
+        setSaveMessage(
+          `${b.remaining} transcripts remaining · ${b.credits?.availableMinutes ?? 0} pack minutes left.${b.credits?.nextExpiryAt ? " Next expiry " + new Date(b.credits.nextExpiryAt).toLocaleDateString() : ""}`,
+        ),
+      )
+      .catch(() => {});
   }
 
   function continueBatchToUpgrade() {
     if (!upgradeRecovery) return;
     try {
-      const draftRows: BatchDraftRow[] = rows.map((row) => ({
-        url: row.url,
-        status: row.status === "working" ? "queued" : row.status,
-        transcript: row.transcript,
-        language: row.language,
-        timestamps: row.timestamps,
-        error: row.error,
-      }));
-      window.localStorage.setItem(BATCH_DRAFT_KEY, serializeBatchDraft(input, draftRows));
+      sessionStorage.setItem("rt-batch-return", JSON.stringify({ draft: saveDraft(), owner: auth.userId }));
     } catch {
-      // The checkout remains usable; only local draft recovery may be unavailable.
+      setError("Download this comparison before leaving. Storage is unavailable.");
+      return;
     }
     rememberPendingWorkflow({
       kind: "batch",
@@ -368,9 +415,7 @@ export function BatchWorkspace() {
   }
 
   async function saveCompletedToLibrary() {
-    const completed = rows.filter(
-      (row) => row.status === "done" && row.transcript && row.analysis,
-    );
+    const completed = rows.filter((row) => row.status === "done" && row.transcript && row.analysis);
     if (completed.length === 0) return;
     setSavingToLibrary(true);
     setSaveMessage("");
@@ -391,6 +436,7 @@ export function BatchWorkspace() {
             platform: detectPlatform(row.url),
             title: `${projectName.trim() || "Batch research"} · ${new URL(row.url).hostname}`,
             transcript: row.transcript,
+            creditJobId: row.creditJobId,
             language: row.language,
             timestamps: row.timestamps,
             analysis: row.analysis,
@@ -422,6 +468,10 @@ export function BatchWorkspace() {
 
   function clearDraft() {
     setInput("");
+    quote(null);
+    exclude([]);
+    choose([]);
+    keep(false);
     setRows([]);
     setError("");
     setSaveMessage("");
@@ -429,18 +479,15 @@ export function BatchWorkspace() {
     setProjectTags("");
     setEvidenceRow(null);
     try {
-      window.localStorage.removeItem(BATCH_DRAFT_KEY);
+      window.localStorage.removeItem(draftKey);
+      window.sessionStorage.removeItem("rt-batch-return");
     } catch {
       // State is still cleared even when local storage is unavailable.
     }
   }
 
   function downloadCsv() {
-    downloadBlob(
-      buildEvidenceCsv(rows),
-      "text/csv;charset=utf-8",
-      "reeltranscript-evidence-audit.csv",
-    );
+    downloadBlob(buildEvidenceCsv(rows), "text/csv;charset=utf-8", "reeltranscript-evidence-audit.csv");
     trackEvent("result_download", {
       platform: "mixed",
       surface: "batch_workspace",
@@ -453,7 +500,11 @@ export function BatchWorkspace() {
 
   function downloadMarkdown() {
     const title = projectName.trim() || "Short-video research brief";
-    const tags = projectTags.split(",").map((tag) => tag.trim()).filter(Boolean).slice(0, 10);
+    const tags = projectTags
+      .split(",")
+      .map((tag) => tag.trim())
+      .filter(Boolean)
+      .slice(0, 10);
     downloadBlob(
       buildEvidenceMarkdown({ rows, title, tags, repeatedHookTerms: hookTerms }),
       "text/markdown;charset=utf-8",
@@ -525,50 +576,111 @@ export function BatchWorkspace() {
   const hookTerms = commonHookTerms(completedRows);
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[360px_1fr]">
+    <div className="grid gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
       <section id="batch-workspace" className="min-w-0 rounded-xl border border-line bg-surface p-5">
         <label htmlFor="batch-urls" className="text-sm font-bold text-ink">
-          Videos to audit
+          Public video links
         </label>
         <p className="mt-1 text-xs leading-5 text-muted">
-          One public TikTok or Reel URL per line. {auth.plan === "pro" ? "Up to 10 per campaign." : "Try up to 3 free using today’s allowance."}
+          One public TikTok or Reel URL per line.{" "}
+          {auth.plan === "pro" ? "Up to 10 per campaign." : "Try up to 3 free using today’s allowance."}
         </p>
-        <div className="mt-4 grid gap-3">
-          <label className="text-xs font-medium text-muted">
-            Research project
-            <input
-              value={projectName}
-              onChange={(event) => setProjectName(event.target.value)}
-              maxLength={120}
-              placeholder="e.g. Summer campaign competitors"
-              className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-sm text-body outline-none focus:border-iris"
-            />
-          </label>
-          <label className="text-xs font-medium text-muted">
-            Project tags (comma separated)
-            <input
-              value={projectTags}
-              onChange={(event) => setProjectTags(event.target.value)}
-              placeholder="skincare, US, hook research"
-              className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-sm text-body outline-none focus:border-iris"
-            />
-          </label>
-        </div>
         <textarea
           id="batch-urls"
           value={input}
-          onChange={(event) => setInput(event.target.value)}
-          rows={12}
+          disabled={running || checking}
+          onChange={(event) => {
+            setInput(event.target.value);
+            quote(null);
+            exclude([]);
+            setError("");
+          }}
+          rows={5}
           placeholder={"https://www.tiktok.com/@creator/video/...\nhttps://www.instagram.com/reel/..."}
           className="mt-3 w-full resize-y rounded-lg border border-line bg-canvas p-3 text-sm leading-6 text-body outline-none focus:border-iris"
         />
-        {error ? <p className="mt-3 text-sm text-red-400">{error}</p> : null}
+        <details className="mt-2 text-sm text-body">
+          <summary className="flex min-h-11 cursor-pointer items-center">
+            Project name &amp; tags (optional) +
+          </summary>
+          <div className="mt-4 grid gap-3">
+            <label className="text-xs font-medium text-muted">
+              Research project
+              <input
+                value={projectName}
+                onChange={(event) => setProjectName(event.target.value)}
+                maxLength={120}
+                placeholder="e.g. Summer campaign competitors"
+                className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-sm text-body outline-none focus:border-iris"
+              />
+            </label>
+            <label className="text-xs font-medium text-muted">
+              Project tags (comma separated)
+              <input
+                value={projectTags}
+                onChange={(event) => setProjectTags(event.target.value)}
+                placeholder="skincare, US, hook research"
+                className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-sm text-body outline-none focus:border-iris"
+              />
+            </label>
+          </div>
+        </details>
+        <label className="flex min-h-11 items-center gap-2 text-xs text-body">
+          <input type="checkbox" checked={retain} onChange={(e) => keep(e.target.checked)} />
+          Keep a 24-hour draft on this device
+        </label>
+        {!!urls.length && (
+          <div className="mt-2 space-y-1 text-xs text-body">
+            {urls.map((url, i) => {
+              const index = planned.findIndex((row) => row.i === i);
+              const row = preview?.rows[index];
+              return (
+                <label key={i} className="flex min-h-11 min-w-0 items-center gap-2 border-b border-line">
+                  <input
+                    type="checkbox"
+                    disabled={running || checking}
+                    checked={index >= 0}
+                    onChange={(e) => {
+                      quote(null);
+                      exclude(e.target.checked ? excluded.filter((k) => k !== i) : [...excluded, i]);
+                    }}
+                  />
+                  <span className="min-w-0 flex-1 truncate" title={url}>
+                    {i + 1}. {url}
+                  </span>
+                  <span className="max-w-[46%] text-irislight">
+                    {row
+                      ? row.state === "confirm_credits"
+                        ? row.minutes + " pack min"
+                        : row.state.replaceAll("_", " ")
+                      : index < 0
+                        ? "Skipped"
+                        : ""}
+                  </span>
+                </label>
+              );
+            })}
+            {preview && (
+              <p className="py-2 leading-5" role="status">
+                {preview.overLimit
+                  ? `Select up to ${preview.cap} links for this group.`
+                  : `${readyRows.length} new · ${preview.rows.filter((r) => r.state === "reuse").length} reused · up to ${preview.estimatedMinutes} pack minutes. Unavailable rows will be skipped.`}
+                {preview.credits && ` Balance ${preview.credits.availableMinutes} min.`} Reset{" "}
+                {resetLabel(preview.resetAt)}.
+              </p>
+            )}
+          </div>
+        )}
+        {error ? (
+          <p role="alert" className="mt-3 text-sm text-red-400">
+            {error}
+          </p>
+        ) : null}
         {upgradeRecovery ? (
           <div className="mt-3 rounded-xl border border-irislight/35 bg-iris/[0.08] p-4">
-            <p className="text-sm font-semibold text-ink">Your batch is paused, not lost</p>
+            <p className="text-sm font-semibold text-ink">Review the remaining links</p>
             <p className="mt-1 text-xs leading-5 text-muted">
-              The remaining URLs stay in this browser. Upgrade once, then return here to continue
-              the saved batch instead of generating more limit failures.
+              Review the failed sources. For more monthly capacity, you can return here after checkout.
             </p>
             <button
               type="button"
@@ -581,8 +693,8 @@ export function BatchWorkspace() {
         ) : null}
         <button
           type="button"
-          disabled={running || auth.loading}
-          onClick={() => void runBatch()}
+          disabled={running || checking || auth.loading || planned.length < 2}
+          onClick={() => void estimate()}
           className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-iris px-5 text-sm font-semibold text-white disabled:opacity-60"
         >
           {auth.loading
@@ -590,12 +702,33 @@ export function BatchWorkspace() {
             : running
               ? progress
                 ? `Transcribing ${Math.min(progress.current + 1, progress.total)} of ${progress.total}…`
-                : "Building evidence matrix…"
-              : `Audit up to ${batchLimit} videos`}
+                : "Preparing comparison…"
+              : checking
+                ? "Checking links…"
+                : rows.some((r) => r.status === "error")
+                  ? "Check remaining links"
+                  : "Check links & cost"}
         </button>
+        {preview && !preview.overLimit && readyRows.length > 0 && planned.length >= 2 && (
+          <div className="mt-2 space-y-1">
+            <button
+              className="min-h-[50px] w-full rounded-lg bg-iris px-3 font-semibold text-white"
+              disabled={running || checking}
+              onClick={() => void runBatch()}
+            >
+              {preview.estimatedMinutes
+                ? `Confirm up to ${preview.estimatedMinutes} min & run`
+                : "Run checked links"}
+            </button>
+            <button className="min-h-11 w-full text-sm text-muted" onClick={() => quote(null)}>
+              Cancel
+            </button>
+          </div>
+        )}
         {auth.plan !== "pro" && !auth.loading ? (
           <p className="mt-3 text-center text-xs text-muted">
-            Free preview uses up to 3 daily transcripts. Pro expands each campaign audit to 10.{" "}
+            Checking links uses no minutes. New transcripts share your daily allowance. Pro supports 10
+            sources.{" "}
             <Link
               href="/#pricing"
               onClick={() => trackEvent("upgrade_cta_click", { location: "batch_gate" })}
@@ -611,7 +744,9 @@ export function BatchWorkspace() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-bold text-ink">Message evidence matrix</h2>
-            <p className="mt-1 text-xs text-muted">Trace every draft field to source text; missing and failed evidence stays visible.</p>
+            <p className="mt-1 text-xs text-muted">
+              Trace every draft field to source text; missing and failed evidence stays visible.
+            </p>
           </div>
           <div className="flex flex-wrap gap-2">
             {auth.authenticated ? (
@@ -659,9 +794,54 @@ export function BatchWorkspace() {
           </div>
         </div>
         {!running && completedRows.length > 0 ? <ResearchPack sources={rows} surface="batch" /> : null}
+        {completedRows.length > 0 && (
+          <div className="mt-4 space-y-2 text-sm text-body">
+            <p role="status">
+              {completedRows.length} completed ·{" "}
+              {completedRows.reduce((n, r) => n + (r.chargedMinutes ?? 0), 0)} pack minutes across these
+              results
+            </p>
+            {createTrial &&
+              completedRows.map((r, i) => (
+                <label key={r.url} className="flex min-h-11 items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={selected.includes(r.url)}
+                    onChange={(e) =>
+                      choose(e.target.checked ? [...selected, r.url] : selected.filter((u) => u !== r.url))
+                    }
+                  />
+                  <span className="truncate">
+                    Use opening {i + 1} · {r.analysis?.hook.text}
+                  </span>
+                </label>
+              ))}
+            {createTrial && selected.length > 0 && (
+              <button
+                className="min-h-11 rounded-lg border border-iris px-3"
+                onClick={() =>
+                  bringToStudio(
+                    completedRows
+                      .filter((r) => selected.includes(r.url))
+                      .map((r) => ({
+                        url: r.url,
+                        text: r.analysis!.hook.text,
+                        note: r.analysis!.proof.text,
+                        revision: r.revision ?? 1,
+                      })),
+                    router.push,
+                  )
+                }
+              >
+                Use selected openings in Create
+              </button>
+            )}
+          </div>
+        )}
         {saveMessage ? (
           <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted" role="status">
             <span>{saveMessage}</span>
+
             {saveMessage.startsWith("Saved ") && auth.authenticated ? (
               <Link href="/library" className="font-semibold text-irislight">
                 Continue in Library →
@@ -670,23 +850,31 @@ export function BatchWorkspace() {
           </div>
         ) : null}
         <p className="mt-2 text-[11px] text-faint">
-          Completed rows are kept in this browser for up to 24 hours so a refresh does not erase your research.
+          Enable the draft option to recover your work for 24 hours. Otherwise export before leaving.
         </p>
         {completedRows.length > 0 ? (
           <div className="mt-4 grid gap-3 sm:grid-cols-3" aria-label="Cross-video summary">
             <div className="rounded-lg border border-linesub bg-canvas/50 p-3">
               <div className="text-[11px] font-bold uppercase tracking-[0.07em] text-irislight">Coverage</div>
               <div className="mt-1 text-2xl font-bold text-ink">{evidenceCoverage}%</div>
-              <p className="mt-1 text-[11px] leading-5 text-muted">Matched or manually reviewed structure fields.</p>
-            </div>
-            <div className="rounded-lg border border-linesub bg-canvas/50 p-3">
-              <div className="text-[11px] font-bold uppercase tracking-[0.07em] text-irislight">Repeated hook terms</div>
-              <p className="mt-2 text-xs leading-5 text-body">
-                {hookTerms.length > 0 ? hookTerms.join(", ") : "No repeated term appears in at least two hooks."}
+              <p className="mt-1 text-[11px] leading-5 text-muted">
+                Matched or manually reviewed structure fields.
               </p>
             </div>
             <div className="rounded-lg border border-linesub bg-canvas/50 p-3">
-              <div className="text-[11px] font-bold uppercase tracking-[0.07em] text-irislight">Evidence gaps</div>
+              <div className="text-[11px] font-bold uppercase tracking-[0.07em] text-irislight">
+                Repeated hook terms
+              </div>
+              <p className="mt-2 text-xs leading-5 text-body">
+                {hookTerms.length > 0
+                  ? hookTerms.join(", ")
+                  : "No repeated term appears in at least two hooks."}
+              </p>
+            </div>
+            <div className="rounded-lg border border-linesub bg-canvas/50 p-3">
+              <div className="text-[11px] font-bold uppercase tracking-[0.07em] text-irislight">
+                Evidence gaps
+              </div>
               <p className="mt-2 text-xs leading-5 text-body">
                 {SECTION_KEYS.map((key) => `${key} ${unresolvedCounts[key]}`).join(" · ")}
               </p>
@@ -697,15 +885,25 @@ export function BatchWorkspace() {
           <table className="min-w-[900px] border-collapse text-left text-xs">
             <thead>
               <tr className="border-b border-line text-muted">
-                <th className="p-2">Source</th><th className="p-2">Status</th>
-                {SECTION_KEYS.map((key) => <th key={key} className="p-2 capitalize">{key === "problem" ? "audience pain" : key === "solution" ? "offer / solution" : key}</th>)}
+                <th className="p-2">Source</th>
+                <th className="p-2">Status</th>
+                {SECTION_KEYS.map((key) => (
+                  <th key={key} className="p-2 capitalize">
+                    {key === "problem" ? "audience pain" : key === "solution" ? "offer / solution" : key}
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody>
               {rows.map((row, rowIndex) => (
                 <tr key={row.url} className="border-b border-linesub align-top">
                   <td className="max-w-48 p-2 text-body">
-                    <a href={row.url} target="_blank" rel="noreferrer" className="block truncate underline decoration-linesub underline-offset-4">
+                    <a
+                      href={row.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="block truncate underline decoration-linesub underline-offset-4"
+                    >
                       {row.url}
                     </a>
                   </td>
@@ -732,7 +930,8 @@ export function BatchWorkspace() {
                               aria-label={`${key} correction for row ${rowIndex + 1}`}
                               className="w-full resize-y rounded-md border border-linesub bg-canvas/60 p-2 text-xs leading-5 text-body outline-none focus:border-iris"
                             />
-                            {typeof evidence.segmentIndex === "number" && typeof evidence.start === "number" ? (
+                            {typeof evidence.segmentIndex === "number" &&
+                            typeof evidence.start === "number" ? (
                               <button
                                 type="button"
                                 onClick={() => showEvidence(rowIndex, evidence.segmentIndex!)}
@@ -752,23 +951,49 @@ export function BatchWorkspace() {
               ))}
             </tbody>
           </table>
-          {rows.length === 0 ? <p className="py-16 text-center text-sm text-muted">Your batch results will appear here.</p> : null}
+          {rows.length === 0 ? (
+            <p className="py-16 text-center text-sm text-muted">Your batch results will appear here.</p>
+          ) : null}
         </div>
         {evidenceRow !== null && rows[evidenceRow]?.transcript ? (
-          <div id={`batch-evidence-${evidenceRow}`} className="mt-5 rounded-xl border border-iris/30 bg-canvas/50 p-4">
+          <div
+            id={`batch-evidence-${evidenceRow}`}
+            className="mt-5 rounded-xl border border-iris/30 bg-canvas/50 p-4"
+          >
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm font-bold text-ink">Evidence transcript · row {evidenceRow + 1}</h3>
-                <p className="mt-1 text-[11px] text-muted">The highlighted segment is the source for the selected structure field.</p>
+                <p className="mt-1 text-[11px] text-muted">
+                  The highlighted segment is the source for the selected structure field.
+                </p>
               </div>
-              <button type="button" onClick={() => setEvidenceRow(null)} className="text-xs text-muted">Close</button>
+              <button type="button" onClick={() => setEvidenceRow(null)} className="text-xs text-muted">
+                Close
+              </button>
             </div>
             <TranscriptBody
+              key={rows[evidenceRow].url}
+              creditJobId={rows[evidenceRow].creditJobId}
+              onRevision={(transcript, timestamps) =>
+                setRows((old) =>
+                  old.map((r, i) =>
+                    i !== evidenceRow
+                      ? r
+                      : {
+                          ...r,
+                          transcript,
+                          timestamps,
+                          revision: (r.revision ?? 1) + 1,
+                          analysis: analyzeTranscript(transcript, timestamps),
+                        },
+                  ),
+                )
+              }
               transcript={rows[evidenceRow].transcript!}
               segments={rows[evidenceRow].timestamps}
               idPrefix={`batch-${evidenceRow}`}
-              mode="timestamped"
-              onModeChange={() => {}}
+              mode={view}
+              onModeChange={changeView}
               highlightIndex={evidenceSegment}
               analyticsProps={{
                 platform: detectPlatform(rows[evidenceRow].url),

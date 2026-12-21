@@ -74,16 +74,17 @@ export async function POST(req: Request): Promise<Response> {
   const fileKey = `${crypto.randomUUID()}.${ext}`;
   try {
     const ownerHash = await uploadOwnerHash(env, { userId: user?.id, ip });
-    await env.UPLOADS.put(fileKey, file.stream(), {
-      httpMetadata: { contentType: file.type || `audio/${ext}` },
-      customMetadata: {
-        createdAt: new Date().toISOString(),
-        ownerHash,
-        temporary: "true",
-      },
-    });
+    // Register first so an ambiguous storage write always has a cleanup record.
+    await trackUpload(env, { key: fileKey, ownerHash, size: file.size });
     try {
-      await trackUpload(env, { key: fileKey, ownerHash, size: file.size });
+      await env.UPLOADS.put(fileKey, file.stream(), {
+        httpMetadata: { contentType: file.type || `audio/${ext}` },
+        customMetadata: {
+          createdAt: new Date().toISOString(),
+          ownerHash,
+          temporary: "true",
+        },
+      });
     } catch (error) {
       await removeUpload(env, fileKey);
       throw error;

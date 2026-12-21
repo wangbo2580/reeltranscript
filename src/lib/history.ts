@@ -6,6 +6,15 @@ export type HistoryItem = {
   id: string;
   url: string;
   transcript: string;
+  creditJobId?: string | null;
+  owner?: string;
+  translation?: {
+    translatedSegments: import("./translation").TranslatedSegment[];
+    targetLanguage: import("./translation").TranslationLanguage;
+    provider: "qwen_mt";
+  };
+  originalTranscript?: string;
+  originalTimestamps?: Array<{ start: number; end: number; text: string }>;
   language?: string;
   timestamps?: Array<{ start: number; end: number; text: string }>;
   createdAt: number;

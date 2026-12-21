@@ -259,8 +259,7 @@ export default function TikTokTranscriptGeneratorPage() {
                 across 30+ supported languages.
               </li>
               <li>
-                <strong>Private by default:</strong> the transcript stays on your device unless
-                you choose to save it to your Library.
+                <strong>Private by default:</strong> only transcripts you choose to save are added to your Library.
               </li>
             </ul>
 
@@ -411,16 +410,13 @@ export default function TikTokTranscriptGeneratorPage() {
                 session. Nothing is installed, and no microphone or file access is used.
               </li>
               <li>
-                Fetched audio is stored only temporarily: ownership checks plus a 30-minute
-                time-to-live delete it, and a one-day bucket lifecycle rule acts as a backstop.
+                Cloud providers process media temporarily to transcribe the speech.
               </li>
               <li>
-                Your transcript stays on your device unless you explicitly save it to your
-                Library.
+                You choose which transcripts to save to your Library.
               </li>
               <li>
-                Operational metrics are daily aggregate counters only — they never store a URL,
-                transcript text, account id, email, or raw IP address.
+                We record usage and billing details. Visit analytics require your consent.
               </li>
             </ul>
             <p>

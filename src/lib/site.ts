@@ -37,14 +37,12 @@ export type NavItem = { label: string; href: string };
 
 export const NAV: NavItem[] = [
   { label: "Subtitles", href: "/tiktok-subtitle-downloader" },
-  ...(PUBLIC_FEATURES.translator
-    ? [{ label: "Translator", href: "/tiktok-translator" }]
-    : []),
+  ...(PUBLIC_FEATURES.translator ? [{ label: "Translator", href: "/tiktok-translator" }] : []),
   {
     label: "Script Extractor",
     href: SEARCH_INTENTS.scriptExtractor.owner,
   },
-  { label: "Evidence Matrix", href: "/batch" },
+  { label: "Research", href: "/batch" },
   { label: "Workflows", href: "/use-cases" },
   { label: "Library", href: "/library" },
   { label: "Blog", href: "/blog" },
@@ -57,9 +55,7 @@ export const FOOTER_GROWTH_LINKS: NavItem[] = [
     href: SEARCH_INTENTS.transcriptGenerator.owner,
   },
   { label: "TikTok Subtitle Downloader", href: "/tiktok-subtitle-downloader" },
-  ...(PUBLIC_FEATURES.translator
-    ? [{ label: "TikTok Translator", href: "/tiktok-translator" }]
-    : []),
+  ...(PUBLIC_FEATURES.translator ? [{ label: "TikTok Translator", href: "/tiktok-translator" }] : []),
   {
     label: SEARCH_INTENTS.scriptExtractor.label,
     href: SEARCH_INTENTS.scriptExtractor.owner,
@@ -101,11 +97,7 @@ export const FOOTER_GROWTH_LINKS: NavItem[] = [
 ];
 
 // Hero platform pills
-export const PLATFORMS = [
-  "TikTok",
-  "Instagram Reels",
-  "30+ Languages",
-] as const;
+export const PLATFORMS = ["TikTok", "Instagram Reels", "30+ Languages"] as const;
 
 export type PlanCta = { label: string; note: string };
 
@@ -145,7 +137,7 @@ export const PRICING: Plan[] = [
     name: "Minute Pack",
     badge: "No subscription",
     price: "$4.99",
-    priceNote: "One-time payment · 200 minutes",
+    priceNote: "200 minutes · Valid 12 months · No renewal",
     cta: {
       label: "Buy 200 minutes — $4.99",
       note: "Secure checkout by Creem · Tax may be added based on location",
@@ -180,9 +172,7 @@ export const PRICING: Plan[] = [
       "Unlimited searchable Script Library",
       "Editable message fields with timestamp evidence",
       "Detailed CSV, client brief, TXT, SRT & VTT export",
-      ...(PUBLIC_FEATURES.translator
-        ? ["TikTok translation without the free daily limit"]
-        : []),
+      ...(PUBLIC_FEATURES.translator ? ["TikTok translation without the free daily limit"] : []),
     ],
     smallPrint:
       "Renews automatically at the selected monthly or annual price. Cancel anytime from your account; refunds follow the published Refund Policy.",
