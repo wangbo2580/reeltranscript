@@ -2,7 +2,16 @@ import type { NextConfig } from "next";
 
 const developmentScriptPolicy = process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : "";
 
+// Workers Builds may invoke OpenNext directly, without npm run deploy.
+// Supply the same public build flag only on the production branch. Explicit
+// settings, local builds and preview branches keep their existing behavior.
+const mainWorkerBuild =
+	process.env.WORKERS_CI === "1" &&
+	process.env.WORKERS_CI_BRANCH === "main" &&
+	process.env.NEXT_PUBLIC_BUILD_ENV === undefined;
+
 const nextConfig: NextConfig = {
+	...(mainWorkerBuild ? { env: { NEXT_PUBLIC_BUILD_ENV: "production" } } : {}),
 	agentRules: false,
 	experimental: {
 		// Keep Next/OpenNext builds viable on the low-memory Windows release host.

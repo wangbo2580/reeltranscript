@@ -8,6 +8,7 @@
 // code (never inline script text), and every URL named here is a vendor tag
 // host; the Plausible src and domain are read from the config.
 
+import { CANONICAL_HOST } from "@/lib/canonical-host";
 import { consentForPage } from "@/lib/consent";
 import { ensureGoogleTagQueue, GA_MEASUREMENT_ID } from "@/lib/analytics";
 import { useEffect } from "react";
@@ -52,6 +53,7 @@ export function AnalyticsScripts() {
   useEffect(() => {
     // Preview builds and local dev must never load measurement tags.
     if (process.env.NEXT_PUBLIC_BUILD_ENV !== "production") return;
+    if (window.location.origin !== `https://${CANONICAL_HOST}`) return;
     const tags: AnalyticsTags | undefined = siteConfig.analyticsTags;
     if (!tags || initialized || !consentForPage()) return;
     initialized = true;
