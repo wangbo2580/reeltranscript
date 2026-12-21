@@ -473,6 +473,11 @@ export default function TikTokTranscriptGeneratorPage() {
                 complete before you quote it.
               </li>
               <li>
+                Auto-captions guessing the wrong words? The <Link href="/real-transcript" className="text-irislight">real TikTok transcript</Link>{" "}
+                workflow returns the actual spoken words of a video as text you can copy and use
+                right away.
+              </li>
+              <li>
                 Working with Russian speech? The <Link href="/translate-tiktok-from-russian" className="text-irislight">Translate Russian TikTok to English</Link>{" "}
                 workflow adds an English translation aligned to the same timestamps.
               </li>
