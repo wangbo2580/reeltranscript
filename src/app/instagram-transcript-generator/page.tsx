@@ -139,6 +139,11 @@ export default function InstagramTranscriptGeneratorPage() {
         platform="Instagram"
         currentSlug="/instagram-transcript-generator"
       >
+        <p>
+          On your phone, open a Reel and tap Share → Copy link. Paste the whole message above to
+          preview the clean address. <Link href="/instagram-transcript-not-working">Fix a link that fails</Link>
+          {" "}or <Link href="/instagram-subtitle-downloader">check Reel subtitles for your edit</Link>.
+        </p>
         <h2>From a Reel link to text you can actually edit</h2>
         <p>
           Reels are awkward to work with precisely because the words only exist as audio. You

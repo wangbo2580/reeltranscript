@@ -119,7 +119,10 @@ test("the sitemap sends truthful release dates for the current acquisition pages
     ["/blog", ONPAGE_BATCH_DATE],
     ["/blog/transcribe-tiktok-video", "2026-10-20"],
     ["/tools", "2026-10-11"],
-    ["/tiktok-subtitle-downloader", ONPAGE_BATCH_DATE],
+    ["/tiktok-subtitle-downloader", "2026-12-21"],
+    ["/instagram-transcript-not-working", "2026-12-21"],
+    ["/instagram-subtitle-downloader", "2026-12-21"],
+    ["/blog/instagram-reel-to-text", "2026-12-21"],
     ["/tiktok-translator", ONPAGE_BATCH_DATE],
     ["/blog/how-to-get-tiktok-transcript", ONPAGE_BATCH_DATE],
   ]);
@@ -145,7 +148,7 @@ test("the Instagram page is released to the index after its 2026-12-06 functiona
     (item) => item.url === "https://reeltranscript.com/instagram-transcript-generator",
   );
   assert.ok(entry, "the released Instagram page must be in the sitemap");
-  assert.equal(entry.lastModified, ONPAGE_BATCH_DATE);
+  assert.equal(entry.lastModified, "2026-12-21");
   assert.equal(entry.priority, 0.9);
 });
 
@@ -207,6 +210,9 @@ const EXPECTED_SITEMAP_PATHS = [
   "/tiktok-transcript-with-timestamps",
   "/tiktok-transcript-generator-alternatives",
   "/instagram-transcript-generator",
+  "/instagram-transcript-not-working",
+  "/instagram-subtitle-downloader",
+  "/real-transcript",
   "/tiktok-script-extractor",
   "/tiktok-transcript-api",
   "/tiktok-transcript-generator",

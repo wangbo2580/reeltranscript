@@ -133,8 +133,10 @@ function getRoutePriority(route: string): number {
 // Do not use the current request time: that would make every crawl look like an update.
 const LAST_MODIFIED: Partial<Record<(typeof STATIC_ROUTES)[number], string>> = {
   "/": ONPAGE_BATCH_DATE,
-  "/instagram-transcript-generator": ONPAGE_BATCH_DATE,
-  "/tiktok-subtitle-downloader": ONPAGE_BATCH_DATE,
+  "/instagram-transcript-not-working": "2026-12-21",
+  "/instagram-subtitle-downloader": "2026-12-21",
+  "/instagram-transcript-generator": "2026-12-21",
+  "/tiktok-subtitle-downloader": "2026-12-21",
   "/tiktok-translator": ONPAGE_BATCH_DATE,
   "/tiktok-script-extractor": ONPAGE_BATCH_DATE,
   "/tiktok-transcript-api": ONPAGE_BATCH_DATE,
@@ -144,7 +146,7 @@ const LAST_MODIFIED: Partial<Record<(typeof STATIC_ROUTES)[number], string>> = {
   "/tiktok-transcript-generator-alternatives": ONPAGE_BATCH_DATE,
   "/blog": ONPAGE_BATCH_DATE,
   "/blog/how-to-get-tiktok-transcript": ONPAGE_BATCH_DATE,
-  "/blog/instagram-reel-to-text": ONPAGE_BATCH_DATE,
+  "/blog/instagram-reel-to-text": "2026-12-21",
   "/blog/transcribe-tiktok-video": "2026-10-20",
   "/use-cases": ONPAGE_BATCH_DATE,
   ...Object.fromEntries(

@@ -86,6 +86,8 @@ export const STATIC_ROUTES = [
   "/tiktok-transcript-with-timestamps",
   "/tiktok-transcript-generator-alternatives",
   "/instagram-transcript-generator",
+  "/instagram-transcript-not-working",
+  "/instagram-subtitle-downloader",
   "/tiktok-script-extractor",
   "/tiktok-transcript-api",
   "/use-cases",

@@ -256,11 +256,12 @@ export function TranscriptBody({
         const payload = (await response.json().catch(() => null)) as { error?: string } | null;
         setUpgradeFeature(format);
         setUpgradeMessage(payload?.error ?? "SRT/VTT export is locked on the free plan.");
-        trackEvent("result_download", {
+        trackEvent("export_failed", {
           ...analyticsProps,
           format,
           result_type: "transcript",
           outcome: "upgrade_required",
+          failure_reason: "upgrade_required",
         });
         return;
       }
@@ -269,11 +270,12 @@ export function TranscriptBody({
       trackDownload(format);
     } catch {
       setStatus("Couldn't download the file. Please try again.");
-      trackEvent("result_download", {
+      trackEvent("export_failed", {
         ...analyticsProps,
         format,
         result_type: "transcript",
         outcome: "failed",
+        failure_reason: "export_failed",
       });
     } finally {
       setExportingFormat(null);

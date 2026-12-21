@@ -832,3 +832,12 @@ function balancedParenthesesContent(source: string, openParenIndex: number): str
   }
   return source.slice(openParenIndex + 1);
 }
+
+test("the transcript editor excludes locked and failed subtitle exports from download conversions", () => {
+  const source = readFileSync(new URL("../src/components/results/TranscriptBody.tsx", import.meta.url), "utf8");
+  const handler = source.slice(source.indexOf("async function exportSubtitle("));
+  assert.match(handler, /response.status === 402[\s\S]*?trackEvent\("export_failed"[\s\S]*?outcome: "upgrade_required"/);
+  assert.match(handler, /catch[\s\S]*?trackEvent\("export_failed"[\s\S]*?outcome: "failed"/);
+  assert.doesNotMatch(handler, /trackEvent\("result_download"/);
+  assert.match(handler, /downloadText\(await response.text\(\)[\s\S]*?trackDownload\(format\)/);
+});

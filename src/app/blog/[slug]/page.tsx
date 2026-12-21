@@ -81,6 +81,14 @@ export default async function BlogPostPage({ params }: Params) {
           </aside>
         ) : null}
 
+        {slug === "instagram-reel-to-text" && (
+          <p className="mb-6 rounded-xl border border-line bg-surface p-4 text-body">
+            Copied a share message on your phone?{" "}
+            <Link className="text-irislight underline" href="/instagram-transcript-not-working">
+              Check the Reel link before retrying
+            </Link>.
+          </p>
+        )}
         <article className="legal-prose">
           <Markdown source={body} />
         </article>

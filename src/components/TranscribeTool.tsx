@@ -12,6 +12,8 @@ import { useAuth } from "@/lib/useAuth";
 import { analyzeTranscript, detectPlatform, type ScriptAnalysis } from "@/lib/script-analysis";
 import { ScriptAnalysisPanel } from "@/components/results/ScriptAnalysisPanel";
 import { TranscriptBody, type TranscriptViewMode } from "@/components/results/TranscriptBody";
+import { inspectReel, reelTrack } from "@/lib/instagram";
+import { ReelReview } from "@/components/results/ReelReview";
 import { parseSocialUrl } from "@/lib/media-url";
 import { transcriptSegmentsToSubtitle } from "@/lib/transcript-subtitles";
 import { TRANSLATION_LANGUAGES, type TranslatedSegment, type TranslationLanguage } from "@/lib/translation";
@@ -187,6 +189,11 @@ export function TranscribeTool({
   const resumedPaidWorkflow = useRef(false);
   const formRef = useRef<HTMLFormElement>(null);
 
+  const reelCaptions = pathname === "/instagram-subtitle-downloader";
+  const instagram = reelCaptions || pathname === "/instagram-transcript-not-working" ||
+    pathname === "/instagram-transcript-generator";
+  const reel = instagram ? inspectReel(url) : null;
+  const submission = reel ? reel.url ?? "" : url;
   const isExtractor = mode === "script";
   const isSubtitle = mode === "subtitle";
   const isTranslator = mode === "translator";
@@ -391,7 +398,7 @@ export function TranscribeTool({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (busy.current) return;
-    const submittedUrl = url;
+    const submittedUrl = submission;
     resume("");
     setError("");
     setUpgradeRecovery(null);
@@ -416,7 +423,8 @@ export function TranscribeTool({
     } as const;
     if (!parsedUrl) {
       setStatus("error");
-      setError("Please paste a valid TikTok, Instagram, or Facebook video URL.");
+      setError(reel?.hint ?? "Please paste a valid TikTok, Instagram, or Facebook video URL.");
+      if (reel) return; // Preflight is local, never count it as a resolver attempt.
       trackEvent("resolver_failed", {
         ...baseEvent,
         outcome: "failed",
@@ -444,7 +452,7 @@ export function TranscribeTool({
       const res = await submitMedia({
         url: parsedUrl.url,
         workflowMode: "single",
-        subtitles: isSubtitle || isTranslator || subtitles,
+        subtitles: isSubtitle || isTranslator || reelCaptions || subtitles,
         languageHint: sound === "en" ? "en" : undefined,
         complexAudio: sound === "mixed",
         attribution: currentFunnelAttribution(pathname),
@@ -488,7 +496,7 @@ export function TranscribeTool({
       }
 
       if (!body?.transcript) throw new Error("The transcription service returned an empty result.");
-      const data = body;
+      const data = instagram ? { ...body, timestamps: reelTrack(body) } : body;
       const nextAnalysis = analyzeTranscript(data.transcript, data.timestamps);
       setResult(data);
       setSourceUrl(parsedUrl.url);
@@ -617,7 +625,7 @@ export function TranscribeTool({
             h.owner === owner &&
             h.transcript === data.transcript &&
             h.creditJobId === data.creditJobId &&
-            h.url === (data === result ? sourceUrl : parseSocialUrl(url)?.url),
+            h.url === (data === result ? sourceUrl : parseSocialUrl(submission)?.url),
         );
         if (source) {
           const { translatedSegments, targetLanguage, provider } = translationBody;
@@ -709,7 +717,7 @@ export function TranscribeTool({
   }
 
   function continueToUpgrade(plan: "monthly" | "credits_200") {
-    const parsedUrl = parseSocialUrl(url);
+    const parsedUrl = parseSocialUrl(submission);
     try {
       sessionStorage.setItem(
         "rt-return",
@@ -1111,7 +1119,7 @@ export function TranscribeTool({
           htmlFor={`${idPrefix}-video-url`}
           className="mb-2.5 block text-[11px] font-bold uppercase tracking-[0.1em] text-irislight"
         >
-          {pathname === "/" ? "Public TikTok link" : "Video URL"}
+          {instagram ? "Public Instagram Reel link" : pathname === "/" ? "Public TikTok link" : "Video URL"}
         </label>
         <div
           className={`grid gap-2.5 sm:items-center ${
@@ -1120,12 +1128,16 @@ export function TranscribeTool({
         >
           <input
             id={`${idPrefix}-video-url`}
-            type="url"
+            type={instagram ? "text" : "url"}
             inputMode="url"
             value={url}
             disabled={status === "loading"}
             onChange={(e) => {
               setUrl(e.target.value);
+              if (instagram && status === "error") {
+                setStatus("idle");
+                setTechnicalRecovery(null);
+              }
               setUpgradeRecovery(null);
             }}
             placeholder={placeholder}
@@ -1169,6 +1181,20 @@ export function TranscribeTool({
                       : "Get my transcript"}
           </button>
         </div>
+        {reel && (
+          <div className="mt-3 text-sm leading-6 text-muted">
+            <p aria-live="polite">
+              {url.trim() ? reel.hint : "On mobile, tap Share → Copy link. Example: instagram.com/reel/AbC123xyz/?igsh=…"}
+            </p>
+            {reel.url && <p className="break-all text-irislight">{reel.url}</p>}
+            <p>
+              Link checks run on this device without using a transcript.{" "}
+              <Link className="text-irislight underline" href="/tools/mp3-to-text">
+                Upload audio you have permission to use
+              </Link>
+            </p>
+          </div>
+        )}
         <button
           type="button"
           className="mt-1 flex min-h-11 w-full items-center justify-between text-sm text-body sm:hidden"
@@ -1193,7 +1219,7 @@ export function TranscribeTool({
               <option value="mixed">Mixed or noisy</option>
             </select>
           </label>
-          {!isTranslator && !isSubtitle && (
+          {!isTranslator && !isSubtitle && !reelCaptions && (
             <label className="flex min-h-11 items-center gap-2">
               <input type="checkbox" checked={subtitles} onChange={(e) => wantSubtitles(e.target.checked)} />
               Prioritize subtitle timing
@@ -1257,6 +1283,12 @@ export function TranscribeTool({
       {status === "error" && (
         <div className="mt-3" role="alert">
           <p className="text-sm text-red-400">{error}</p>
+          {reel?.url && !technicalRecovery && !upgradeRecovery && (
+            <p className="mt-2 text-sm text-muted">
+              Your input is still above. Check the Reel in a signed-out browser, then paste a fresh public link
+              or use the audio upload option above.
+            </p>
+          )}
           {upgradeRecovery ? (
             <div className="mt-3 rounded-xl border border-irislight/35 bg-iris/[0.08] p-4 text-left">
               <p className="text-sm font-semibold text-ink">Keep this video and continue after payment</p>
@@ -1330,6 +1362,7 @@ export function TranscribeTool({
           id="transcript-result"
           className="mt-4 rounded-2xl border border-line bg-surface/95 p-4 text-left shadow-[0_24px_80px_rgba(0,0,0,0.2)] backdrop-blur-xl sm:p-6"
         >
+          {instagram && <ReelReview cues={result.timestamps ?? []} duration={result.durationSec} />}
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs font-semibold uppercase tracking-[0.07em] text-irislight">
               {isExtractor

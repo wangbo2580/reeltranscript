@@ -82,6 +82,10 @@ export default function TikTokSubtitleDownloaderPage() {
         currentSlug="/tiktok-subtitle-downloader"
         toolMode="subtitle"
       >
+        <p>
+          Editing a Reel instead? Use the <Link href="/instagram-subtitle-downloader">Instagram subtitle downloader</Link>
+          {" "}to check timing and export options for Reels.
+        </p>
         <h2>How to download TikTok subtitles</h2>
         <ol>
           <li>
