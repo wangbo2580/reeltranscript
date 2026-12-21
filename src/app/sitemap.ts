@@ -65,6 +65,13 @@ const VIDEO_TO_TEXT_LAUNCH_DATE = "2026-12-11";
 // live — never earlier than this change's merge, never the build time.
 const GENERATOR_LAUNCH_DATE = "2026-12-22";
 
+// Date the /real-transcript guide page ships: the 2026-12-21 growth batch
+// targets the "real transcript" query observed in the search backend (19
+// impressions over a 28-day window, average position 4.6), and the page
+// keeps its transcribe tool in the first screen. The entry carries this
+// batch's release day rather than the fallback date.
+const REAL_TRANSCRIPT_LAUNCH_DATE = "2026-12-21";
+
 // Typed as string so the STATIC_ROUTES dedupe filter below stays valid even
 // though the route is not part of that literal union yet.
 const GENERATOR_ROUTE: string = "/tiktok-transcript-generator";
@@ -74,6 +81,11 @@ const GENERATOR_ROUTE: string = "/tiktok-transcript-generator";
 // seo-pages.ts gains either route later.
 const TRANSCRIPT_ROUTE: string = "/tiktok-transcript";
 const REVIEW_ROUTE: string = "/reeltranscript-review";
+
+// The /real-transcript guide page gets the same treatment: typed as string
+// so the STATIC_ROUTES dedupe filter below stays valid even if seo-pages.ts
+// gains the route later.
+const REAL_TRANSCRIPT_ROUTE: string = "/real-transcript";
 
 // Fallback for any URL whose own release date is not traceable: the latest
 // date recorded in this repository. Never the build or request time — that
@@ -156,7 +168,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
       !SITEMAP_EXCLUDE.has(route) &&
       route !== GENERATOR_ROUTE &&
       route !== TRANSCRIPT_ROUTE &&
-      route !== REVIEW_ROUTE,
+      route !== REVIEW_ROUTE &&
+      route !== REAL_TRANSCRIPT_ROUTE,
   ).map(
     (route) => ({
       url: `${SITE.url}${route === "/" ? "" : route}`,
@@ -306,6 +319,19 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.6,
   };
 
+  // One explicit mount for the /real-transcript guide page: a guide-style
+  // page answering the "real transcript" query with the transcribe tool in
+  // the first screen, so it follows the guide-style 0.6 priority and monthly
+  // cadence rather than a tool landing page's 0.9. It ships with the
+  // 2026-12-21 growth batch, so it carries that change's release day rather
+  // than the fallback date.
+  const realTranscriptEntry = {
+    url: `${SITE.url}${REAL_TRANSCRIPT_ROUTE}`,
+    lastModified: REAL_TRANSCRIPT_LAUNCH_DATE,
+    changeFrequency: "monthly" as const,
+    priority: 0.6,
+  };
+
   const batchEntry = {
     url: SITE.url + "/batch",
     lastModified: "2026-12-15",
@@ -313,5 +339,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.5,
   };
 
-  return [...staticEntries, batchEntry, generatorEntry, videoGeneratorEntry, scriptGeneratorEntry, extractorEntry, videoToTextConverterEntry, transcriptEntry, reviewEntry, ...guideEntries, ...toolEntries];
+  return [...staticEntries, batchEntry, generatorEntry, videoGeneratorEntry, scriptGeneratorEntry, extractorEntry, videoToTextConverterEntry, transcriptEntry, reviewEntry, realTranscriptEntry, ...guideEntries, ...toolEntries];
 }
