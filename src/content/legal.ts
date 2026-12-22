@@ -2,7 +2,7 @@
 
 export const PRIVACY_MD = `# Privacy Policy
 
-**Last Updated:** December 21, 2026
+**Last Updated:** December 22, 2026
 
 ReelTranscript is operated by an individual based in China. For privacy requests, email **privacy@reeltranscript.com**. This policy covers reeltranscript.com, including the web tools, Library and share links.
 
@@ -25,7 +25,7 @@ We process network addresses for security, quotas and abuse prevention. We use k
 
 Feedback may include your account reference, category, reason, note and an optional reply email if you request follow-up. A notification may be forwarded to our support workspace on Slack. Keep sensitive content out of feedback.
 
-With permission, we use first-party measurement, Google Analytics 4, Google Tag Manager, Microsoft Clarity, Plausible and Cloudflare Web Analytics. These may process page addresses, referrers, campaigns, device and network information, browser identifiers, account status, plan type and interactions. Clarity can record sessions with text masking enabled. Change your choice in Cookie Preferences. See the [Cookie Policy](/cookie-policy).
+We use first-party measurement, Google Analytics 4, Google Tag Manager, Plausible and Cloudflare Web Analytics. We ask before enabling these tools where prior permission is required. Elsewhere they may start automatically unless you opt out. Microsoft Clarity session recording requires an explicit choice. These may process page addresses, referrers, campaigns, device and network information, browser identifiers, account status, plan type and interactions. Clarity can record sessions with text masking enabled. Change your choice in Cookie Preferences. See the [Cookie Policy](/cookie-policy).
 
 ## How long we keep data
 
@@ -36,7 +36,7 @@ With permission, we use first-party measurement, Google Analytics 4, Google Tag 
 
 ## Why we process information
 
-Where a legal basis is required, we rely on providing the service you request, complying with legal obligations, legitimate interests in service reliability and fraud prevention, and consent for optional measurement and follow-up. You can withdraw consent for future processing. Without the necessary media we cannot transcribe it, and without sign-in we cannot provide account features.
+Where a legal basis is required, we rely on providing the service you request, complying with legal obligations, legitimate interests in service reliability, fraud prevention and audience measurement where permitted, and consent for measurement where required, session recording and follow-up. You can withdraw consent for future processing. Without the necessary media we cannot transcribe it, and without sign-in we cannot provide account features.
 
 Our providers and operator may process information outside your country, including in China and the United States. Applicable safeguards depend on the destination and provider. Contact us for details. We may disclose information to comply with valid legal demands or protect users. We do not sell your personal information.
 
@@ -182,14 +182,14 @@ Use [Account](/account) to manage your subscription through Creem, or email us b
 
 export const COOKIE_MD = `# Cookie Policy
 
-**Last Updated:** December 21, 2026
+**Last Updated:** December 22, 2026
 
-ReelTranscript uses cookies and browser storage to run the service. Optional analytics are off until you choose **Accept all**. Choose **Essential only** to use the tools without optional measurement.
+ReelTranscript uses cookies and browser storage to run the service. We use Cloudflare's approximate location at the network edge to decide whether to ask before measuring visits. The check returns only whether to ask. Where prior permission is required or the region is unknown, analytics wait for **Accept all**. Elsewhere visit analytics start automatically. Masked session recording starts only after **Accept all**. Choose **Essential only** in Cookie Preferences to turn off optional measurement. We honor Global Privacy Control.
 
 ## Service and preference storage
 
 - **rt_session** keeps you signed in for up to 7 days. **rt_oauth_state** and **rt_auth_return** protect sign-in and restore your destination for up to 10 minutes. **rt_auth_event** can signal a recent sign-in for up to 5 minutes.
-- **rt_cookie_consent_v2** stores your choice on this browser until you change it or clear site data. We respect an earlier refusal. We ask again before applying an expanded analytics choice.
+- **rt_cookie_consent_v2** stores your choice on this browser until you change it or clear site data. We respect an earlier refusal. Automatic measurement does not save an acceptance.
 - Tab storage helps resume an action after sign-in, avoid duplicate requests and recognize a checkout return. Pending Library saves expire after 15 minutes. Workflow and checkout hints expire after 24 hours. Expired entries are checked when read.
 - If you use local history, up to 20 results can remain on this device until cleared or replaced. Workspace drafts can contain links and transcript text and are recoverable for up to 24 hours. Clear the draft or browser site data on shared devices.
 

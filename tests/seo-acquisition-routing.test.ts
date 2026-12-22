@@ -336,7 +336,7 @@ test("the legal pages carry lastmod dates for the first time", () => {
   for (const path of ["/privacy", "/terms", "/refund", "/cookie-policy", "/disclaimer", "/dmca"]) {
     const entry = entries.find((item) => item.url === `https://reeltranscript.com${path}`);
     assert.ok(entry, `missing sitemap entry for ${path}`);
-    assert.equal(entry.lastModified, LEGAL_PAGES_DATE);
+    assert.equal(entry.lastModified, ["/privacy", "/cookie-policy"].includes(path) ? "2026-12-22" : LEGAL_PAGES_DATE);
   }
 });
 

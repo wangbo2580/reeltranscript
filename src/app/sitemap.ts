@@ -155,10 +155,10 @@ const LAST_MODIFIED: Partial<Record<(typeof STATIC_ROUTES)[number], string>> = {
     STATIC_ROUTES.filter((route) => route.startsWith("/use-cases/")).map((route) => [route, ONPAGE_BATCH_DATE]),
   ),
   // No per-page legal metadata exists; see LEGAL_LAUNCH_DATE above.
-  "/privacy": LEGAL_LAUNCH_DATE,
+  "/privacy": "2026-12-22",
   "/terms": LEGAL_LAUNCH_DATE,
   "/refund": LEGAL_LAUNCH_DATE,
-  "/cookie-policy": LEGAL_LAUNCH_DATE,
+  "/cookie-policy": "2026-12-22",
   "/disclaimer": LEGAL_LAUNCH_DATE,
   "/dmca": LEGAL_LAUNCH_DATE,
 };
