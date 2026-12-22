@@ -103,6 +103,10 @@ export default function HomePage() {
       <Header />
       <main id="top">
         <Hero />
+        <p className="px-5 pb-8 text-center text-sm text-muted">
+          Comparing the post with the audio?{" "}
+          <Link href="/tiktok-caption-extractor" className="text-irislight">Separate TikTok captions and spoken words</Link>
+        </p>
         <Divider />
         <SampleResult />
         <Divider />

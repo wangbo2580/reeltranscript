@@ -144,6 +144,7 @@ export default function InstagramTranscriptGeneratorPage() {
           preview the clean address. <Link href="/instagram-transcript-not-working">Fix a link that fails</Link>
           {" "}or <Link href="/instagram-subtitle-downloader">check Reel subtitles for your edit</Link>.
         </p>
+        <p>Working with a Reel? <Link href="/instagram-reel-translator">Check the original and translated lines together</Link>.</p>
         <h2>From a Reel link to text you can actually edit</h2>
         <p>
           Reels are awkward to work with precisely because the words only exist as audio. You

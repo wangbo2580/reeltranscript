@@ -132,13 +132,15 @@ function getRoutePriority(route: string): number {
 // Only publish dates for changes we can tie to a real content or product release.
 // Do not use the current request time: that would make every crawl look like an update.
 const LAST_MODIFIED: Partial<Record<(typeof STATIC_ROUTES)[number], string>> = {
-  "/": ONPAGE_BATCH_DATE,
+  "/": "2026-12-22",
+  "/instagram-reel-translator": "2026-12-22",
+  "/tiktok-caption-extractor": "2026-12-22",
   "/instagram-transcript-not-working": "2026-12-21",
   "/instagram-subtitle-downloader": "2026-12-21",
-  "/instagram-transcript-generator": "2026-12-21",
+  "/instagram-transcript-generator": "2026-12-22",
   "/tiktok-subtitle-downloader": "2026-12-21",
-  "/tiktok-translator": ONPAGE_BATCH_DATE,
-  "/tiktok-script-extractor": ONPAGE_BATCH_DATE,
+  "/tiktok-translator": "2026-12-22",
+  "/tiktok-script-extractor": "2026-12-22",
   "/tiktok-transcript-api": ONPAGE_BATCH_DATE,
   "/translate-tiktok-video-to-english": ONPAGE_BATCH_DATE,
   "/translate-tiktok-from-russian": ONPAGE_BATCH_DATE,
@@ -217,7 +219,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       ? [
           {
             url: `${SITE.url}/guides/translate-tiktok-from-russian`,
-            lastModified: GUIDE_LAUNCH_DATE,
+            lastModified: "2026-12-22",
             changeFrequency: "monthly" as const,
             priority: 0.6,
           },

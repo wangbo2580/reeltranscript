@@ -41,6 +41,7 @@ export function sourceClassFromEntry(source: unknown, medium?: unknown): SourceC
 
 export function landingFamilyFromPath(pathname: string): LandingFamily {
   if (pathname === "/") return "home";
+  if (pathname === "/tiktok-caption-extractor") return "transcript";
   if (pathname === "/batch") return "batch";
   if (pathname === "/library") return "library";
   if (pathname === "/account") return "account";

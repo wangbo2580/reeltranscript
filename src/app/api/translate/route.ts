@@ -21,6 +21,7 @@ export const dynamic = "force-dynamic";
 export async function POST(req: Request): Promise<Response> {
   const env = getEnv();
   const body = (await req.json().catch(() => null)) as {
+    platform?: unknown;
     segments?: unknown;
     targetLanguage?: unknown;
     creditJobId?: unknown;
@@ -30,6 +31,8 @@ export async function POST(req: Request): Promise<Response> {
   const pro = user ? isPro(user) : false;
   const loginState = user ? "signed_in" : "anonymous";
   const attribution = parseFunnelAttribution(body?.attribution);
+  // Attribution only. Entitlements are checked independently below.
+  const platform = body?.platform === "instagram" ? "instagram" : "tiktok";
   const observe = (
     event: "translation_started" | "translation_completed" | "translation_failed",
     outcome: "started" | "succeeded" | "failed",
@@ -38,7 +41,7 @@ export async function POST(req: Request): Promise<Response> {
   ) =>
     recordMetricSafely(
       recordFunnelEvent(env, {
-        platform: "tiktok",
+        platform,
         provider: "qwen_mt",
         loginState,
         workflowMode: "single",
@@ -48,7 +51,7 @@ export async function POST(req: Request): Promise<Response> {
         durationMs,
         attribution,
       }),
-      `funnel:${event}:tiktok:qwen_mt:single`,
+      `funnel:${event}:${platform}:qwen_mt:single`,
     );
   const segments = checkedTrack(body?.segments);
   if (Array.isArray(body?.segments) && body.segments.length > 400) {

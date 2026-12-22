@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { TrackedLink } from "@/components/TrackedLink";
 import Link from "next/link";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
@@ -119,28 +120,20 @@ export default function TranslateTikTokFromRussianGuidePage() {
       <Header />
       <main className="mx-auto w-full max-w-3xl px-4 py-12 sm:px-6">
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{H1}</h1>
-        <p className="mt-4 text-lg text-muted">
-          A five-step walkthrough for turning the spoken Russian audio in a public TikTok into an
-          editable English transcript and bilingual subtitles — review every line against the source
-          before you use it.
-        </p>
-        <p className="mt-3 text-lg text-muted">
-          Quick answer: copy the public TikTok URL, paste it into the{" "}
-          <Link href={TOOL_PATH} className="text-irislight">
-            Russian → English translator
-          </Link>
-          , keep English as the target language, run the job, check the English draft against the
-          timestamped Russian transcript, then copy the text or export bilingual SRT/VTT subtitles.
-          The five steps in detail follow below.
-        </p>
-        <div className="mt-6">
-          <Link
-            href={TOOL_PATH}
-            className="inline-block rounded-lg bg-irisdeep px-5 py-3 text-sm font-semibold text-white"
-          >
-            Open the Russian → English Translator
-          </Link>
-        </div>
+        <h2 className="mt-5 text-xl font-semibold">Where is the Russian?</h2>
+        <ul className="mt-3 space-y-3 text-body">
+          <li><strong>Spoken audio.</strong>{" "}
+            <TrackedLink href={TOOL_PATH} className="text-irislight" eventName="russian_guide_tool_open"
+              eventProps={{ surface: "russian_guide", workflow_mode: "single" }}>Translate Russian speech to English</TrackedLink>
+            {" "}from a public TikTok link. Follow the five steps below to check the timing and meaning.
+          </li>
+          <li><strong>Existing subtitles.</strong>{" "}
+            <Link className="text-irislight" href="/tools/subtitle-converter">Extract the words from SRT or VTT</Link>.
+            Keep the original file for timing and translate the extracted text separately.
+          </li>
+          <li><strong>Written text.</strong> Copy a post description into a text translator.
+            For words printed inside the video, pause and type the line first. Audio transcription cannot see it.</li>
+        </ul>
 
         <h2 className="mt-12 text-2xl font-bold">What you need before you start</h2>
         <ul className="mt-3 list-disc space-y-1 pl-6 text-body">

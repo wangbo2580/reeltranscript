@@ -13,6 +13,7 @@ import { analyzeTranscript, detectPlatform, type ScriptAnalysis } from "@/lib/sc
 import { ScriptAnalysisPanel } from "@/components/results/ScriptAnalysisPanel";
 import { TranscriptBody, type TranscriptViewMode } from "@/components/results/TranscriptBody";
 import { inspectReel, reelTrack } from "@/lib/instagram";
+import { CaptionComparison } from "@/components/results/CaptionComparison";
 import { ReelReview } from "@/components/results/ReelReview";
 import { parseSocialUrl } from "@/lib/media-url";
 import { transcriptSegmentsToSubtitle } from "@/lib/transcript-subtitles";
@@ -189,7 +190,9 @@ export function TranscribeTool({
   const resumedPaidWorkflow = useRef(false);
   const formRef = useRef<HTMLFormElement>(null);
 
-  const reelCaptions = pathname === "/instagram-subtitle-downloader";
+  const reelTranslator = pathname === "/instagram-reel-translator";
+  const captionExtractor = pathname === "/tiktok-caption-extractor";
+  const reelCaptions = reelTranslator || pathname === "/instagram-subtitle-downloader";
   const instagram = reelCaptions || pathname === "/instagram-transcript-not-working" ||
     pathname === "/instagram-transcript-generator";
   const reel = instagram ? inspectReel(url) : null;
@@ -432,7 +435,7 @@ export function TranscribeTool({
       });
       return;
     }
-    if ((isSubtitle || isTranslator) && parsedUrl.platform !== "tiktok") {
+    if ((isSubtitle || isTranslator || captionExtractor) && parsedUrl.platform !== "tiktok") {
       setStatus("error");
       setError("This page accepts public TikTok video URLs only.");
       trackEvent("resolver_failed", {
@@ -605,6 +608,7 @@ export function TranscribeTool({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           segments: data.timestamps,
+          platform: data.telemetry?.platform ?? detectPlatform(sourceUrl),
           targetLanguage: requestedLanguage,
           creditJobId: data.creditJobId,
           attribution: currentFunnelAttribution(pathname),
@@ -1264,6 +1268,14 @@ export function TranscribeTool({
           <> · Resets {resetLabel(usage.resetAt)}</>
         )}
       </p>
+      {(captionExtractor || reelTranslator) && (
+        <CaptionComparison
+          bilingual={reelTranslator}
+          speech={reelTranslator && result?.timestamps?.length
+            ? result.timestamps.map(segment => segment.text).join("\n")
+            : result?.transcript}
+        />
+      )}
       {resumeMessage && (
         <p role="status" className="mt-2 text-sm text-irislight">
           {resumeMessage}
@@ -1609,6 +1621,9 @@ export function TranscribeTool({
               {analysisBlock}
             </>
           )}
+          {reelTranslator && result.timestamps?.length && !result.creditJobId && usage && !usage.pro ? (
+            <p className="mt-4 text-sm text-muted">This transcript includes source text only. Load it in the comparison above to check your own translation.</p>
+          ) : null}
           {(!isTranslator || translationStatus === "idle") &&
           (detectPlatform(sourceUrl) === "tiktok" || result.creditJobId || usage?.pro) &&
           result.timestamps?.length ? (
@@ -1619,7 +1634,8 @@ export function TranscribeTool({
               <h2 className="text-sm font-semibold text-ink">Continue with the same transcript</h2>
               <p className="mt-1 text-xs leading-5 text-muted">
                 Translate these timed words without transcribing the video again. Review both languages before
-                copying or exporting subtitles. Free translation: one video per day.
+                copying or exporting subtitles.{" "}
+                {instagram ? "One translation per credit-funded transcript. Pro uses its existing allowance." : "Free translation: one video per day."}
               </p>
               {translationStatus !== "done" || usage?.pro ? (
                 <div className="mt-3 flex flex-wrap items-end gap-2">
@@ -1736,7 +1752,7 @@ export function TranscribeTool({
                         })
                 }
                 analyticsProps={{
-                  platform: "tiktok",
+                  platform: detectPlatform(sourceUrl),
                   provider: translationResult.provider,
                   surface: track,
                   workflow_mode: "single",

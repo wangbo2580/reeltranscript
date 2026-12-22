@@ -32,6 +32,7 @@ export function TranslationPanel({
   initialSegments, targetLanguage, analyticsProps, onSave, onSignInSave, signInHref, initiallySaved = false,
 }: Props) {
   const [segments, setSegments] = useState(initialSegments);
+  const [pairMessage, setPairMessage] = useState("");
   const [copied, setCopied] = useState(false);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved">("idle");
   const [dirty, setDirty] = useState(false);
@@ -105,6 +106,19 @@ export function TranslationPanel({
     });
   }
 
+  async function copyPair(segment: TranslatedSegment, index: number) {
+    try {
+      await navigator.clipboard.writeText(segment.sourceText.trim() + "\n" + segment.translatedText.trim());
+    } catch {
+      setPairMessage("Select the two lines and copy manually. Clipboard access is unavailable.");
+      return;
+    }
+    setPairMessage("Copied pair " + (index + 1));
+    trackEvent("result_copy", {
+      ...analyticsProps, target_language: targetLanguage, result_type: "bilingual_pair", outcome: "succeeded",
+    });
+  }
+
   async function copyTranslation() {
     await navigator.clipboard.writeText(translatedPlainText(segments));
     setCopied(true);
@@ -119,7 +133,8 @@ export function TranslationPanel({
 
   function exportSubtitle(format: "srt" | "vtt", bilingual: boolean) {
     const text = translatedSubtitle(segments, format, bilingual);
-    const stem = bilingual ? "tiktok-bilingual-subtitles" : "tiktok-translated-subtitles";
+    const platform = analyticsProps.platform === "instagram" ? "instagram" : "tiktok";
+    const stem = platform + (bilingual ? "-bilingual-subtitles" : "-translated-subtitles");
     downloadText(
       text,
       `${stem}.${format}`,
@@ -191,6 +206,7 @@ export function TranslationPanel({
         </div>
       </div>
       {saveError ? <p className="mb-3 text-xs text-red-400" role="alert">{saveError}</p> : null}
+      {pairMessage && <p role="status" className="text-sm text-irislight">{pairMessage}</p>}
       <ol className="max-h-[34rem] space-y-3 overflow-y-auto pr-1">
         {segments.map((segment, index) => (
           <li key={`${segment.start}-${index}`} className="rounded-lg border border-linesub bg-surface/70 p-3">
@@ -221,6 +237,11 @@ export function TranslationPanel({
               rows={Math.max(2, Math.ceil(segment.translatedText.length / 70))}
               className="w-full resize-y rounded-md border border-line bg-canvas/80 px-3 py-2 text-sm leading-6 text-body outline-none focus:border-iris"
             />
+            {analyticsProps.platform === "instagram" && (
+              <button type="button" className="min-h-11 text-sm text-irislight disabled:opacity-50"
+                disabled={!segment.sourceText.trim() || !segment.translatedText.trim()}
+                onClick={() => void copyPair(segment, index)}>Copy bilingual pair {index + 1}</button>
+            )}
           </li>
         ))}
       </ol>

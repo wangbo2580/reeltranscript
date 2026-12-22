@@ -139,6 +139,7 @@ export default function TikTokTranslatorPage() {
           or download a bilingual SRT. The three steps are below.
         </p>
 
+        <p>Working with a Reel? <Link href="/instagram-reel-translator">Check the original and translated lines together</Link>.</p>
         <h2>Translate a TikTok in three steps</h2>
         <ol>
           {STEPS.map((step, index) => (

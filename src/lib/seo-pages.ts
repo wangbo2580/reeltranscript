@@ -88,6 +88,8 @@ export const STATIC_ROUTES = [
   "/instagram-transcript-generator",
   "/instagram-transcript-not-working",
   "/instagram-subtitle-downloader",
+  "/tiktok-caption-extractor",
+  ...(PUBLIC_FEATURES.translator ? ["/instagram-reel-translator"] : []),
   "/tiktok-script-extractor",
   "/tiktok-transcript-api",
   "/use-cases",

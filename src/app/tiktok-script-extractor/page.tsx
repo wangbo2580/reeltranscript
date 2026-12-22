@@ -115,6 +115,9 @@ export default function TikTokScriptExtractorPage() {
         toolMode="script"
         defaultViewMode="timestamped"
       >
+        <p>Need the creator’s description too?{" "}
+          <TrackedLink href="/tiktok-caption-extractor" eventName="caption_comparison_open">Compare it with the spoken script</TrackedLink>.
+        </p>
         <h2>From a video link to a script you can use</h2>
         <ol>
           <li>
