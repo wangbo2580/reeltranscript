@@ -2,7 +2,7 @@
 
 export const PRIVACY_MD = `# Privacy Policy
 
-**Last Updated:** December 22, 2026
+**Last Updated:** December 23, 2026
 
 ReelTranscript is operated by an individual based in China. For privacy requests, email **privacy@reeltranscript.com**. This policy covers reeltranscript.com, including the web tools, Library and share links.
 
@@ -25,7 +25,7 @@ We process network addresses for security, quotas and abuse prevention. We use k
 
 Feedback may include your account reference, category, reason, note and an optional reply email if you request follow-up. A notification may be forwarded to our support workspace on Slack. Keep sensitive content out of feedback.
 
-We use first-party measurement, Google Analytics 4, Google Tag Manager, Plausible and Cloudflare Web Analytics. We ask before enabling these tools where prior permission is required. Elsewhere they may start automatically unless you opt out. Microsoft Clarity session recording requires an explicit choice. These may process page addresses, referrers, campaigns, device and network information, browser identifiers, account status, plan type and interactions. Clarity can record sessions with text masking enabled. Change your choice in Cookie Preferences. See the [Cookie Policy](/cookie-policy).
+We use first-party measurement, Google Analytics 4, Google Tag Manager, Plausible and Cloudflare Web Analytics. We ask first when the region check identifies a location that requires prior permission. Otherwise, including when the location is unknown, visit analytics start automatically unless you opt out. Microsoft Clarity session recording requires an explicit choice. These may process page addresses, referrers, campaigns, device and network information, browser identifiers, account status, plan type and interactions. Clarity can record sessions with text masking enabled. Change your choice in Cookie Preferences. See the [Cookie Policy](/cookie-policy).
 
 ## How long we keep data
 
@@ -182,9 +182,9 @@ Use [Account](/account) to manage your subscription through Creem, or email us b
 
 export const COOKIE_MD = `# Cookie Policy
 
-**Last Updated:** December 22, 2026
+**Last Updated:** December 23, 2026
 
-ReelTranscript uses cookies and browser storage to run the service. We use Cloudflare's approximate location at the network edge to decide whether to ask before measuring visits. The check returns only whether to ask. Where prior permission is required or the region is unknown, analytics wait for **Accept all**. Elsewhere visit analytics start automatically. Masked session recording starts only after **Accept all**. Choose **Essential only** in Cookie Preferences to turn off optional measurement. We honor Global Privacy Control.
+ReelTranscript uses cookies and browser storage to run the service. We use Cloudflare's approximate location at the network edge to decide whether to ask before measuring visits. The check returns only whether to ask. When the check identifies a region that requires prior permission, analytics wait for **Accept all**. In other regions, or if the check cannot determine your region, visit analytics start automatically unless you opt out. Masked session recording starts only after **Accept all**. Choose **Essential only** in Cookie Preferences to turn off optional measurement. We honor Global Privacy Control.
 
 ## Service and preference storage
 

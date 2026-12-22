@@ -65,14 +65,14 @@ export function CookieConsent() {
         return;
       }
       // A regional default must not persist as an explicit acceptance.
-      let ask = true;
+      let ask = false;
       try {
         const response = await fetch("/api/measurement-policy", {
           cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer",
           signal: AbortSignal.timeout(3500),
         });
-        if (response.ok) ask = (await response.json() as { ask?: unknown } | null)?.ask !== false;
-      } catch { /* Unknown region: wait for a choice. */ }
+        if (response.ok) ask = (await response.json() as { ask?: unknown } | null)?.ask === true;
+      } catch { /* An unavailable lookup uses the same default as an unknown region. */ }
       if (disposed || current !== generation || readChoice()) return;
       apply(!ask, null);
       if (ask) setShow(true);

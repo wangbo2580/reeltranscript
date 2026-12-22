@@ -12,9 +12,8 @@ type LocationHint = { country?: string; regionCode?: string; isEUCountry?: strin
 
 export function requiresChoice(cf?: LocationHint) {
   const country = cf?.country?.toUpperCase() ?? "";
-  if (!/^[A-Z]{2}$/.test(country) || country === "XX" || country === "ZZ") return true;
   if (cf?.isEUCountry === true || cf?.isEUCountry === "1") return true;
-  if (country === "CA" && (!cf?.regionCode || cf.regionCode.toUpperCase() === "QC")) return true;
+  if (country === "CA" && cf?.regionCode?.toUpperCase() === "QC") return true;
   return priorChoice.has(country);
 }
 
