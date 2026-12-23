@@ -182,6 +182,7 @@ export default function TikTokTranscriptExtractorPage() {
               <TranscribeTool placeholder="https://www.tiktok.com/@creator/video/..." compact />
             </div>
             <p className="mt-4 text-[13px] text-muted">Free · No signup · Private</p>
+            <Link href="/tiktok-link-checker" className="mt-3 inline-block text-sm text-irislight underline">TikTok link not working? Check the share URL</Link>
           </div>
         </section>
 

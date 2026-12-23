@@ -79,6 +79,7 @@ export default function ToolsIndexPage() {
               </Link>
               .
             </p>
+            <Link href="/subtitle-validator" className="mt-4 inline-block text-irislight underline">Check an SRT or WebVTT file for errors</Link>
           </div>
         </section>
 

@@ -1,3 +1,5 @@
 experiment_id,date,path,source,utm_source,utm_medium,utm_campaign,utm_content,metric
 rt-ig-recovery-20261221,2026-12-21,/instagram-transcript-not-working,internal_or_organic,NA,NA,NA,NA,recovered_transcript_with_successful_takeaway
 rt-ig-subtitles-20261221,2026-12-21,/instagram-subtitle-downloader,internal_or_organic,NA,NA,NA,NA,valid_timed_subtitle_export
+rt-link-recovery-20261223,2026-12-23,/tiktok-link-checker,internal_or_organic,NA,NA,NA,NA,first_transcription_success_after_link_selection
+rt-subtitle-check-20261223,2026-12-23,/subtitle-validator,internal_or_organic,NA,NA,NA,NA,recheck_pass_after_flagged_subtitle

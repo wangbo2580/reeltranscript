@@ -114,11 +114,15 @@ test("the API demand-capture page is indexable without claiming the API is alrea
 test("the sitemap sends truthful release dates for the current acquisition pages", () => {
   const entries = sitemap();
   const expectedDates = new Map([
-    ["", "2026-12-22"],
+    ["", "2026-12-23"],
+    ["/tiktok-link-checker", "2026-12-23"],
+    ["/subtitle-validator", "2026-12-23"],
+    ["/tools/srt-editor", "2026-12-23"],
+    ["/tiktok-transcript-extractor", "2026-12-23"],
     ["/tiktok-script-extractor", "2026-12-22"],
     ["/blog", ONPAGE_BATCH_DATE],
     ["/blog/transcribe-tiktok-video", "2026-10-20"],
-    ["/tools", "2026-10-11"],
+    ["/tools", "2026-12-23"],
     ["/tiktok-subtitle-downloader", "2026-12-21"],
     ["/instagram-transcript-not-working", "2026-12-21"],
     ["/instagram-subtitle-downloader", "2026-12-21"],
@@ -213,6 +217,8 @@ const EXPECTED_SITEMAP_PATHS = [
   "/instagram-transcript-not-working",
   "/instagram-subtitle-downloader",
   "/real-transcript",
+  "/tiktok-link-checker",
+  "/subtitle-validator",
   "/tiktok-caption-extractor",
   "/instagram-reel-translator",
   "/tiktok-script-extractor",

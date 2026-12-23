@@ -178,7 +178,14 @@ export default async function ToolPage({ params }: Params) {
           steps={t.steps}
           sections={isSubtitleConverter ? [] : t.sections}
           faqs={isSubtitleConverter ? [] : t.faqs}
-          tool={renderTool(t)}
+          tool={t.slug === "srt-editor" ? (
+            <>
+              <p className="mb-4 text-sm text-muted">
+                Trouble importing captions? <Link className="text-irislight underline" href="/subtitle-validator">Check SRT timestamps and line numbers</Link>
+              </p>
+              {renderTool(t)}
+            </>
+          ) : renderTool(t)}
         />
       </div>
       {isSubtitleConverter && (

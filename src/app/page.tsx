@@ -104,6 +104,8 @@ export default function HomePage() {
       <main id="top">
         <Hero />
         <p className="px-5 pb-8 text-center text-sm text-muted">
+          <Link href="/tiktok-link-checker" className="text-irislight">Check a messy TikTok share link</Link>
+          <span className="mx-3" aria-hidden="true">·</span>
           Comparing the post with the audio?{" "}
           <Link href="/tiktok-caption-extractor" className="text-irislight">Separate TikTok captions and spoken words</Link>
         </p>

@@ -111,7 +111,7 @@ const TOOL_LAST_MODIFIED: Partial<Record<(typeof LAUNCH_TOOLS)[number], string>>
   "subtitle-converter": ONPAGE_BATCH_DATE,
   "srt-to-txt": ONPAGE_BATCH_DATE,
   "vtt-to-srt": ONPAGE_BATCH_DATE,
-  "srt-editor": ONPAGE_BATCH_DATE,
+  "srt-editor": "2026-12-23",
   "mp3-to-text": ONPAGE_BATCH_DATE,
   "audio-extractor": ONPAGE_BATCH_DATE,
   "video-to-mp3": ONPAGE_BATCH_DATE,
@@ -132,7 +132,9 @@ function getRoutePriority(route: string): number {
 // Only publish dates for changes we can tie to a real content or product release.
 // Do not use the current request time: that would make every crawl look like an update.
 const LAST_MODIFIED: Partial<Record<(typeof STATIC_ROUTES)[number], string>> = {
-  "/": "2026-12-22",
+  "/": "2026-12-23",
+  "/tiktok-link-checker": "2026-12-23",
+  "/subtitle-validator": "2026-12-23",
   "/instagram-reel-translator": "2026-12-22",
   "/tiktok-caption-extractor": "2026-12-22",
   "/instagram-transcript-not-working": "2026-12-21",
@@ -230,7 +232,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const toolEntries = [
     {
       url: `${SITE.url}/tools`,
-      lastModified: "2026-10-11",
+      lastModified: "2026-12-23",
       changeFrequency: "monthly" as const,
       priority: 0.7,
     },
@@ -274,15 +276,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.9,
   };
 
-  // One explicit mount for the /tiktok-transcript-extractor tool page: same
-  // 0.9 priority and monthly cadence as the other TikTok tool landing pages.
-  // The page ships with this change and has no separately logged launch day
-  // yet, so it carries the latest traceable repository date per the fallback
-  // rule above. Move it to the real release date once that day is logged —
-  // never the build time, never a future guess.
+  // Added a share-link recovery path to the extractor.
   const extractorEntry = {
     url: `${SITE.url}/tiktok-transcript-extractor`,
-    lastModified: TRACEABLE_FALLBACK_DATE,
+    lastModified: "2026-12-23",
     changeFrequency: "monthly" as const,
     priority: 0.9,
   };

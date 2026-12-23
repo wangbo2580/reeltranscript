@@ -130,6 +130,7 @@ function downloadBlob(blob: Blob, filename: string) {
 }
 
 type Props = {
+  checkedUrl?: string;
   placeholder?: string;
   compact?: boolean;
   /** "script" puts the structure draft first and adds CSV/JSON export. */
@@ -141,6 +142,7 @@ type Props = {
 };
 
 export function TranscribeTool({
+  checkedUrl,
   placeholder = "https://www.tiktok.com/@creator/video/...",
   compact = false,
   mode = "transcript",
@@ -148,7 +150,7 @@ export function TranscribeTool({
   defaultTargetLanguage = "English",
   defaultViewMode = "plain",
 }: Props) {
-  const [url, setUrl] = useState("");
+  const [url, setUrl] = useState(checkedUrl ?? "");
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState<string>("");
   const [result, setResult] = useState<TranscriptResult | null>(null);
@@ -196,7 +198,7 @@ export function TranscribeTool({
   const instagram = reelCaptions || pathname === "/instagram-transcript-not-working" ||
     pathname === "/instagram-transcript-generator";
   const reel = instagram ? inspectReel(url) : null;
-  const submission = reel ? reel.url ?? "" : url;
+  const submission = checkedUrl ?? (reel ? reel.url ?? "" : url);
   const isExtractor = mode === "script";
   const isSubtitle = mode === "subtitle";
   const isTranslator = mode === "translator";
@@ -1134,7 +1136,8 @@ export function TranscribeTool({
             id={`${idPrefix}-video-url`}
             type={instagram ? "text" : "url"}
             inputMode="url"
-            value={url}
+            value={checkedUrl ?? url}
+            readOnly={!!checkedUrl}
             disabled={status === "loading"}
             onChange={(e) => {
               setUrl(e.target.value);
