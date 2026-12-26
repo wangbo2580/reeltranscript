@@ -1,3 +1,4 @@
+import { PROGRESS_FORMAT, readJob, type ReportStage } from "./job-progress";
 import { trackEvent } from "./analytics";
 export type Balances = {
   pro: boolean;
@@ -9,12 +10,15 @@ export type Balances = {
 export type Estimate = {
   cap: number;
   overLimit: boolean;
-  rows: { index: number; state: string; minutes?: number; seconds?: number }[];
+  rows: { index: number; state: string; ticket?: string; minutes?: number; seconds?: number }[];
   estimatedMinutes: number;
   credits: Balances["credits"];
   resetAt: string;
 };
 type Source = {
+  report?: ReportStage;
+  ticket?: string;
+  saveToLibrary?: boolean;
   url?: string;
   fileKey?: string;
   durationSec?: number;
@@ -80,7 +84,7 @@ function journal(key: string, value?: string) {
 function failure(error: string, reason = "pending") {
   return Response.json({ error, reason, upgradeEligible: false }, { status: 409 });
 }
-async function once(input: Source) {
+async function sourceReceipt(input: Source) {
   const source = input.url || input.fileKey!;
   const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(source));
   const key = "rt-job-" + Array.from(new Uint8Array(hash), (x) => x.toString(16).padStart(2, "0")).join("");
@@ -88,7 +92,18 @@ async function once(input: Source) {
   try {
     id ||= sessionStorage.getItem(key) || undefined;
   } catch {}
+  return { key, id };
+}
+export async function checkPrevious(url: string) {
+  const { id } = await sourceReceipt({ url, workflowMode: "single" });
+  if (!id) return "unknown";
+  const res = await fetch("/api/transcribe?requestId=" + encodeURIComponent(id), { cache: "no-store" });
+  return res.ok ? ((await res.json()) as { state: string }).state : "unknown";
+}
+async function once(input: Source) {
+  const { key, id } = await sourceReceipt(input);
   if (id) {
+    input.report?.("checkingReceipt");
     const r = await fetch("/api/transcribe?requestId=" + encodeURIComponent(id), { cache: "no-store" }).catch(
       () => null,
     );
@@ -110,12 +125,17 @@ async function once(input: Source) {
   const requestId = crypto.randomUUID();
   journal(key, requestId);
   try {
-    const response = await fetch("/api/transcribe", {
+    const { report, ...payload } = input;
+    report?.(input.fileKey ? "validatingUpload" : "checking");
+    const raw = await fetch("/api/transcribe", {
       method: "POST",
-      headers,
+      headers: report ? { ...headers, accept: PROGRESS_FORMAT } : headers,
       credentials: "include",
-      body: JSON.stringify({ ...input, requestId, useCredits: !!input.confirmedMinutes }),
+      body: JSON.stringify({ ...payload, requestId, useCredits: !!input.confirmedMinutes }),
     });
+    const response = report ? await readJob(raw, phase => {
+      report(input.fileKey && (phase === "checking" || phase === "resolving") ? "validatingUpload" : phase);
+    }) : raw;
     const body = (await response
       .clone()
       .json()
@@ -129,7 +149,7 @@ async function once(input: Source) {
     return response;
   } catch {
     return failure(
-      "Connection lost. Submit this source again to check its status before starting another job.",
+      input.url ? "Connection lost. Check the previous job before starting another." : "Connection lost. Check your allowance before uploading again.",
     );
   }
 }
@@ -159,6 +179,7 @@ export async function submitMedia(input: Source) {
   const balance = await balances().catch(() => null);
   const available = balance?.credits?.availableMinutes ?? 0;
   if (!available) return stopped;
+  let ticket = input.ticket;
   let minutes = info.requiredMinutes || Math.ceil((input.durationSec || 0) / 60);
   if (!minutes && input.url) {
     const quote = await estimateJobs([{ url: input.url }]).catch(() => null);
@@ -166,6 +187,7 @@ export async function submitMedia(input: Source) {
     if (!row || row.state === "too_long")
       return failure("Check the source. The maximum length is 60 minutes.");
     minutes = row.minutes ?? 0;
+    ticket = row.ticket;
   }
   if (!minutes || minutes > 60)
     return failure("Length unavailable. Check the length or upload an audio file. No minutes used.");
@@ -181,5 +203,5 @@ export async function submitMedia(input: Source) {
   )
     return failure("Cancelled. No minutes used.", "cancelled");
   trackEvent("minutes_confirmed", { minutes });
-  return once({ ...input, confirmedMinutes: minutes });
+  return once({ ...input, ticket, confirmedMinutes: minutes });
 }

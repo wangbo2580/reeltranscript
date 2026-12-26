@@ -1,3 +1,9 @@
+import { jobStream } from "@/server/job-stream";
+import { PROGRESS_FORMAT, type ReportStage } from "@/lib/job-progress";
+import { readPreview } from "@/server/media-ticket";
+import { saveTranscript } from "@/server/save-transcript";
+import { analyzeTranscript } from "@/lib/script-analysis";
+import type { ProviderTiming } from "@/server/funasr";
 import { getEnv, intVar } from "@/server/env";
 import { clientIp, errorJson, json } from "@/server/http";
 import { reserveFreeSlot, refundDaily } from "@/server/ratelimit";
@@ -56,6 +62,8 @@ export async function POST(req: Request): Promise<Response> {
   // 1. Parse + validate input — accepts a social URL OR an uploaded fileKey
   //    (from /tools/mp3-to-text). Exactly one is required.
   const body = (await req.json().catch(() => null)) as {
+    ticket?: string;
+    saveToLibrary?: boolean;
     url?: string;
     fileKey?: string;
     durationSec?: number;
@@ -134,7 +142,7 @@ export async function POST(req: Request): Promise<Response> {
     return errorJson("Provide a unique request ID.", 400, { reason: "request_id_required" });
   }
 
-  const execute = async (): Promise<Response> => {
+  const execute = async (report: ReportStage): Promise<Response> => {
     await observeFunnel("transcript_submit", "started");
     const pro = subscriber && !creditRequested;
     if (subscriber && creditRequested && workflowMode !== "single") {
@@ -212,7 +220,14 @@ export async function POST(req: Request): Promise<Response> {
       if (fileKey) await removeUpload(env, fileKey).catch(() => {});
     };
 
+    const providerTiming: ProviderTiming = {};
+    const resolveStart = Date.now();
+    let resolveMs: number | undefined;
+    let recognitionMs: number | undefined;
+    let reused = false;
+    let outcome = "failed";
     try {
+      report("resolving");
       // 4. Resolve the media URL.
       //    - social URL → resolveMediaUrl (yt-dlp replacement), duration usually known
       //    - uploaded file → /files/{key} (ASR provider fetches it), duration from client
@@ -227,7 +242,9 @@ export async function POST(req: Request): Promise<Response> {
             ? body.durationSec
             : undefined;
       } else {
-        const media = await resolveMediaUrl(env, url!);
+        const cached = await readPreview(env, user?.id, ip, url!, body?.ticket);
+        reused = !!cached;
+        const media = cached ?? await resolveMediaUrl(env, url!);
         mediaUrl = media.mediaUrl;
         metricPlatform = media.platform;
         metricProvider = media.provider;
@@ -238,6 +255,7 @@ export async function POST(req: Request): Promise<Response> {
             ? media.durationSec
             : undefined;
       }
+      resolveMs = Date.now() - resolveStart;
       await observeFunnel("resolver_succeeded", "succeeded");
 
       // 5. Length gate (cheap reject before paying for ASR, when duration is known).
@@ -332,12 +350,19 @@ export async function POST(req: Request): Promise<Response> {
 
       // A provider fallback shares the same quota reservation.
       const started = observeFunnel("transcription_started", "started");
+      report("submitting");
+      const recognitionStart = Date.now();
       const result = await routeAsr(env, {
+        report, providerTiming,
         mediaUrl, fileKey: fileKey || undefined, duration: fileKey ? undefined : knownDuration,
         paid: pro || creditRequested, subtitles: body?.subtitles === true,
         language: typeof body?.languageHint === "string" ? body.languageHint : undefined,
         complex: body?.complexAudio === true,
-      }).finally(async () => { await Promise.all([attempt, started]); });
+      }).finally(async () => {
+        recognitionMs = Date.now() - recognitionStart;
+        await Promise.all([attempt, started]);
+      });
+      report("preparing");
 
       // 8. Authoritative post-ASR gate. Use the largest provider/segment signal
       // so a short client-reported duration cannot bypass the cost caps.
@@ -448,8 +473,23 @@ export async function POST(req: Request): Promise<Response> {
 
       await cleanup();
 
-      // 9. Return — matches TranscribeTool.tsx contract. We store nothing.
+      // Opt-in private Library. A save failure must not re-run recognition.
+      let libraryId: string | null | undefined;
+      if (user && subscriber && body?.saveToLibrary === true && parsedUrl) {
+        libraryId = null;
+        try {
+          const saved = await saveTranscript(env, user, {
+            sourceUrl: parsedUrl.url, platform: parsedUrl.platform,
+            transcript: result.transcript, timestamps: result.segments,
+            language: result.language, creditJobId: creditJobId ?? undefined,
+            analysis: analyzeTranscript(result.transcript, result.segments),
+          });
+          if (saved.ok) libraryId = (await saved.json() as { id: string }).id;
+        } catch { /* Keep the successful response. */ }
+      }
+      outcome = "completed";
       return json({
+        libraryId,
         transcript: result.transcript,
         language: result.language,
         timestamps: result.segments,
@@ -503,9 +543,20 @@ export async function POST(req: Request): Promise<Response> {
         reason: "server_error",
         },
       );
+    } finally {
+      console.info("transcription_timing", {
+        platform: requestedPlatform, workflowMode, reused, outcome,
+        traffic: attribution?.trafficClass ?? "natural", resolveMs: resolveMs ?? Date.now() - resolveStart,
+        recognitionMs, ...providerTiming, totalMs: Date.now() - startedAt,
+      });
     }
   };
-  return requestId ? runOnce(env, await operationKey(env, user?.id, ip, requestId), execute) : execute();
+  const run = async (report: ReportStage) => requestId
+    ? runOnce(env, await operationKey(env, user?.id, ip, requestId), () => execute(report))
+    : execute(report);
+  return req.headers.get("accept") === PROGRESS_FORMAT && requestId
+    ? jobStream(run)
+    : run(() => {});
 }
 
 const REQUEST_ID = /^[A-Za-z0-9_-]{16,100}$/;

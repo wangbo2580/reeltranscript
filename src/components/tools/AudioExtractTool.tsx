@@ -1,5 +1,6 @@
 "use client";
 
+import type { JobStage } from "@/lib/job-progress";
 import { JobWait } from "../JobWait";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -90,6 +91,7 @@ export function AudioExtractTool({ slug, bridge }: Props) {
   const auth = useAuth();
   const audioBlobRef = useRef<Blob | null>(null);
   const transcribeSeq = useRef(0);
+  const [phase, setPhase] = useState<JobStage>("uploading");
   const [transcriptStatus, setTranscriptStatus] = useState<TranscribeStatus>("idle");
   const [transcript, setTranscript] = useState<UploadedTranscript | null>(null);
   const [transcriptError, setTranscriptError] = useState("");
@@ -234,6 +236,7 @@ export function AudioExtractTool({ slug, bridge }: Props) {
     const blob = audioBlobRef.current;
     if (transcriptStatus === "working" || !blob || checkOnly || tooLarge || duration > 3600 || (toSrt && !duration)) return;
     const seq = ++transcribeSeq.current;
+    setPhase("uploading");
     setTranscriptStatus("working");
     setTranscript(null);
     setTranscriptError("");
@@ -246,6 +249,7 @@ export function AudioExtractTool({ slug, bridge }: Props) {
       const result = await uploadAndTranscribe(blob, downloadName() || "extracted-audio.wav", {
         durationSec,
         subtitles: toSrt || undefined,
+        report: setPhase,
         surface: slug,
       });
       if (seq !== transcribeSeq.current) return;
@@ -490,7 +494,7 @@ export function AudioExtractTool({ slug, bridge }: Props) {
               </button>
             </div>
 
-            {transcriptStatus === "working" && <JobWait label="Getting your transcript" />}
+            {transcriptStatus === "working" && <JobWait file stage={phase} />}
             {transcriptError && <p role="alert" className="mt-3 text-sm text-red-400">{transcriptError}</p>}
             {toSrt && transcript && !transcript.timestamps?.length &&
               <p role="status" className="mt-3 text-body">Timing unavailable. Copy or download TXT below.</p>}

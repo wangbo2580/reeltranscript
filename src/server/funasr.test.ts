@@ -146,3 +146,26 @@ describe("ASR failure diagnostics (mocked, no paid calls)", () => {
     expect(fetcher.mock.calls.filter(call => call[1]?.method === "POST")).toHaveLength(1);
   });
 });
+
+it("emits only confirmed provider states and records separate scheduling times", async () => {
+  vi.useFakeTimers();
+  const fetcher = vi.fn()
+    .mockResolvedValueOnce(response({ output: { task_id: "one" } }))
+    .mockResolvedValueOnce(response({ output: { task_status: "PENDING" } }))
+    .mockResolvedValueOnce(response({ output: { task_status: "RUNNING" } }))
+    .mockResolvedValueOnce(response({ output: {
+      task_status: "SUCCEEDED",
+      submit_time: "2026-12-26 10:00:00.100", scheduled_time: "2026-12-26 10:00:00.600",
+      end_time: "2026-12-26 10:00:01.700", results: [{ transcription_url: "https://provider.example/result" }],
+    } }))
+    .mockResolvedValueOnce(response({ transcripts: [{ text: "Hello", content_duration_in_milliseconds: 1300 }] }));
+  vi.stubGlobal("fetch", fetcher);
+  const phases: string[] = [];
+  const timing = {};
+  const job = transcribe(env, "https://example.org/clip", state => phases.push(state), timing);
+  await vi.runAllTimersAsync();
+  expect((await job).transcript).toBe("Hello");
+  expect(phases).toEqual(["queued", "recognizing", "preparing"]);
+  expect(timing).toEqual({ polls: 3, queueMs: 500, executionMs: 1100 });
+  expect(fetcher).toHaveBeenCalledTimes(5);
+});

@@ -1,6 +1,7 @@
 "use client";
 import { JobWait } from "./JobWait";
-import { balances, resetLabel, submitMedia, type Balances } from "@/lib/client-job";
+import type { JobStage } from "@/lib/job-progress";
+import { checkPrevious, balances, resetLabel, submitMedia, type Balances } from "@/lib/client-job";
 import { bringToStudio, createTrial } from "@/lib/studio";
 
 import { useEffect, useRef, useState } from "react";
@@ -37,6 +38,7 @@ import {
 } from "@/lib/pending-workflow";
 
 type TranscriptResult = {
+  libraryId?: string | null;
   transcript: string;
   revision?: number;
   originalTranscript?: string;
@@ -194,6 +196,10 @@ export function TranscribeTool({
   const resultRef = useRef<HTMLDivElement>(null);
   const errorRef = useRef<HTMLDivElement>(null);
   const reveal = useRef(false);
+  const [stage, setStage] = useState<JobStage>("checking");
+  const [saveOnFinish, setSaveOnFinish] = useState(false);
+  const [unconfirmed, setUnconfirmed] = useState("");
+  const [checkingReceipt, setCheckingReceipt] = useState(false);
   const [completedInput, setCompletedInput] = useState("");
   const [copyError, setCopyError] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
@@ -428,13 +434,15 @@ export function TranscribeTool({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (busy.current || waiting) return;
+    if (busy.current || waiting || checkingReceipt) return;
     if (ready) {
       openResult();
       return;
     }
     reveal.current = true;
     setCompletedInput("");
+    setStage("checking");
+    setUnconfirmed("");
     setCopyError(false);
     setCopied(false);
     const submittedUrl = submission;
@@ -489,6 +497,8 @@ export function TranscribeTool({
 
     try {
       const res = await submitMedia({
+        report: setStage,
+        saveToLibrary: auth.plan === "pro" && saveOnFinish,
         url: parsedUrl.url,
         workflowMode: "single",
         subtitles: isSubtitle || isTranslator || reelCaptions || subtitles,
@@ -498,6 +508,8 @@ export function TranscribeTool({
       });
       const body = (await res.json().catch(() => null)) as (TranscriptResult & TranscriptError) | null;
       if (!res.ok) {
+        if (body?.reason === "pending" || body?.reason === "already_submitted" || (!body?.reason && res.status >= 500))
+          setUnconfirmed(parsedUrl.url);
         const message =
           body?.error ||
           (res.status === 429
@@ -541,6 +553,7 @@ export function TranscribeTool({
       setSourceUrl(parsedUrl.url);
       setAnalysis(nextAnalysis);
       setCompletedInput(inputKey);
+      if (data.libraryId) setSavedLibraryId(data.libraryId);
       setStatus("done");
       refreshBalance();
       const eventContext = {
@@ -579,6 +592,7 @@ export function TranscribeTool({
       if (isTranslator) await translateCurrentResult(data, targetLanguage);
     } catch {
       setStatus("error");
+      setUnconfirmed(parsedUrl.url);
       const message = "No transcript was received. Check your history and allowance before submitting again.";
       setError(message);
       setTechnicalRecovery("network_error");
@@ -1178,7 +1192,7 @@ export function TranscribeTool({
             inputMode="url"
             value={checkedUrl ?? url}
             readOnly={!!checkedUrl}
-            disabled={waiting}
+            disabled={waiting || checkingReceipt}
             onChange={(e) => {
               setUrl(e.target.value);
               if (status === "error") {
@@ -1213,7 +1227,7 @@ export function TranscribeTool({
           ) : null}
           <button
             type="submit"
-            disabled={waiting}
+            disabled={waiting || checkingReceipt}
             aria-busy={waiting}
             className="inline-flex min-h-[50px] w-full items-center justify-center whitespace-nowrap rounded-lg border border-irislight/35 bg-iris px-5 text-[15px] font-semibold text-white transition-colors hover:bg-irisdeep disabled:opacity-60"
           >
@@ -1233,8 +1247,14 @@ export function TranscribeTool({
         {waiting && (
           <JobWait
             key={translationStatus}
-            label={translationStatus === "loading" ? "Translating your transcript" : "Getting your transcript"}
+            stage={translationStatus === "loading" ? "translating" : stage}
           />
+        )}
+        {auth.plan === "pro" && !ready && (
+          <label className="mt-2 flex min-h-10 items-center gap-2 text-sm text-body">
+            <input type="checkbox" disabled={waiting} checked={saveOnFinish} onChange={e => setSaveOnFinish(e.target.checked)} />
+            Save the original to my private Library on completion
+          </label>
         )}
         {ready && (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-iris/30 bg-iris/[0.08] px-3 py-2">
@@ -1244,6 +1264,8 @@ export function TranscribeTool({
             </button>
           </div>
         )}
+        {ready && result?.libraryId === null && <p role="status">Private save failed. Copy your text or save again below.</p>}
+        {ready && result?.libraryId && <Link href="/library" className="text-sm text-irislight underline">Saved to Library</Link>}
         {reel && (
           <div className="mt-3 text-sm leading-6 text-muted">
             <p aria-live="polite">
@@ -1356,6 +1378,21 @@ export function TranscribeTool({
       {status === "error" && (
         <div ref={errorRef} className="mt-3 scroll-mt-24" role="alert">
           <p className="text-sm text-red-400">{error}</p>
+          {unconfirmed && (
+            <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
+              <button type="button" className="min-h-11 rounded-lg border border-iris/50 px-3 text-irislight"
+                disabled={checkingReceipt} onClick={async () => {
+                  setCheckingReceipt(true);
+                  const state = await checkPrevious(unconfirmed).catch(() => "unknown");
+                  setCheckingReceipt(false);
+                  setError(state === "processing" ? "Still processing. No new request sent."
+                    : state === "completed" ? "Job finished. Check your device history or Library for a saved copy before retrying."
+                    : state === "failed" ? "The previous attempt failed. You can retry this link."
+                    : "Status unavailable. Check your allowance before retrying.");
+                }}>{checkingReceipt ? "Checking…" : "Check status without resubmitting"}</button>
+              {auth.authenticated && <Link className="text-irislight underline" href="/library">Open Library</Link>}
+            </div>
+          )}
           {reel?.url && !technicalRecovery && !upgradeRecovery && (
             <p className="mt-2 text-sm text-muted">
               Your input is still above. Check the Reel in a signed-out browser, then paste a fresh public link

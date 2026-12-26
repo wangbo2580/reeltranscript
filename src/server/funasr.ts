@@ -1,3 +1,4 @@
+import type { ReportStage } from "@/lib/job-progress";
 import type { AppEnv } from "./env";
 import type { Segment } from "./srt";
 
@@ -31,13 +32,25 @@ export class TranscribeError extends Error {
   }
 }
 
-const POLL_INTERVAL_MS = 2000;
+export function pollDelay(elapsedMs: number) {
+  return elapsedMs < 8000 ? 1200 : elapsedMs < 24000 ? 2000 : 3500;
+}
+
+export type ProviderTiming = { queueMs?: number; executionMs?: number; polls?: number };
+function span(start?: string, end?: string) {
+  if (typeof start !== "string" || typeof end !== "string") return undefined;
+  const ms = Date.parse(end.replace(" ", "T")) - Date.parse(start.replace(" ", "T"));
+  return Number.isFinite(ms) && ms >= 0 && ms < 86_400_000 ? ms : undefined;
+}
 const POLL_TIMEOUT_MS = 90_000;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 type ProviderTaskOutput = {
   task_status?: string;
+  submit_time?: string;
+  scheduled_time?: string;
+  end_time?: string;
   code?: string;
   message?: unknown;
   results?: Array<{
@@ -178,7 +191,9 @@ async function submitTask(env: AppEnv, mediaUrl: string): Promise<string> {
   return body.output.task_id;
 }
 
-async function pollTask(env: AppEnv, taskId: string): Promise<string> {
+async function pollTask(env: AppEnv, taskId: string, report?: ReportStage, timing?: ProviderTiming): Promise<string> {
+  const start = Date.now();
+  let previous = "";
   const deadline = Date.now() + POLL_TIMEOUT_MS;
   while (Date.now() < deadline) {
     const res = await providerFetch(`${env.FUNASR_BASE_URL}/api/v1/tasks/${encodeURIComponent(taskId)}`, "poll", {
@@ -186,6 +201,11 @@ async function pollTask(env: AppEnv, taskId: string): Promise<string> {
     });
     const body = (await res.json().catch(() => null)) as { output?: ProviderTaskOutput } | null;
     const status = body?.output?.task_status;
+    if (timing) timing.polls = (timing.polls ?? 0) + 1;
+    if (status !== previous && (status === "PENDING" || status === "RUNNING")) {
+      report?.(status === "PENDING" ? "queued" : "recognizing");
+      previous = status;
+    }
 
     if (status === "SUCCEEDED") {
       if (body?.output?.results?.[0]?.subtask_status === "FAILED") {
@@ -193,6 +213,11 @@ async function pollTask(env: AppEnv, taskId: string): Promise<string> {
       }
       const url = body?.output?.results?.[0]?.transcription_url;
       if (typeof url !== "string" || !url.trim()) throw new TranscribeError("Transcription finished but returned no result. Please try again later.", 503, "missing_result_url", "poll");
+      if (timing && body?.output) {
+        timing.queueMs = span(body.output.submit_time, body.output.scheduled_time);
+        timing.executionMs = span(body.output.scheduled_time, body.output.end_time);
+      }
+      report?.("preparing");
       return url;
     }
     if (status === "FAILED") {
@@ -201,7 +226,7 @@ async function pollTask(env: AppEnv, taskId: string): Promise<string> {
     if (status !== "PENDING" && status !== "RUNNING") {
       throw new TranscribeError("The transcription service returned an invalid response. Please try again later.", 503, "invalid_response", "poll");
     }
-    await sleep(POLL_INTERVAL_MS);
+    await sleep(pollDelay(Date.now() - start));
   }
   throw new TranscribeError("Transcription timed out. Please try a shorter video.", 504, "poll_timeout", "poll");
 }
@@ -246,12 +271,12 @@ async function fetchTranscript(url: string): Promise<TranscribeResult> {
   };
 }
 
-export async function transcribe(env: AppEnv, mediaUrl: string): Promise<TranscribeResult> {
+export async function transcribe(env: AppEnv, mediaUrl: string, report?: ReportStage, timing?: ProviderTiming): Promise<TranscribeResult> {
   if (!env.ALIYUN_ASR_API_KEY) {
     // Fail loud — never silently mock (see feedback_mock_fallback_silent_failure).
     throw new TranscribeError("Transcription is temporarily unavailable. Please contact support.", 503, "not_configured", "configuration");
   }
   const taskId = await submitTask(env, mediaUrl);
-  const transcriptUrl = await pollTask(env, taskId);
+  const transcriptUrl = await pollTask(env, taskId, report, timing);
   return fetchTranscript(transcriptUrl);
 }

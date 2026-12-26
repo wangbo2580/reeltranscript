@@ -1,3 +1,4 @@
+import { PROGRESS_FORMAT, readJob } from "@/lib/job-progress";
 import { afterEach, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   pro: false,
@@ -195,6 +196,7 @@ it("asks before spending minutes above the free duration cap", async () => {
   expect(mocks.refundFree).toHaveBeenCalledTimes(1);
 });
 
+import * as library from "@/server/save-transcript";
 import * as router from "@/server/asr-router";
 
 const submit = (extra: Record<string, unknown>) => POST(new Request("https://reeltranscript.com/api/transcribe", {
@@ -275,4 +277,49 @@ it("overlaps start metrics with recognition but joins before reporting completio
   }
   expect((await response).status).toBe(200);
   expect(mocks.funnel).toHaveBeenCalledWith({}, expect.objectContaining({ event: "transcription_completed" }));
+});
+
+it("streams the same single authorized result and ignores anonymous auto-save", async () => {
+  const recognize = vi.spyOn(router, "routeAsr").mockImplementationOnce(async (_env, input) => {
+    input.report?.("queued");
+    input.report?.("recognizing");
+    return { durationSec: 30, transcript: "Test", segments: [], engine: "fun-asr" as const,
+      timing: "unavailable" as const, fallback: false };
+  });
+  const res = await POST(new Request("https://reeltranscript.com/api/transcribe", {
+    method: "POST", headers: { accept: PROGRESS_FORMAT },
+    body: JSON.stringify({ url: "https://www.tiktok.com/@test/video/1234567890123456789",
+      requestId: "streamed-test-12345678", saveToLibrary: true }),
+  }));
+  expect(res.headers.get("content-type")).toBe(PROGRESS_FORMAT);
+  const stages: string[] = [];
+  const final = await readJob(res, phase => stages.push(phase));
+  expect(stages).toEqual(["checking", "resolving", "submitting", "queued", "recognizing", "preparing"]);
+  expect(final.status).toBe(200);
+  const body = await final.json();
+  expect(body.transcript).toBe("Test");
+  expect(body.libraryId).toBeUndefined();
+  expect(recognize).toHaveBeenCalledTimes(1);
+  expect(mocks.reserveFree).toHaveBeenCalledTimes(1);
+});
+
+it.each([
+  { pro: false, requested: true, saves: 0 },
+  { pro: true, requested: false, saves: 0 },
+  { pro: true, requested: true, saves: 1 },
+])("keeps Library opt-in and returns the result even on save failure %j", async ({ pro, requested, saves }) => {
+  mocks.pro = pro;
+  mocks.signedIn = true;
+  const save = vi.spyOn(library, "saveTranscript").mockRejectedValueOnce(new Error("storage busy"));
+  const recognize = vi.spyOn(router, "routeAsr").mockResolvedValueOnce({
+    durationSec: 30, transcript: "Hello", segments: [], engine: "fun-asr", timing: "unavailable", fallback: false,
+  });
+  const res = await submit({ saveToLibrary: requested });
+  const body = await res.json() as { transcript?: string; libraryId?: string | null };
+  expect(res.status).toBe(200);
+  expect(body.transcript).toBe("Hello");
+  expect(body.libraryId).toBe(saves ? null : undefined);
+  expect(save).toHaveBeenCalledTimes(saves);
+  expect(recognize).toHaveBeenCalledTimes(1);
+  expect(mocks.reserveCredits).not.toHaveBeenCalled();
 });

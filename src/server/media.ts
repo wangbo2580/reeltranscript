@@ -134,7 +134,7 @@ export async function resolveTikTok(
       );
     }
 
-    const mediaUrl = payload.data.hdplay || payload.data.play || payload.data.wmplay;
+    const mediaUrl = payload.data.play || payload.data.hdplay || payload.data.wmplay;
     if (!mediaUrl || !/^https?:\/\//i.test(mediaUrl)) {
       throw new MediaResolveError(
         "No downloadable video was returned for this TikTok link.",
@@ -228,11 +228,12 @@ async function resolveViaRapidApi(
     );
   }
 
-  // Prefer a no-watermark video; fall back to any video, then audio, then anything.
+  // A social audio entry may be a music bed. Prefer a standard
+  // rendition of the actual clip to the large HD rendition.
   const videos = data.medias.filter((m) => m.type === "video" && m.url);
   const pick =
-    videos.find((m) => m.quality === "hd_no_watermark") ??
     videos.find((m) => m.quality === "no_watermark") ??
+    videos.find((m) => m.quality === "hd_no_watermark") ??
     videos.find((m) => (m.quality ?? "").includes("no_watermark")) ??
     videos[0] ??
     data.medias.find((m) => m.type === "audio" && m.url) ??

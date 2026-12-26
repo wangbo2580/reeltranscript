@@ -1,4 +1,5 @@
 "use client";
+import type { JobStage } from "@/lib/job-progress";
 import { JobWait } from "../JobWait";
 import { TranslationPanel } from "@/components/results/TranslationPanel";
 import { TRANSLATION_LANGUAGES, type TranslatedSegment } from "@/lib/translation";
@@ -43,6 +44,7 @@ function readDuration(file: File): Promise<number> {
 }
 
 export function FileTranscribeTool() {
+  const [phase, setPhase] = useState<JobStage>("submitting");
   const [status, setStatus] = useState<Status>("idle");
   const [fileName, setFileName] = useState("");
   const [error, setError] = useState("");
@@ -104,9 +106,10 @@ export function FileTranscribeTool() {
       trackEvent("resolver_succeeded", { ...eventContext, provider: "upload", outcome: "succeeded" });
 
       // 2. Transcribe by key — reuses the same ASR + limits as URL transcription.
+      setPhase("submitting");
       setStatus("transcribing");
       trackEvent("transcription_started", { ...eventContext, provider: "upload", outcome: "started" });
-      const res = await submitMedia({ fileKey, durationSec, workflowMode: "single" });
+      const res = await submitMedia({ fileKey, durationSec, report: setPhase, workflowMode: "single" });
 
       if (res.status === 429) {
         const body = (await res.json().catch(() => null)) as { error?: string } | null;
@@ -287,7 +290,7 @@ export function FileTranscribeTool() {
         >
           {statusLabel}
         </button>
-        {busy && <JobWait label={statusLabel} />}
+        {busy && <JobWait file stage={status === "reading" ? "checking" : status === "uploading" ? "uploading" : phase} label={status === "reading" ? statusLabel : undefined} />}
         {status === "done" && <p role="status" className="mt-3 text-irislight">Transcript ready below</p>}
         <input
           ref={fileRef}

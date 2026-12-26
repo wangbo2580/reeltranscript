@@ -1,3 +1,4 @@
+import { issuePreview } from "@/server/media-ticket";
 import { getEnv, intVar } from "@/server/env";
 import { estimate, resetAt } from "@/server/allowance";
 import { getCreditSummary } from "@/server/credits";
@@ -64,6 +65,7 @@ export async function POST(req: Request) {
     hardMax: intVar(env.HARD_MAX_DURATION_SEC, 3600),
   };
   const items = body.items.slice();
+  const tickets = new Map<number, string>();
   let preview = estimate(items, plan);
   if (body.resolveMissing === true && !preview.overLimit) {
     for (const row of preview.rows) {
@@ -73,6 +75,8 @@ export async function POST(req: Request) {
       try {
         const media = await resolveMediaUrl(env, item.url.trim());
         items[row.index] = { ...item, durationSec: media.durationSec };
+        const ticket = await issuePreview(env, user?.id, clientIp(req), item.url.trim(), media);
+        if (ticket) tickets.set(row.index, ticket);
       } catch {
         // Leave this row unpriced. Do not expose private resolver details.
       }
@@ -81,6 +85,7 @@ export async function POST(req: Request) {
   }
   return json({
     ...preview,
+    rows: preview.rows.map(row => ({ ...row, ticket: tickets.get(row.index) })),
     credits, resetAt: resetAt(pro ? "month" : "day"),
   }, 200, { "cache-control": "private, no-store" });
 }

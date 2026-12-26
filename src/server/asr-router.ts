@@ -1,9 +1,13 @@
+import type { ReportStage } from "@/lib/job-progress";
+import type { ProviderTiming } from "./funasr";
 import type { AppEnv } from "./env";
 import { transcribe as funAsr, TranscribeError, type TranscribeResult } from "./funasr";
 import { checkedTrack, matchesTrack } from "./timing";
 import { effectiveDurationSec } from "@/lib/duration";
 
 type Input = {
+  report?: ReportStage;
+  providerTiming?: ProviderTiming;
   mediaUrl: string;
   fileKey?: string;
   paid: boolean;
@@ -126,7 +130,7 @@ export async function routeAsr(env: AppEnv, input: Input): Promise<Output> {
     }
   }
   try {
-    const backup = prepare(await funAsr(env, input.mediaUrl), "fun-asr", engine !== "fun-asr");
+    const backup = prepare(await funAsr(env, input.mediaUrl, input.report, input.providerTiming), "fun-asr", engine !== "fun-asr");
     if (!primary) return backup;
     const result = backup.timing === "available" ? backup : primary;
     return { ...result, durationSec: Math.max(primary.durationSec, backup.durationSec), fallback: true };

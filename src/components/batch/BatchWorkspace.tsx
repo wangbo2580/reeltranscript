@@ -1,4 +1,5 @@
 "use client";
+import { runGroup, jobLabels, type JobStage } from "@/lib/job-progress";
 import { balances, submitMedia, estimateJobs, resetLabel, type Estimate } from "@/lib/client-job";
 import { bringToStudio, createTrial } from "@/lib/studio";
 import { useEffect, useState } from "react";
@@ -21,6 +22,8 @@ import { clearPendingWorkflow, loadPendingWorkflow, rememberPendingWorkflow } fr
 import { PRICE } from "@/lib/site";
 
 type Row = {
+  phase?: JobStage;
+  libraryId?: string | null;
   url: string;
   creditJobId?: string | null;
   chargedMinutes?: number;
@@ -35,6 +38,7 @@ type Row = {
 };
 
 type ApiBody = {
+  libraryId?: string | null;
   transcript?: string;
   creditJobId?: string | null;
   chargedMinutes?: number;
@@ -118,6 +122,7 @@ export function BatchWorkspace() {
   const [selected, choose] = useState<string[]>([]);
   const [excluded, exclude] = useState<number[]>([]);
   const [retain, keep] = useState(false);
+  const [saveOnFinish, setSaveOnFinish] = useState(false);
   const [checking, check] = useState(false);
   const [view, changeView] = useState<"timestamped" | "plain">("timestamped");
   const draftKey = BATCH_DRAFT_KEY + ":" + (auth.userId || "guest");
@@ -260,7 +265,7 @@ export function BatchWorkspace() {
     setUpgradeRecovery(null);
     setSaveMessage("");
     setRunning(true);
-    setProgress({ current: 0, total: urls.length });
+    setProgress({ current: 0, total: readyRows.length });
     setRows(next);
     setEvidenceRow(null);
     const batchStartedAt = performance.now();
@@ -276,8 +281,10 @@ export function BatchWorkspace() {
     let succeeded = 0;
     let failed = 0;
 
-    for (let index = 0; index < urls.length; index += 1) {
-      if (next[index].status !== "queued") continue;
+    const indices = next.flatMap((row, i) => row.status === "queued" ? [i] : []);
+    const parallel = auth.plan === "pro" && !preview.estimatedMinutes;
+    await runGroup(indices, parallel, async (index) => {
+      let healthy = true;
       const estimate = preview.rows[index];
       setRows((current) =>
         current.map((row, rowIndex) => (rowIndex === index ? { ...row, status: "working" } : row)),
@@ -295,12 +302,16 @@ export function BatchWorkspace() {
         const response = await submitMedia({
           url: urls[index],
           workflowMode: "batch",
+          ticket: estimate.ticket,
+          saveToLibrary: auth.plan === "pro" && saveOnFinish,
+          report: (phase) => setRows(current => current.map((row, i) =>
+            i === index && row.status === "working" ? { ...row, phase } : row)),
           batchSize: urls.length,
           confirmedMinutes: estimate.state === "confirm_credits" ? estimate.minutes : undefined,
           attribution: currentFunnelAttribution("/batch"),
         });
         const body = (await response.json().catch(() => null)) as ApiBody | null;
-        if (!response.ok || !body?.transcript) {
+        if (!response.ok || !body?.transcript?.trim()) {
           const error = new Error(body?.error || "Transcription failed.") as Error & {
             stage?: ApiBody["stage"];
             reason?: string;
@@ -321,6 +332,7 @@ export function BatchWorkspace() {
               ? {
                   ...row,
                   status: "done",
+                  libraryId: body.libraryId,
                   transcript: body.transcript,
                   creditJobId: body.creditJobId,
                   chargedMinutes: body.chargedMinutes,
@@ -370,10 +382,12 @@ export function BatchWorkspace() {
           failure_reason: typed.reason || failureCategory(typed.message, typed.status),
           http_status: typed.status,
         });
+        healthy = !(!typed.status || typed.status >= 500 || typed.status === 429 || typed.status === 409 || typed.reason === "resolver_rate_limited");
         if (typed.upgradeEligible) setUpgradeRecovery({ reason: typed.reason ?? "free_limit" });
       }
-      setProgress({ current: index + 1, total: urls.length });
-    }
+      setProgress(prev => prev ? { ...prev, current: prev.current + 1 } : prev);
+      return healthy;
+    });
     setProgress(null);
     setRunning(false);
     trackEvent("batch_completed", {
@@ -583,7 +597,7 @@ export function BatchWorkspace() {
         </label>
         <p className="mt-1 text-xs leading-5 text-muted">
           One public TikTok or Reel URL per line.{" "}
-          {auth.plan === "pro" ? "Up to 10 per campaign." : "Try up to 3 free using today’s allowance."}
+          {auth.plan === "pro" ? "Up to 10 per campaign. Process up to two at once." : "Try up to 3 free using today’s allowance."}
         </p>
         <textarea
           id="batch-urls"
@@ -701,7 +715,7 @@ export function BatchWorkspace() {
             ? "Checking your plan…"
             : running
               ? progress
-                ? `Transcribing ${Math.min(progress.current + 1, progress.total)} of ${progress.total}…`
+                ? `${progress.current} of ${progress.total} finished…`
                 : "Preparing comparison…"
               : checking
                 ? "Checking links…"
@@ -709,6 +723,19 @@ export function BatchWorkspace() {
                   ? "Check remaining links"
                   : "Check links & cost"}
         </button>
+        {progress && (
+          <div className="mt-3 text-sm text-body">
+            <progress aria-label="Processed videos" className="w-full accent-iris" value={progress.current} max={progress.total} />
+            <p role="status">{rows.filter(r => r.status === "working").length} active · {rows.filter(r => r.status === "queued").length} waiting in this batch</p>
+            <p>Keep this tab open until all videos finish.</p>
+          </div>
+        )}
+        {auth.plan === "pro" && !running && (
+          <label className="mt-3 flex items-center gap-2 text-sm text-body">
+            <input type="checkbox" checked={saveOnFinish} onChange={e => setSaveOnFinish(e.target.checked)} />
+            Save each new original to my private Library as it finishes
+          </label>
+        )}
         {preview && !preview.overLimit && readyRows.length > 0 && planned.length >= 2 && (
           <div className="mt-2 space-y-1">
             <button
@@ -907,7 +934,10 @@ export function BatchWorkspace() {
                       {row.url}
                     </a>
                   </td>
-                  <td className="p-2 text-muted">{row.status === "error" ? row.error : row.status}</td>
+                  <td className="p-2 text-muted">{row.status === "error" ? row.error
+                    : row.status === "working" && row.phase ? jobLabels[row.phase]
+                    : row.status === "done" && row.libraryId === null ? "Done · save failed"
+                    : row.status === "done" && row.libraryId ? "Done · saved" : row.status}</td>
                   {SECTION_KEYS.map((key) => {
                     const evidence = row.analysis?.[key];
                     return (

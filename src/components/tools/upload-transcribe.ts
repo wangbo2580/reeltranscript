@@ -1,3 +1,4 @@
+import type { ReportStage } from "@/lib/job-progress";
 import { submitMedia } from "@/lib/client-job";
 // Shared client flow for local-file transcription: upload to /api/upload
 // (temporary R2 storage), then transcribe via /api/transcribe with the same
@@ -37,7 +38,7 @@ async function errorMessage(response: Response, fallback: string): Promise<strin
 export async function uploadAndTranscribe(
   blob: Blob,
   filename: string,
-  options: { durationSec?: number; surface?: string; subtitles?: boolean } = {},
+  options: { durationSec?: number; surface?: string; subtitles?: boolean; report?: ReportStage } = {},
 ): Promise<UploadedTranscript> {
   const surface = options.surface ?? "upload_tool";
   trackEvent("transcript_submit", {
@@ -78,7 +79,7 @@ export async function uploadAndTranscribe(
     typeof options.durationSec === "number" && options.durationSec > 0
       ? Math.round(options.durationSec)
       : undefined;
-  const res = await submitMedia({ fileKey, durationSec, workflowMode: "single", subtitles: options.subtitles });
+  const res = await submitMedia({ fileKey, durationSec, report: options.report, workflowMode: "single", subtitles: options.subtitles });
   if (!res.ok) {
     trackEvent("transcription_failed", {
       platform: "upload",
