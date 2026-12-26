@@ -1,4 +1,5 @@
 "use client";
+import { JobWait } from "../JobWait";
 import { TranslationPanel } from "@/components/results/TranslationPanel";
 import { TRANSLATION_LANGUAGES, type TranslatedSegment } from "@/lib/translation";
 import { balances, submitMedia } from "@/lib/client-job";
@@ -138,6 +139,7 @@ export function FileTranscribeTool() {
       }
 
       const data = (await res.json()) as TranscriptResult;
+      if (!data?.transcript?.trim()) throw new Error("Empty transcript");
       setResult(data);
       void balances()
         .then((b) => left(b.credits?.availableMinutes ?? 0))
@@ -285,6 +287,8 @@ export function FileTranscribeTool() {
         >
           {statusLabel}
         </button>
+        {busy && <JobWait label={statusLabel} />}
+        {status === "done" && <p role="status" className="mt-3 text-irislight">Transcript ready below</p>}
         <input
           ref={fileRef}
           type="file"

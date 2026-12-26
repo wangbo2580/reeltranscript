@@ -39,6 +39,7 @@ const nextConfig: NextConfig = {
 							"font-src 'self' data:",
 							"img-src 'self' data: blob: https:",
 							"connect-src 'self' blob: https://plausible.io https://plausible.shipsolo.io https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://region1.google-analytics.com https://*.clarity.ms https://analytics.ahrefs.com https://static.cloudflareinsights.com https://cloudflareinsights.com https://unpkg.com",
+							"media-src 'self' blob:",
 							"worker-src 'self' blob:",
 							"upgrade-insecure-requests",
 						].join("; "),

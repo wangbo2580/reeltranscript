@@ -122,7 +122,7 @@ async function once(input: Source) {
       .catch(() => null)) as JobReply | null;
     if (
       body &&
-      (response.ok ? body.transcript : response.status < 500 || body.reason) &&
+      (response.ok ? body.transcript?.trim() : response.status < 500 || body.reason) &&
       body.reason !== "already_submitted"
     )
       journal(key);

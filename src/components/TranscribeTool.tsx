@@ -1,4 +1,5 @@
 "use client";
+import { JobWait } from "./JobWait";
 import { balances, resetLabel, submitMedia, type Balances } from "@/lib/client-job";
 import { bringToStudio, createTrial } from "@/lib/studio";
 
@@ -190,6 +191,11 @@ export function TranscribeTool({
   const [upgradeNudgeDismissed, setUpgradeNudgeDismissed] = useState(false);
   const resumedSave = useRef(false);
   const resumedPaidWorkflow = useRef(false);
+  const resultRef = useRef<HTMLDivElement>(null);
+  const errorRef = useRef<HTMLDivElement>(null);
+  const reveal = useRef(false);
+  const [completedInput, setCompletedInput] = useState("");
+  const [copyError, setCopyError] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
 
   const reelTranslator = pathname === "/instagram-reel-translator";
@@ -215,6 +221,26 @@ export function TranscribeTool({
             : "hero");
   const idPrefix = isExtractor ? "ext" : isSubtitle ? "sub" : isTranslator ? "tr" : compact ? "seo" : "hero";
   const showHistory = !compact;
+  const inputKey = JSON.stringify([submission, sound, subtitles, isTranslator && targetLanguage]);
+  const ready = status === "done" && result && completedInput === inputKey;
+  const waiting = status === "loading" || translationStatus === "loading";
+
+  function openResult() {
+    resultRef.current?.focus({ preventScroll: true });
+    resultRef.current?.scrollIntoView({ block: "start" });
+  }
+
+  useEffect(() => {
+    if (!reveal.current || (status !== "done" && status !== "error")) return;
+    reveal.current = false;
+    const form = formRef.current?.getBoundingClientRect();
+    // Do not pull a reader back if they have moved away from the form.
+    if (!form || form.bottom < 0 || form.top > window.innerHeight) return;
+    const target = status === "done" ? resultRef.current : errorRef.current;
+    if (target && target.getBoundingClientRect().top > window.innerHeight - 200) {
+      target.scrollIntoView({ block: "start" });
+    }
+  }, [status]);
 
   useEffect(() => {
     // History is intentionally browser-only and loaded after hydration.
@@ -402,7 +428,15 @@ export function TranscribeTool({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (busy.current) return;
+    if (busy.current || waiting) return;
+    if (ready) {
+      openResult();
+      return;
+    }
+    reveal.current = true;
+    setCompletedInput("");
+    setCopyError(false);
+    setCopied(false);
     const submittedUrl = submission;
     resume("");
     setError("");
@@ -500,12 +534,13 @@ export function TranscribeTool({
         return;
       }
 
-      if (!body?.transcript) throw new Error("The transcription service returned an empty result.");
+      if (!body?.transcript?.trim()) throw new Error("Empty result");
       const data = instagram ? { ...body, timestamps: reelTrack(body) } : body;
       const nextAnalysis = analyzeTranscript(data.transcript, data.timestamps);
       setResult(data);
       setSourceUrl(parsedUrl.url);
       setAnalysis(nextAnalysis);
+      setCompletedInput(inputKey);
       setStatus("done");
       refreshBalance();
       const eventContext = {
@@ -544,7 +579,7 @@ export function TranscribeTool({
       if (isTranslator) await translateCurrentResult(data, targetLanguage);
     } catch {
       setStatus("error");
-      const message = "Couldn't reach the transcription service. Please try again in a moment.";
+      const message = "No transcript was received. Check your history and allowance before submitting again.";
       setError(message);
       setTechnicalRecovery("network_error");
       trackEvent("transcription_failed", {
@@ -894,9 +929,11 @@ export function TranscribeTool({
     });
   }
 
-  function handleCopy() {
+  async function handleCopy() {
     if (!result) return;
-    navigator.clipboard.writeText(result.transcript).then(() => {
+    try {
+      await navigator.clipboard.writeText(result.transcript);
+      setCopyError(false);
       setCopied(true);
       trackEvent("result_copy", {
         platform: detectPlatform(sourceUrl),
@@ -906,7 +943,10 @@ export function TranscribeTool({
         outcome: "succeeded",
       });
       setTimeout(() => setCopied(false), 2000);
-    });
+    } catch {
+      setCopyError(true);
+      openResult();
+    }
   }
 
   function handleCopySubtitle(format: "srt" | "vtt") {
@@ -1138,10 +1178,10 @@ export function TranscribeTool({
             inputMode="url"
             value={checkedUrl ?? url}
             readOnly={!!checkedUrl}
-            disabled={status === "loading"}
+            disabled={waiting}
             onChange={(e) => {
               setUrl(e.target.value);
-              if (instagram && status === "error") {
+              if (status === "error") {
                 setStatus("idle");
                 setTechnicalRecovery(null);
               }
@@ -1158,6 +1198,7 @@ export function TranscribeTool({
               </label>
               <select
                 id={`${idPrefix}-target-language`}
+                disabled={waiting}
                 value={targetLanguage}
                 onChange={(event) => setTargetLanguage(event.target.value as TranslationLanguage)}
                 className="min-h-12 w-full rounded-lg border-[1.5px] border-line bg-canvas/90 px-3 text-sm text-body outline-none transition focus:border-iris"
@@ -1172,10 +1213,11 @@ export function TranscribeTool({
           ) : null}
           <button
             type="submit"
-            disabled={status === "loading" || translationStatus === "loading"}
+            disabled={waiting}
+            aria-busy={waiting}
             className="inline-flex min-h-[50px] w-full items-center justify-center whitespace-nowrap rounded-lg border border-irislight/35 bg-iris px-5 text-[15px] font-semibold text-white transition-colors hover:bg-irisdeep disabled:opacity-60"
           >
-            {translationStatus === "loading"
+            {ready && !waiting ? "View transcript" : translationStatus === "loading"
               ? "Translating…"
               : status === "loading"
                 ? "Transcribing…"
@@ -1188,6 +1230,20 @@ export function TranscribeTool({
                       : "Get my transcript"}
           </button>
         </div>
+        {waiting && (
+          <JobWait
+            key={translationStatus}
+            label={translationStatus === "loading" ? "Translating your transcript" : "Getting your transcript"}
+          />
+        )}
+        {ready && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-iris/30 bg-iris/[0.08] px-3 py-2">
+            <span role="status" className="text-sm font-semibold text-ink">Transcript ready</span>
+            <button type="button" onClick={handleCopy} className="min-h-10 px-2 font-semibold text-irislight">
+              {copied ? "Copied ✓" : "Copy transcript"}
+            </button>
+          </div>
+        )}
         {reel && (
           <div className="mt-3 text-sm leading-6 text-muted">
             <p aria-live="polite">
@@ -1218,6 +1274,7 @@ export function TranscribeTool({
             Speech
             <select
               className="min-h-11 max-w-full bg-canvas px-2 text-body"
+              disabled={waiting}
               value={sound}
               onChange={(e) => setSound(e.target.value)}
             >
@@ -1228,7 +1285,7 @@ export function TranscribeTool({
           </label>
           {!isTranslator && !isSubtitle && !reelCaptions && (
             <label className="flex min-h-11 items-center gap-2">
-              <input type="checkbox" checked={subtitles} onChange={(e) => wantSubtitles(e.target.checked)} />
+              <input type="checkbox" disabled={waiting} checked={subtitles} onChange={(e) => wantSubtitles(e.target.checked)} />
               Prioritize subtitle timing
             </label>
           )}
@@ -1236,6 +1293,7 @@ export function TranscribeTool({
             <label className="flex min-h-11 items-center gap-2">
               <input
                 type="checkbox"
+                disabled={waiting}
                 checked={remember}
                 onChange={(e) => {
                   const enabled = e.target.checked;
@@ -1296,7 +1354,7 @@ export function TranscribeTool({
         </p>
       )}
       {status === "error" && (
-        <div className="mt-3" role="alert">
+        <div ref={errorRef} className="mt-3 scroll-mt-24" role="alert">
           <p className="text-sm text-red-400">{error}</p>
           {reel?.url && !technicalRecovery && !upgradeRecovery && (
             <p className="mt-2 text-sm text-muted">
@@ -1335,9 +1393,9 @@ export function TranscribeTool({
           ) : null}
           {technicalRecovery ? (
             <div className="mt-3 rounded-xl border border-line bg-surface p-4 text-left">
-              <p className="text-sm font-semibold text-ink">The video was not transcribed</p>
+              <p className="text-sm font-semibold text-ink">Need another way to get the transcript?</p>
               <p className="mt-1 text-xs leading-5 text-muted">
-                You were not charged for this failed attempt. Retry the public link once, or use an audio file
+                Check your allowance before retrying. You can also use an audio file
                 if the media host keeps blocking access.
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
@@ -1375,8 +1433,11 @@ export function TranscribeTool({
       {status === "done" && result && (
         <div
           id="transcript-result"
-          className="mt-4 rounded-2xl border border-line bg-surface/95 p-4 text-left shadow-[0_24px_80px_rgba(0,0,0,0.2)] backdrop-blur-xl sm:p-6"
+          ref={resultRef}
+          tabIndex={-1}
+          className="mt-4 scroll-mt-24 rounded-2xl border border-line bg-surface/95 p-4 text-left shadow-[0_24px_80px_rgba(0,0,0,0.2)] backdrop-blur-xl sm:p-6"
         >
+          {copyError && <p role="alert">Clipboard unavailable. Select the text below or download TXT.</p>}
           {instagram && <ReelReview cues={result.timestamps ?? []} duration={result.durationSec} />}
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs font-semibold uppercase tracking-[0.07em] text-irislight">

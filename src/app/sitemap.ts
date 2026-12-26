@@ -112,8 +112,8 @@ const TOOL_LAST_MODIFIED: Partial<Record<(typeof LAUNCH_TOOLS)[number], string>>
   "srt-to-txt": ONPAGE_BATCH_DATE,
   "vtt-to-srt": ONPAGE_BATCH_DATE,
   "srt-editor": "2026-12-23",
-  "mp3-to-text": ONPAGE_BATCH_DATE,
-  "audio-extractor": ONPAGE_BATCH_DATE,
+  "mp3-to-text": "2026-12-26",
+  "audio-extractor": "2026-12-26",
   "video-to-mp3": ONPAGE_BATCH_DATE,
   "remove-timestamps-from-transcript": ONPAGE_BATCH_DATE,
   "merge-srt-files": ONPAGE_BATCH_DATE,
@@ -132,14 +132,16 @@ function getRoutePriority(route: string): number {
 // Only publish dates for changes we can tie to a real content or product release.
 // Do not use the current request time: that would make every crawl look like an update.
 const LAST_MODIFIED: Partial<Record<(typeof STATIC_ROUTES)[number], string>> = {
-  "/": "2026-12-23",
+  "/": "2026-12-26",
   "/tiktok-link-checker": "2026-12-23",
   "/subtitle-validator": "2026-12-23",
+  "/video-to-srt": "2026-12-26",
+  "/guides/instagram-reels-no-audio": "2026-12-26",
   "/instagram-reel-translator": "2026-12-22",
   "/tiktok-caption-extractor": "2026-12-22",
   "/instagram-transcript-not-working": "2026-12-21",
   "/instagram-subtitle-downloader": "2026-12-21",
-  "/instagram-transcript-generator": "2026-12-22",
+  "/instagram-transcript-generator": "2026-12-26",
   "/tiktok-subtitle-downloader": "2026-12-21",
   "/tiktok-translator": "2026-12-22",
   "/tiktok-script-extractor": "2026-12-22",
@@ -232,7 +234,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const toolEntries = [
     {
       url: `${SITE.url}/tools`,
-      lastModified: "2026-12-23",
+      lastModified: "2026-12-26",
       changeFrequency: "monthly" as const,
       priority: 0.7,
     },

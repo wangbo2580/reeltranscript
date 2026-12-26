@@ -37,7 +37,7 @@ async function errorMessage(response: Response, fallback: string): Promise<strin
 export async function uploadAndTranscribe(
   blob: Blob,
   filename: string,
-  options: { durationSec?: number; surface?: string } = {},
+  options: { durationSec?: number; surface?: string; subtitles?: boolean } = {},
 ): Promise<UploadedTranscript> {
   const surface = options.surface ?? "upload_tool";
   trackEvent("transcript_submit", {
@@ -78,7 +78,7 @@ export async function uploadAndTranscribe(
     typeof options.durationSec === "number" && options.durationSec > 0
       ? Math.round(options.durationSec)
       : undefined;
-  const res = await submitMedia({ fileKey, durationSec, workflowMode: "single" });
+  const res = await submitMedia({ fileKey, durationSec, workflowMode: "single", subtitles: options.subtitles });
   if (!res.ok) {
     trackEvent("transcription_failed", {
       platform: "upload",
@@ -90,7 +90,7 @@ export async function uploadAndTranscribe(
     throw new Error(await errorMessage(res, "Transcription failed. Please try another file."));
   }
   const result = (await res.json().catch(() => null)) as UploadedTranscript | null;
-  if (!result) {
+  if (!result?.transcript?.trim()) {
     trackEvent("transcription_failed", {
       platform: "upload",
       surface,

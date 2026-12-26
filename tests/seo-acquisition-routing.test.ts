@@ -114,7 +114,11 @@ test("the API demand-capture page is indexable without claiming the API is alrea
 test("the sitemap sends truthful release dates for the current acquisition pages", () => {
   const entries = sitemap();
   const expectedDates = new Map([
-    ["", "2026-12-23"],
+    ["", "2026-12-26"],
+    ["/video-to-srt", "2026-12-26"],
+    ["/guides/instagram-reels-no-audio", "2026-12-26"],
+    ["/tools/audio-extractor", "2026-12-26"],
+    ["/tools/mp3-to-text", "2026-12-26"],
     ["/tiktok-link-checker", "2026-12-23"],
     ["/subtitle-validator", "2026-12-23"],
     ["/tools/srt-editor", "2026-12-23"],
@@ -122,7 +126,7 @@ test("the sitemap sends truthful release dates for the current acquisition pages
     ["/tiktok-script-extractor", "2026-12-22"],
     ["/blog", ONPAGE_BATCH_DATE],
     ["/blog/transcribe-tiktok-video", "2026-10-20"],
-    ["/tools", "2026-12-23"],
+    ["/tools", "2026-12-26"],
     ["/tiktok-subtitle-downloader", "2026-12-21"],
     ["/instagram-transcript-not-working", "2026-12-21"],
     ["/instagram-subtitle-downloader", "2026-12-21"],
@@ -152,7 +156,7 @@ test("the Instagram page is released to the index after its 2026-12-06 functiona
     (item) => item.url === "https://reeltranscript.com/instagram-transcript-generator",
   );
   assert.ok(entry, "the released Instagram page must be in the sitemap");
-  assert.equal(entry.lastModified, "2026-12-22");
+  assert.equal(entry.lastModified, "2026-12-26");
   assert.equal(entry.priority, 0.9);
 });
 
@@ -219,6 +223,8 @@ const EXPECTED_SITEMAP_PATHS = [
   "/real-transcript",
   "/tiktok-link-checker",
   "/subtitle-validator",
+  "/video-to-srt",
+  "/guides/instagram-reels-no-audio",
   "/tiktok-caption-extractor",
   "/instagram-reel-translator",
   "/tiktok-script-extractor",

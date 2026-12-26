@@ -1,5 +1,6 @@
 "use client";
 
+import { JobWait } from "../JobWait";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { FFmpeg as FFmpegInstance } from "@ffmpeg/ffmpeg";
@@ -78,8 +79,14 @@ export function AudioExtractTool({ slug, bridge }: Props) {
   const [extractFormat, setExtractFormat] = useState<ExtractFormat>("wav");
   const [mp3Bitrate, setMp3Bitrate] = useState<Mp3Bitrate>("192");
   const fileRef = useRef<HTMLInputElement>(null);
+  const checkOnly = slug === "instagram-reels-no-audio";
+  const toSrt = slug === "video-to-srt";
+  const [size, setSize] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [quiet, setQuiet] = useState(false);
+  const [heard, setHeard] = useState("");
   const isMp3Converter = slug === "video-to-mp3";
-  const outputFormat: ExtractFormat = isMp3Converter ? "mp3" : extractFormat;
+  const outputFormat: ExtractFormat = isMp3Converter || toSrt ? "mp3" : extractFormat;
   const auth = useAuth();
   const audioBlobRef = useRef<Blob | null>(null);
   const transcribeSeq = useRef(0);
@@ -98,7 +105,10 @@ export function AudioExtractTool({ slug, bridge }: Props) {
 
   async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-    if (!file) return;
+    if (!file || transcriptStatus === "working") return;
+    setDuration(0);
+    setQuiet(false);
+    setHeard("");
     setError("");
     audioBlobRef.current = null;
     transcribeSeq.current += 1;
@@ -129,8 +139,15 @@ export function AudioExtractTool({ slug, bridge }: Props) {
       const outName = `output.${outputFormat}`;
       const bytes = new Uint8Array(await file.arrayBuffer());
       await ff.writeFile(inName, bytes);
+      let noTrack = false;
+      const inspect = ({ message }: { message: string }) => {
+        if (/matches no streams/i.test(message)) noTrack = true;
+      };
+      ff.on("log", inspect);
       const args =
-        outputFormat === "wav"
+        checkOnly
+          ? ["-i", inName, "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "16000", "-acodec", "pcm_s16le", outName]
+          : outputFormat === "wav"
           ? ["-i", inName, "-map", "0:a:0", "-vn", "-acodec", "pcm_s16le", outName]
           : [
               "-i",
@@ -141,22 +158,43 @@ export function AudioExtractTool({ slug, bridge }: Props) {
               "-acodec",
               "libmp3lame",
               "-b:a",
-              `${mp3Bitrate}k`,
+              toSrt ? "128k" : `${mp3Bitrate}k`,
               outName,
             ];
-      await ff.exec(args);
-      const data = await ff.readFile(outName);
-      if (typeof data === "string") throw new Error("Unexpected text output from audio conversion");
-      await ff.deleteFile(inName).catch(() => {});
-      await ff.deleteFile(outName).catch(() => {});
+      let data: Uint8Array;
+      try {
+        if ((await ff.exec(args)) !== 0) {
+          setStatus("error");
+          setError(noTrack
+            ? "No audio track found. Export the original project again with audio enabled."
+            : "Could not decode this file. Try a shorter MP4 with AAC audio or a different export.");
+          return;
+        }
+        const output = await ff.readFile(outName);
+        if (typeof output === "string" || !output.length) throw new Error("Empty audio");
+        data = output;
+      } finally {
+        ff.off("log", inspect);
+        await ff.deleteFile(inName).catch(() => {});
+        await ff.deleteFile(outName).catch(() => {});
+      }
 
       const blob = new Blob([data.slice().buffer], {
         type: outputFormat === "wav" ? "audio/wav" : "audio/mpeg",
       });
+      if (checkOnly) {
+        const context = new OfflineAudioContext(1, 1, 16000);
+        const audio = await context.decodeAudioData(await blob.arrayBuffer());
+        setQuiet(!audio.getChannelData(0).some((sample) => Math.abs(sample) > 0.001));
+        setDuration(audio.duration);
+      } else if (toSrt) {
+        setDuration(await readAudioDuration(blob));
+      }
+      setSize(blob.size);
       audioBlobRef.current = blob;
       setOutUrl(URL.createObjectURL(blob));
       setResultFormat(outputFormat);
-      setResultBitrate(outputFormat === "mp3" ? mp3Bitrate : null);
+      setResultBitrate(outputFormat === "mp3" ? (toSrt ? "128" : mp3Bitrate) : null);
       setProgress(100);
       setStatus("done");
       trackEvent("tool_result_view", {
@@ -181,19 +219,20 @@ export function AudioExtractTool({ slug, bridge }: Props) {
     return `${base}.${resultFormat ?? outputFormat}`;
   }
 
-  const busy = status === "loading" || status === "working";
+  const busy = status === "loading" || status === "working" || transcriptStatus === "working";
+  const tooLarge = size > (auth.plan === "pro" ? 80 : 8) * 1024 * 1024;
   const label =
     status === "loading"
       ? "Loading converter…"
       : status === "working"
         ? `Extracting… ${progress}%`
-        : isMp3Converter
+        : checkOnly ? "Check a local video" : toSrt ? "Choose video & preview audio" : isMp3Converter
           ? "Choose a video to convert"
           : "Choose a video to extract";
 
   async function startTranscribe() {
     const blob = audioBlobRef.current;
-    if (!blob) return;
+    if (transcriptStatus === "working" || !blob || checkOnly || tooLarge || duration > 3600 || (toSrt && !duration)) return;
     const seq = ++transcribeSeq.current;
     setTranscriptStatus("working");
     setTranscript(null);
@@ -206,6 +245,7 @@ export function AudioExtractTool({ slug, bridge }: Props) {
       // action instead of the previous duplicates.
       const result = await uploadAndTranscribe(blob, downloadName() || "extracted-audio.wav", {
         durationSec,
+        subtitles: toSrt || undefined,
         surface: slug,
       });
       if (seq !== transcribeSeq.current) return;
@@ -280,7 +320,7 @@ export function AudioExtractTool({ slug, bridge }: Props) {
   return (
     <div className="relative z-10 w-full text-left">
       <div className="rounded-xl border border-line bg-surface p-4 sm:p-5">
-        <fieldset className="mb-4" disabled={busy}>
+        {!checkOnly && !toSrt && <fieldset className="mb-4" disabled={busy}>
           <legend className="mb-2 text-xs font-semibold uppercase tracking-[0.07em] text-muted">
             {isMp3Converter ? "MP3 quality" : "Output format"}
           </legend>
@@ -330,7 +370,7 @@ export function AudioExtractTool({ slug, bridge }: Props) {
                   </label>
                 ))}
           </div>
-        </fieldset>
+        </fieldset>}
         <button
           type="button"
           onClick={() => fileRef.current?.click()}
@@ -347,14 +387,20 @@ export function AudioExtractTool({ slug, bridge }: Props) {
           disabled={busy}
           className="hidden"
         />
-        <p className="mt-3 text-[13px] text-muted">
+        <p className="mt-3 break-all text-[13px] text-muted">
           {fileName
             ? `Selected: ${fileName}`
             : `MP4, MOV, WebM, MKV and more · ${
                 isMp3Converter ? `${mp3Bitrate} kbps MP3` : `${outputFormat.toUpperCase()} output`
               } · runs in your browser`}
         </p>
-        {busy && (
+        {slug === "audio-extractor" && (
+          <p className="mt-3 text-sm text-irislight">
+            <Link href="/video-to-srt">Make SRT subtitles</Link> ·{" "}
+            <Link href="/guides/instagram-reels-no-audio">Check a silent Reel</Link>
+          </p>
+        )}
+        {(status === "loading" || status === "working") && (
           <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-canvas">
             <div
               className="h-full rounded-full bg-iris transition-[width] duration-200"
@@ -364,7 +410,7 @@ export function AudioExtractTool({ slug, bridge }: Props) {
         )}
         {status === "loading" && (
           <p className="mt-2 text-[12px] text-faint">
-            First run loads the converter (~25 MB) once, then it&apos;s cached.
+            First run loads the converter (~31 MB) once, then it&apos;s cached.
           </p>
         )}
       </div>
@@ -374,11 +420,7 @@ export function AudioExtractTool({ slug, bridge }: Props) {
           {error}
         </p>
       )}
-      {transcriptError && transcriptStatus !== "working" ? (
-        <p className="mt-3 text-sm text-red-400" role="alert">
-          {transcriptError}
-        </p>
-      ) : null}
+
 
       {status === "done" && outUrl && (
         <div className="mt-4 rounded-xl border border-line bg-surface p-5">
@@ -408,21 +450,50 @@ export function AudioExtractTool({ slug, bridge }: Props) {
           </div>
           <audio controls src={outUrl} className="mt-4 w-full" />
 
+          {checkOnly ? (
+            <div className="mt-4 space-y-3 text-sm leading-6 text-body">
+              <p role="status" className="font-semibold text-ink">
+                {Math.ceil(duration)} seconds · {quiet
+                  ? "Silent or very quiet first track. Check mute and volume settings in the original edit."
+                  : "Audio detected. Listen for spoken words before transcribing."}
+              </p>
+              <label className="block">What can you hear?
+                <select value={heard} onChange={(e) => setHeard(e.target.value)}
+                  className="mt-1 block min-h-11 w-full rounded-lg border border-line bg-canvas px-3">
+                  <option value="">Choose after listening</option>
+                  <option value="voice">Spoken words</option>
+                  <option value="music">Only music or effects</option>
+                  <option value="silent">Nothing</option>
+                </select>
+              </label>
+              <p role="status">{heard === "voice" ? <><Link className="text-irislight underline" href="/tools/mp3-to-text">Upload the audio</Link> after downloading it, or use the original public Reel link.</>
+                : heard === "music" ? "Use the voiceover track or the original recording. Music alone cannot supply the missing dialogue."
+                : heard === "silent" ? "Check player volume, then export with the microphone or voiceover track enabled. Text burned into the picture has no audio."
+                : ""}</p>
+            </div>
+          ) : <>
             <div className="mt-4 flex flex-col gap-3 rounded-xl border border-iris/30 bg-overlay p-4 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-[13px] leading-[1.6] text-body">
-                Send the extracted audio straight through transcription — free: 3 per day, up to 5
-                minutes each.
+                {toSrt && (duration ? `${Math.ceil(duration)}s · ${(size / 1048576).toFixed(2)} MB · ` : "Duration unavailable. Try another export. ")}
+                {tooLarge || duration > 3600
+                  ? "Over the upload limit. Trim the clip or choose a smaller export."
+                  : "Only the extracted audio will be uploaded. Free allowance: 3 per day, up to 5 minutes each."}
+                {toSrt && duration > 300 && " This exceeds the free length limit."}
               </p>
               <button
                 type="button"
                 onClick={startTranscribe}
-                disabled={transcriptStatus === "working"}
+                disabled={transcriptStatus === "working" || tooLarge || duration > 3600 || (toSrt && (!duration || !!transcript))}
                 className="inline-flex min-h-10 flex-shrink-0 items-center justify-center rounded-lg border border-irislight/35 bg-iris px-4 text-[13px] font-semibold text-white transition-colors hover:bg-irisdeep disabled:opacity-60"
               >
-                {transcriptStatus === "working" ? "Transcribing…" : "Transcribe this audio →"}
+                {transcriptStatus === "working" ? "Transcribing…" : toSrt ? transcript ? "Transcript ready" : "Upload audio & transcribe" : "Transcribe this audio →"}
               </button>
             </div>
 
+            {transcriptStatus === "working" && <JobWait label="Getting your transcript" />}
+            {transcriptError && <p role="alert" className="mt-3 text-sm text-red-400">{transcriptError}</p>}
+            {toSrt && transcript && !transcript.timestamps?.length &&
+              <p role="status" className="mt-3 text-body">Timing unavailable. Copy or download TXT below.</p>}
             {transcriptStatus === "done" && transcript ? (
               <div className="mt-4 rounded-xl border border-line bg-surface p-5">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
@@ -494,6 +565,7 @@ export function AudioExtractTool({ slug, bridge }: Props) {
             ) : null}
 
             <ToolBridge {...bridge} from={slug} />
+          </>}
         </div>
       )}
     </div>

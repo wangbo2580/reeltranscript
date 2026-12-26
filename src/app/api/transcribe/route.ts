@@ -320,7 +320,9 @@ export async function POST(req: Request): Promise<Response> {
         reservedProSeconds += reserved;
       }
 
-      await recordMetricSafely(
+      // Both writes are observational. Overlap them with ASR after all
+      // reservations, then join even on failure before recording the outcome.
+      const attempt = recordMetricSafely(
         recordTranscriptionAttempt(env, {
           platform: metricPlatform,
           provider: metricProvider,
@@ -329,13 +331,13 @@ export async function POST(req: Request): Promise<Response> {
       );
 
       // A provider fallback shares the same quota reservation.
-      await observeFunnel("transcription_started", "started");
+      const started = observeFunnel("transcription_started", "started");
       const result = await routeAsr(env, {
         mediaUrl, fileKey: fileKey || undefined, duration: fileKey ? undefined : knownDuration,
         paid: pro || creditRequested, subtitles: body?.subtitles === true,
         language: typeof body?.languageHint === "string" ? body.languageHint : undefined,
         complex: body?.complexAudio === true,
-      });
+      }).finally(async () => { await Promise.all([attempt, started]); });
 
       // 8. Authoritative post-ASR gate. Use the largest provider/segment signal
       // so a short client-reported duration cannot bypass the cost caps.

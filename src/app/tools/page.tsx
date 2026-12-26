@@ -79,6 +79,7 @@ export default function ToolsIndexPage() {
               </Link>
               .
             </p>
+            <Link href="/video-to-srt" className="mr-4 mt-4 inline-block text-irislight underline">Create SRT subtitles from a video file</Link>
             <Link href="/subtitle-validator" className="mt-4 inline-block text-irislight underline">Check an SRT or WebVTT file for errors</Link>
           </div>
         </section>

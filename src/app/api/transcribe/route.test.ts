@@ -254,3 +254,25 @@ it.each([30, 61])("settles only once within the approved ceiling after fallback 
     expect(mocks.releaseCredits).not.toHaveBeenCalled();
   }
 });
+
+it("overlaps start metrics with recognition but joins before reporting completion", async () => {
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => { release = resolve; });
+  mocks.funnel.mockImplementation((_env, event) =>
+    event.event === "transcription_started" ? pending : undefined,
+  );
+  const recognize = vi.spyOn(router, "routeAsr").mockResolvedValueOnce({
+    durationSec: 30, transcript: "Hello", segments: [], engine: "fun-asr", timing: "unavailable", fallback: false,
+  });
+  const response = submit({});
+  try {
+    await vi.waitFor(() => expect(recognize).toHaveBeenCalledTimes(1));
+    expect(mocks.reserveFree).toHaveBeenCalledTimes(1);
+    expect(mocks.funnel).not.toHaveBeenCalledWith({}, expect.objectContaining({ event: "transcription_completed" }));
+  } finally {
+    release();
+    mocks.funnel.mockReset();
+  }
+  expect((await response).status).toBe(200);
+  expect(mocks.funnel).toHaveBeenCalledWith({}, expect.objectContaining({ event: "transcription_completed" }));
+});
