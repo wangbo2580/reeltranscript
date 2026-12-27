@@ -46,7 +46,7 @@ const FAQ = [
   },
   {
     q: "Can I get subtitles with timestamps?",
-    a: "Timestamped .srt export is a Pro feature, and it is offered only when the transcription step actually returns reliable segment times for that clip.",
+    a: "On this page a minute pack or Pro unlocks SRT export when reliable segment times are available. Keep the free TXT if no timing is returned.",
   },
   {
     q: "Is there an Instagram transcript generator with no login?",
@@ -77,7 +77,7 @@ const HOW_TO_STEPS = [
   },
   {
     name: "Copy or download the text",
-    text: "Read the transcript on screen, copy it, or download it as a .txt file. Signed-in users can also save it to their Library.",
+    text: "Read the transcript on screen, copy it, or download it as a .txt file. Pro users can also choose to save it to their Library.",
   },
 ];
 
@@ -96,7 +96,7 @@ export default function InstagramTranscriptGeneratorPage() {
           "Transcribe public Instagram Reels to text",
           "No account required on the free tier",
           "Automatic spoken-language detection",
-          "TXT export, with SRT for Pro when reliable timestamps are available",
+          "TXT export, with SRT for minute pack or Pro users when reliable timestamps are available",
         ],
       },
       {
@@ -209,6 +209,22 @@ export default function InstagramTranscriptGeneratorPage() {
           empty.
         </p>
 
+        <h2>Check the Reel address before you send it</h2>
+        <p>When someone shares a Reel through a messaging app, the clipboard can contain their comment, a link and a tracking suffix. For example, imagine receiving “Watch the last step” followed by https://www.instagram.com/reel/Example123/?igsh=test. This is a made up address for checking the form. The preview should keep the Reel code and remove the extra query. You can inspect it without starting a transcription. Only submit a real public video you have permission to use.</p>
+        <p>If the preview contains a different code from the one in your browser, stop and open the source again. A forwarded message can quote one video and link to another. Copy the address from the clip itself. If a TikTok link lands here by mistake, the form points to the TikTok tool. Copy the link before following that suggestion. A link from another platform will not turn into an Instagram source by changing its domain.</p>
+        <p>A path containing “share” can lead through a redirect. Open it yourself and wait for the individual video to appear. Look for the direct Reel address and copy that final link. If the destination opens a feed, select the specific clip first. When the destination is a sign in screen, ask the creator for an authorized audio file or for the words directly. Paying for more minutes cannot grant access to a restricted post.</p>
+        <h2>Separate the caption, the overlay and the voice</h2>
+        <p>An Instagram creator can publish a long written description beneath a silent product demonstration. The first frame might show a title, the next show three steps and the last display a discount code. A transcript of the soundtrack could contain only a few spoken words. If you want the offer, check the written description and the final frame separately. A clean transcript of the voice cannot establish whether a written offer is still current.</p>
+        <p>Consider a Reel where a baker says “double the amount” while a card on screen says “200 grams.” A useful transcript preserves exactly what the baker said. In a separate note, add the visible measurement and identify the frame where it appeared. When you turn those notes into a recipe, check whether the card shows the original amount or the doubled amount. Guessing from the spoken phrase alone can change the recipe even when every word was recognized correctly.</p>
+        <p>For interview footage, watch for an opening question printed across the picture. The answer might begin with “yes” and continue for thirty seconds without repeating the question. Copy that question separately and label it as on-screen text. If you quote only the answer, include enough context for someone who never saw the clip to understand what the speaker agreed to.</p>
+        <h2>Recover a useful transcript when the recording is difficult</h2>
+        <p>Listen with headphones to the point where the text becomes uncertain. If a song gets louder as the speaker moves away from the microphone, compare the same phrase before and after the change. A second recording from the creator, a clean voice track or a copy made before the music was added can be more useful than submitting the same mix again. Keep any confirmed words you already have. Mark the missing section for review instead of filling in a plausible sentence.</p>
+        <p>In a looping Reel, the opening sound may complete the sentence at the end. Play through the join once and note where the first full sentence starts. If the published video ends abruptly, make sure your notes distinguish a clipped sentence from a recognition error. For an edited quotation, begin at a complete thought and end before the cut. Retain the original word order so a reviewer can compare the passage to the video.</p>
+        <p>A failure before the audio is available needs a different check. On a phone, try the public link in a signed out browser. If it plays there but the fetch still fails, keep the direct address and use the recovery guide above. If you own the recording, use the audio checker on your saved copy. A file with an audio track can still contain silence. A file that fails to decode needs a compatible export before you can judge what it contains.</p>
+        <h2>From an Instagram transcript to translated subtitles</h2>
+        <p>Take the original text with you before reviewing a translation. Check brand spellings, handles, dates and any words that identify a location. For a travel clip, a station name may look like an ordinary word in the target language. Keep the source spelling beside the translated name so a viewer can find the right sign. If the translation step fails, return to the original text and retry only the translation where offered. Avoid retranscribing audio you already have in writing.</p>
+        <p>If you receive a timed file, compare a cue near the first spoken sentence with one near the end. A caption that starts in sync and drifts later usually needs a timing review before layout work. Once the timing is reliable, use the <Link href="/subtitle-line-breaker">subtitle line breaker for vertical video</Link> to see where a translation wraps. Check the <Link href="/subtitle-reading-speed">reading speed of the translated cues</Link> separately. An accurate translation may take longer to read than the speaker took to say the original.</p>
+        <p>When timestamps are absent, copy the original transcript or save TXT. Use the first and last words of the intended passage as search anchors when you open the recording in an editor. Set the start and end by listening, then check the finished clip on a phone. The first line should appear with the speaker, and the final word should remain long enough to read before another Reel starts.</p>
         <h2>Privacy</h2>
         <p>
           We never ask for your Instagram credentials, and only publicly viewable Reels are
@@ -216,10 +232,10 @@ export default function InstagramTranscriptGeneratorPage() {
           Transcripts are saved to your Library only if you are signed in and choose to save them.
         </p>
 
-        <h2>Free and Pro</h2>
+        <h2>Free text, a minute pack or Pro</h2>
         <p>
           Free gives you three transcripts per day, up to five minutes each, as .txt — no account,
-          no card. Pro is $8/month for 300 transcripts and 900 minutes, clips up to 60 minutes, up
+          no card. For occasional timed exports, a one-time $4.99 pack adds 200 minutes for 12 months. Pro is $8/month for 300 transcripts and 900 minutes, clips up to 60 minutes, up
           to 10 links in one batch, an unlimited Library, and .srt export when the transcription
           step returns reliable timestamps for that clip.
         </p>

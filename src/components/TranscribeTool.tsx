@@ -17,6 +17,7 @@ import { TranscriptBody, type TranscriptViewMode } from "@/components/results/Tr
 import { inspectReel, reelTrack } from "@/lib/instagram";
 import { CaptionComparison } from "@/components/results/CaptionComparison";
 import { ReelReview } from "@/components/results/ReelReview";
+import { checkShare } from "@/lib/tiktok-check";
 import { parseSocialUrl } from "@/lib/media-url";
 import { transcriptSegmentsToSubtitle } from "@/lib/transcript-subtitles";
 import { TRANSLATION_LANGUAGES, type TranslatedSegment, type TranslationLanguage } from "@/lib/translation";
@@ -210,7 +211,15 @@ export function TranscribeTool({
   const instagram = reelCaptions || pathname === "/instagram-transcript-not-working" ||
     pathname === "/instagram-transcript-generator";
   const reel = instagram ? inspectReel(url) : null;
-  const submission = checkedUrl ?? (reel ? reel.url ?? "" : url);
+  const mobileShare = pathname === "/" || pathname === "/tiktok-transcript-generator";
+  const share = mobileShare || pathname === "/instagram-transcript-generator" ? checkShare(url) : null;
+  const single = share?.links.length === 1 && !share.skipped ? share.links[0] : undefined;
+  const ambiguous = !!share && (share.tooLong || share.links.length > 1 || (share.links.length > 0 && share.skipped > 0));
+  const direct = mobileShare && !ambiguous ? parseSocialUrl(url) : null;
+  const viaReel = mobileShare ? inspectReel(url).url : undefined;
+  const submission = checkedUrl ?? (reel ? reel.url ?? "" : mobileShare ? single ?? viaReel ?? (direct && !/\s/.test(url.trim()) ? direct.url : "") : url);
+  const otherPlatform = (pathname === "/instagram-transcript-generator" && single) ||
+    (pathname === "/tiktok-transcript-generator" && (viaReel || direct?.platform === "instagram"));
   const isExtractor = mode === "script";
   const isSubtitle = mode === "subtitle";
   const isTranslator = mode === "translator";
@@ -435,6 +444,7 @@ export function TranscribeTool({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (busy.current || waiting || checkingReceipt) return;
+    if (ambiguous || otherPlatform) return;
     if (ready) {
       openResult();
       return;
@@ -1188,9 +1198,20 @@ export function TranscribeTool({
         >
           <input
             id={`${idPrefix}-video-url`}
-            type={instagram ? "text" : "url"}
+            type={instagram || mobileShare ? "text" : "url"}
             inputMode="url"
             value={checkedUrl ?? url}
+            onPaste={share && !checkedUrl ? (e) => {
+              const pasted = e.clipboardData.getData("text");
+              if (!/[\r\n]/.test(pasted)) return;
+              e.preventDefault();
+              const el = e.currentTarget;
+              const start = el.selectionStart ?? 0;
+              const end = el.selectionEnd ?? url.length;
+              setUrl(url.slice(0, start) + pasted.replace(/[\r\n]+/g, " ") + url.slice(end));
+              if (status === "error") { setStatus("idle"); setTechnicalRecovery(null); }
+              setUpgradeRecovery(null);
+            } : undefined}
             readOnly={!!checkedUrl}
             disabled={waiting || checkingReceipt}
             onChange={(e) => {
@@ -1227,7 +1248,7 @@ export function TranscribeTool({
           ) : null}
           <button
             type="submit"
-            disabled={waiting || checkingReceipt}
+            disabled={waiting || checkingReceipt || ambiguous || !!otherPlatform}
             aria-busy={waiting}
             className="inline-flex min-h-[50px] w-full items-center justify-center whitespace-nowrap rounded-lg border border-irislight/35 bg-iris px-5 text-[15px] font-semibold text-white transition-colors hover:bg-irisdeep disabled:opacity-60"
           >
@@ -1244,6 +1265,12 @@ export function TranscribeTool({
                       : "Get my transcript"}
           </button>
         </div>
+        {share && url.trim() && <div aria-live="polite" className="mt-3 break-words text-sm leading-6 text-body">
+          {ambiguous ? "Keep one video link and remove other addresses before submitting." :
+           otherPlatform ? <span>Copy your link and paste it into the <Link className="text-irislight underline" href={single ? "/tiktok-transcript-generator" : "/instagram-transcript-generator"}>{single ? "TikTok transcript generator" : "Instagram Reel transcript generator"}</Link>. Nothing has been sent.</span> :
+           mobileShare && (single || viaReel) ? <span>{single ? "TikTok" : "Instagram Reel"} detected. Only this address will be sent on submit: <span className="break-all text-irislight">{submission}</span></span> :
+           mobileShare && !submission ? "Paste one public video link, including https://." : null}
+        </div>}
         {waiting && (
           <JobWait
             key={translationStatus}
@@ -1266,7 +1293,7 @@ export function TranscribeTool({
         )}
         {ready && result?.libraryId === null && <p role="status">Private save failed. Copy your text or save again below.</p>}
         {ready && result?.libraryId && <Link href="/library" className="text-sm text-irislight underline">Saved to Library</Link>}
-        {reel && (
+        {reel && !ambiguous && !otherPlatform && (
           <div className="mt-3 text-sm leading-6 text-muted">
             <p aria-live="polite">
               {url.trim() ? reel.hint : "On mobile, tap Share → Copy link. Example: instagram.com/reel/AbC123xyz/?igsh=…"}

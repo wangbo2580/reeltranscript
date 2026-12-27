@@ -182,7 +182,7 @@ export default function TikTokTranscriptGeneratorPage() {
               TikTok Transcript <span className="text-irislight">Generator</span> — Free Online
             </h1>
             <p className="mx-auto mb-3 max-w-[620px] text-[13px] leading-[1.7] text-irislight">
-              Paste a public TikTok link below — the transcription runs in your browser and returns editable text.
+              Paste a public TikTok link below — check the detected link before sending it for transcription.
             </p>
             <p className="mx-auto mb-8 max-w-[620px] text-[17px] leading-[1.7] text-muted">
               Paste a public TikTok link into this TikTok transcript generator and get editable
@@ -222,9 +222,9 @@ export default function TikTokTranscriptGeneratorPage() {
               download it: free, no account required.
             </p>
             <p>
-              If the job needs subtitle files rather than plain text, the free{" "}
+              If the job needs subtitle files rather than plain text, the{" "}
               <Link href="/tiktok-video-transcript-generator" className="text-irislight">TikTok video transcript generator</Link>{" "}
-              exports the same spoken words as translated SRT, bilingual SRT, or WebVTT.
+              explains timed export options. Availability depends on the returned timing and your plan.
             </p>
             <h2>How to generate a TikTok transcript in three steps</h2>
             <ol>
@@ -279,7 +279,7 @@ export default function TikTokTranscriptGeneratorPage() {
               </pre>
             </div>
 
-            <h2>Real example: one public video, link to full transcript</h2>
+            <h2>Practice with one public video</h2>
             <p>
               Walk the flow against the sample output above: paste the standard link of one public video
               (tiktok.com/@creator/video/...) into the field above, select Transcribe Now, and the tool fetches the
@@ -292,10 +292,9 @@ export default function TikTokTranscriptGeneratorPage() {
               length, segmenting, and the language label all vary with the source.
             </p>
 
-            <h2>Proofreading log: two manual fixes and why</h2>
+            <h2>Two checks before you quote a TikTok</h2>
             <p>
-              Transcript text is worth a manual pass before you publish or quote it. On samples like this one, the
-              two most common fixes are:
+              Transcript text is worth a manual pass before you publish or quote it. On samples like this one, two useful checks are:
             </p>
             <ul>
               <li>
@@ -315,13 +314,13 @@ export default function TikTokTranscriptGeneratorPage() {
             <h2>Accuracy limits: music, accents, fast speech</h2>
             <p>
               Transcription quality depends on the audio itself. Over loud music, sentences that overlap the backing
-              track lose or smear words more easily. Accents rarely break overall recognition, but rare words and
+              track lose or smear words more easily. Regional pronunciations, rare words and
               slang are likelier to come out wrong. Fast speech can glue short words together or swallow them. With
               all three kinds of material, treat the output as a draft: quotes, figures, and proper nouns go back to
               the original video for confirmation before you use them.
             </p>
 
-            <h2>Language sweep: remove remaining Chinese copy</h2>
+            <h2>What to check in a multilingual TikTok</h2>
             <p>
               The tool detects the language from the start of the audio, with no manual selection, and labels the
               recognized language (Detected language) on the result. When one video mixes two languages, the result
@@ -416,7 +415,7 @@ export default function TikTokTranscriptGeneratorPage() {
                 You choose which transcripts to save to your Library.
               </li>
               <li>
-                We record usage and billing details. Visit analytics require your consent.
+                We record usage and billing details. Visit analytics depend on region and privacy preferences.
               </li>
             </ul>
             <p>
@@ -427,7 +426,20 @@ export default function TikTokTranscriptGeneratorPage() {
               .
             </p>
 
-            <h2>Where to take the transcript next</h2>
+            <h2>Proofread a TikTok transcript against the original sound</h2>
+        <p>A TikTok transcript is easiest to check while the sound is still familiar. Keep the original tab open beside your text. Read the first paragraph once without the video. Mark any phrase that seems to change topics unexpectedly, repeat a word or switch from one person to another. Then listen to just those passages with a little sound on either side. That gives you enough context to hear a missing word without starting the whole video again.</p>
+        <p>For a practice exercise, imagine a creator saying “I tested fifteen pens on this paper, and only four bled through.” A rough transcript might replace fifteen with fifty. Both sentences make sense. Look for a shot of the group, a label on the box or a second mention of the total. If the picture shows just four damaged pages, that supports the failure count but tells you nothing about the starting number. Flag the denominator until you can verify it. A polished sentence can still be a poor source for a calculation.</p>
+        <p>Check names with the same care. A creator may refer to a brand by a nickname while the label uses a longer spelling. Keep the nickname in a direct quote. Add the full name in your research notes, with a link to the source if you have one. When the speaker spells out a discount code, compare each letter to the displayed code. Spoken “oh” can refer to the letter O or the digit zero. Leave the code out of published copy if you cannot establish which one was intended.</p>
+        <h2>Separate original speech from reused audio</h2>
+        <p>A short video may include an opening clip from someone else, followed by commentary from the account that posted it. The transcript follows the sound in sequence. It cannot establish who owns each sentence. Watch for a change in microphone quality, a new face or a visible cut. Note the transition in a working copy. For a stitched reaction, label the opening quotation separately from the response so you do not attribute the argument to its critic.</p>
+        <p>If a demonstration uses a voiceover, decide whether your project needs the narration, the instructions printed in the picture or both. Keep a column for each in your own notes. A creator might say “use the smaller size” as a diagram highlights a particular dimension. The speech is accurate even when the dimension is absent from the transcript. Document the visible measurement separately and retain the moment it appears.</p>
+        <h2>Test the phone share workflow</h2>
+        <p>Try pasting the full message from the share menu. A recognized short TikTok URL should produce a single address preview. Check the identifier before you send it. If the message contains several clips, remove all but one or use the <Link href="/tiktok-link-checker">share link cleaner</Link> to inspect the list. When the source is actually an Instagram Reel, follow the Instagram link in the form and paste the original address there. Simply replacing the site name in the URL would point to a different resource.</p>
+        <p>A recognized address can still lead to a removed video. If the link fails, check whether it plays without the permissions of your own account. Ask the owner for a copy you can use when access is limited. If the public video loads but the transcript contains very little, listen for speech under the music and check whether most information was delivered through on-screen cards. A different source recording might help with the former. For the latter, review the picture directly.</p>
+        <h2>Keep a raw copy and a publication copy</h2>
+        <p>Download the plain text first. Save one copy as the record of what the tool returned, then make a separate version for editing. Remove repeated filler only if the intended use permits it. For a research quotation, preserve the wording and mark omissions according to the requirements of your project. For a production brief, you might instead group each instruction with the shot that illustrates it. Give the two files distinct names so a teammate can tell which one to quote.</p>
+        <p>If a timed export is available, check its timing before shortening any text. A line can look crowded because it contains a long product name, or because it is spoken very quickly. The <Link href="/subtitle-line-breaker">subtitle line breaker</Link> helps with line length and keeps the time range intact. The <Link href="/subtitle-reading-speed">CPS calculator</Link> measures how much time the viewer has for the same words. After any manual changes, play the edited version next to the original and check that numbers, names and qualifications survived the edit.</p>
+        <h2>Where to take the transcript next</h2>
             <p>This page produces the transcript itself. The companion workflows build on the same text:</p>
             <ul>
               <li>

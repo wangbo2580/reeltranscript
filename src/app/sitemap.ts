@@ -63,7 +63,7 @@ const VIDEO_TO_TEXT_LAUNCH_DATE = "2026-12-11";
 // so the page ships fresh from the current trunk; this entry carries that
 // release's approval day. Move it only to the day the page actually goes
 // live — never earlier than this change's merge, never the build time.
-const GENERATOR_LAUNCH_DATE = "2026-12-22";
+// First published 2026-12-22. Subsequent updates use the actual edit date.
 
 // Date the /real-transcript guide page ships: the 2026-12-21 growth batch
 // targets the "real transcript" query observed in the search backend (19
@@ -132,7 +132,9 @@ function getRoutePriority(route: string): number {
 // Only publish dates for changes we can tie to a real content or product release.
 // Do not use the current request time: that would make every crawl look like an update.
 const LAST_MODIFIED: Partial<Record<(typeof STATIC_ROUTES)[number], string>> = {
-  "/": "2026-12-26",
+  "/": "2026-12-27",
+  "/subtitle-line-breaker": "2026-12-27",
+  "/subtitle-reading-speed": "2026-12-27",
   "/tiktok-link-checker": "2026-12-23",
   "/subtitle-validator": "2026-12-23",
   "/video-to-srt": "2026-12-26",
@@ -141,7 +143,7 @@ const LAST_MODIFIED: Partial<Record<(typeof STATIC_ROUTES)[number], string>> = {
   "/tiktok-caption-extractor": "2026-12-22",
   "/instagram-transcript-not-working": "2026-12-21",
   "/instagram-subtitle-downloader": "2026-12-21",
-  "/instagram-transcript-generator": "2026-12-26",
+  "/instagram-transcript-generator": "2026-12-27",
   "/tiktok-subtitle-downloader": "2026-12-21",
   "/tiktok-translator": "2026-12-22",
   "/tiktok-script-extractor": "2026-12-22",
@@ -251,7 +253,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // approved launch date as lastModified.
   const generatorEntry = {
     url: `${SITE.url}${GENERATOR_ROUTE}`,
-    lastModified: GENERATOR_LAUNCH_DATE,
+    lastModified: "2026-12-27",
     changeFrequency: "monthly" as const,
     priority: 0.9,
   };

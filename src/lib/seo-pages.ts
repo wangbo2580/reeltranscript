@@ -90,6 +90,8 @@ export const STATIC_ROUTES = [
   "/instagram-subtitle-downloader",
   "/tiktok-link-checker",
   "/subtitle-validator",
+  "/subtitle-line-breaker",
+  "/subtitle-reading-speed",
   "/video-to-srt",
   "/guides/instagram-reels-no-audio",
   "/tiktok-caption-extractor",
