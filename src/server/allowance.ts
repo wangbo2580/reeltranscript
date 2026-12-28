@@ -24,7 +24,7 @@ export function estimate(items: unknown[], plan: Plan) {
     const duration = item?.durationSec;
     if (typeof duration !== "number" || !Number.isFinite(duration) || duration <= 0)
       return { index, state: "duration_required" };
-    if (duration > plan.hardMax) return { index, state: "too_long" };
+    if (duration > plan.hardMax) return { index, state: "too_long", seconds: Math.ceil(duration) };
     const sec = Math.ceil(duration);
     if (jobs > 0 && sec <= seconds && (plan.pro || sec <= plan.freeMax)) {
       jobs--;
@@ -33,7 +33,7 @@ export function estimate(items: unknown[], plan: Plan) {
     }
     const minutes = Math.ceil(sec / 60);
     if (plan.pro && (items.length !== 1 || credits < minutes))
-      return { index, state: jobs <= 0 ? "monthly_job_limit" : "monthly_minute_limit" };
+      return { index, state: jobs <= 0 ? "monthly_job_limit" : "monthly_minute_limit", seconds: sec };
     if (credits < minutes) return { index, state: "insufficient", minutes, seconds: sec };
     credits -= minutes;
     return { index, state: "confirm_credits", minutes, seconds: sec };

@@ -21,7 +21,7 @@ const ONPAGE_BATCH_DATE = "2026-12-06";
 // metadata, so the sitemap dates them to the latest release traceable in this
 // repository (the 2026-12-15 Russian guide launch). The legal pages date to
 // the site's first published content.
-const APP_PAGES_DATE = "2026-12-15";
+const APP_PAGES_DATE = "2026-12-28";
 const LEGAL_PAGES_DATE = "2026-06-16";
 
 test("the high-impression TikTok guide routes each acquisition intent to one owned page", () => {
@@ -56,7 +56,7 @@ test("the aggressive workflow batch publishes nine distinct, substantive use cas
 test("the current eight-page attack batch is indexable and dated to its real release", () => {
   const entries = sitemap();
   const expectedDates = new Map([
-    ["/translate-tiktok-video-to-english", ONPAGE_BATCH_DATE],
+    ["/translate-tiktok-video-to-english", "2026-12-28"],
     ["/translate-tiktok-from-russian", ONPAGE_BATCH_DATE],
     ["/tiktok-transcript-with-timestamps", ONPAGE_BATCH_DATE],
     ["/tiktok-transcript-generator-alternatives", ONPAGE_BATCH_DATE],
@@ -115,6 +115,8 @@ test("the sitemap sends truthful release dates for the current acquisition pages
   const entries = sitemap();
   const expectedDates = new Map([
     ["", "2026-12-27"],
+    ["/bilingual-subtitle-maker", "2026-12-28"],
+    ["/guides/transcription-vs-translation-for-subtitles", "2026-12-28"],
     ["/subtitle-line-breaker", "2026-12-27"],
     ["/subtitle-reading-speed", "2026-12-27"],
     ["/video-to-srt", "2026-12-26"],
@@ -133,7 +135,7 @@ test("the sitemap sends truthful release dates for the current acquisition pages
     ["/instagram-transcript-not-working", "2026-12-21"],
     ["/instagram-subtitle-downloader", "2026-12-21"],
     ["/blog/instagram-reel-to-text", "2026-12-21"],
-    ["/tiktok-translator", "2026-12-22"],
+    ["/tiktok-translator", "2026-12-28"],
     ["/blog/how-to-get-tiktok-transcript", ONPAGE_BATCH_DATE],
   ]);
 
@@ -225,6 +227,8 @@ const EXPECTED_SITEMAP_PATHS = [
   "/real-transcript",
   "/tiktok-link-checker",
   "/subtitle-validator",
+  "/bilingual-subtitle-maker",
+  "/guides/transcription-vs-translation-for-subtitles",
   "/subtitle-line-breaker",
   "/subtitle-reading-speed",
   "/video-to-srt",

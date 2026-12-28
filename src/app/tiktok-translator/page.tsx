@@ -27,7 +27,7 @@ const STEPS = [
   },
   {
     name: "Run the transcription and translation",
-    text: "The spoken audio is transcribed first, with every segment timestamped. Each timed segment is then translated and placed beside its source line, so nothing drifts out of sync.",
+    text: "The spoken audio is transcribed first. Check the returned timestamps. Each timed segment is then translated and placed beside its source line, keeping the same cue times for review.",
   },
   {
     name: "Copy the text or export subtitles",
@@ -36,8 +36,7 @@ const STEPS = [
 ];
 
 // Real transcript example. Dialogue from Sintel (Blender Foundation / Durian
-// team), used under CC BY 3.0; the Spanish translations are ReelTranscript
-// output. Line breaks adapted for this example.
+// team), used under CC BY 3.0; timing and breaks adapted for this example.
 const TRANSCRIPT_BEFORE = `1
 00:00:01,000 --> 00:00:03,500
 This blade has a dark past.
@@ -59,7 +58,7 @@ Ha derramado mucha sangre inocente.`;
 const FAQ = [
   {
     q: "How does this TikTok translator work?",
-    a: "Paste a public TikTok URL and the tool transcribes the spoken audio first, with timestamps on every segment, then translates each timed segment and places it beside the source line. You can edit every translated line before you copy or export it.",
+    a: "Paste a public TikTok URL and the tool transcribes the spoken audio first, with timestamps when available, then translates each timed segment and places it beside the source line. You can edit every translated line before you copy or export it.",
   },
   {
     q: "Is the TikTok translator free?",
@@ -67,7 +66,7 @@ const FAQ = [
   },
   {
     q: "Does the video need TikTok captions?",
-    a: "No. As a tiktok audio translator it works from the soundtrack, not TikTok's caption field, so videos published without captions translate fine. The video does need audible speech — silent or music-only posts have nothing to translate.",
+    a: "No. As a TikTok audio translator it works from the soundtrack, not TikTok's caption field, so videos published without captions translate fine. The video does need audible speech — silent or music-only posts have nothing to translate.",
   },
   {
     q: "Does it translate text burned into the video?",
@@ -75,7 +74,7 @@ const FAQ = [
   },
   {
     q: "Which languages can I translate into?",
-    a: "The source language is detected from the audio automatically, and you can pick from 30+ target languages. English is the most common target, but the same workflow covers any supported pair.",
+    a: "The app detects the source language and offers 12 target languages. Check the selected target before you run the link.",
   },
   {
     q: "What can I export?",
@@ -154,10 +153,9 @@ export default function TikTokTranslatorPage() {
 
         <h2>What gets translated: spoken audio vs burned-in text</h2>
         <p>
-          This tool works on the soundtrack. As a tiktok video translator it transcribes what is
+          This tool works on the soundtrack. It transcribes what is
           said out loud, then translates that speech line by line — it is built for subtitles, not
-          for dubbing, voice cloning, or lip-sync. People who need to tiktok translate video speech
-          without replacing the original audio use the bilingual export to review each line against
+          for dubbing, voice cloning, or lip-sync. Editors can use the bilingual export to review each line against
           the source before publishing.
         </p>
         <p>
@@ -166,13 +164,12 @@ export default function TikTokTranslatorPage() {
           appear in the output — the transcript always comes from the audio.
         </p>
 
-        <h2>A real transcript, before and after translation</h2>
+        <h2>Example dialogue before and after translation</h2>
         <p>
           Dialogue from <a href="https://durian.blender.org/">Sintel</a> by the Blender Foundation
           and the Durian team. The film&apos;s{" "}
           <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0 license</a> permits
-          reuse with attribution; the Spanish translations are ReelTranscript output, and the
-          timing and line breaks are adapted for this example.
+          reuse with attribution; this example includes a Spanish translation with adapted timing and line breaks.
         </p>
         <h3>Source transcript</h3>
         <pre className={blockClass}>{TRANSCRIPT_BEFORE}</pre>
@@ -186,7 +183,7 @@ export default function TikTokTranslatorPage() {
         <h2>Languages and exports</h2>
         <p>
           The source language is detected from the audio, so you do not set it manually. Translate
-          TikTok audio into any of 30+ target languages, then take the result in the shape you
+          TikTok audio into any of 12 target languages, then take the result in the shape you
           need:
         </p>
         <ul>
@@ -206,6 +203,24 @@ export default function TikTokTranslatorPage() {
             deserve a replay against the timestamp before the output is relied on
           </li>
         </ul>
+
+        <h2>Check both languages before exporting</h2>
+        <p>Work through the first exchange twice. Listen once with your attention on the original words. Find where the first complete sentence ends, who is speaking and whether the line is a question. Then read the proposed target text without looking at the original. If the translated line sounds like an instruction while the speaker is asking for help, the viewer will take a different meaning from the clip. Correct the wording before moving on.</p>
+        <p>The two editable fields have different jobs. Correct the original when the recognized words differ from the voice. Edit the translation when a faithful transcript has been rendered awkwardly or inaccurately. Check the other field after either correction. Changing the spelling of a brand in the original leaves you responsible for updating each affected translation. Reopen the finished subtitle file to make sure your corrected wording appears in the intended cue.</p>
+        <h2>Handle a creator who switches languages</h2>
+        <p>Imagine a creator speaking Spanish, quoting a short English slogan and immediately explaining it in Spanish. An English viewer may need the explanation translated but the slogan preserved exactly. Locate the slogan in the original recording. Check its spelling against an approved reference and read the translation as one continuous passage. An automatic draft can repeat the slogan, translate a proper name or miss the point where the speaker returns to the first language.</p>
+        <p>For a dialogue with several speakers, write down who owns each statement. A product reviewer may quote a seller and then disagree with the quote in the next breath. Keep those voices distinct when you edit the target lines. If the quoted claim is shown on screen while a different sentence is audible, review each source separately. Do not insert a printed claim into the transcript as though the reviewer had said it.</p>
+        <p>Names and usernames often need different treatment. A person may pronounce a name naturally while the public handle uses a shortened spelling with numbers. Use the spelling appropriate to the sentence. If a viewer is being told where to find a profile, check that the account identifier remains searchable. If the speaker is addressing a friend, a natural name may be clearer than a long handle that was never spoken.</p>
+        <h2>Recover the translation without repeating the audio job</h2>
+        <p>When a usable transcript appears but the translation fails, copy the original before leaving the page. Look for the option to retry translation without transcribing again. It reuses the available segments. If the error describes a usage limit, read that message first. Repeated retries cannot restore a depleted allowance. If you never received the original, check that the individual post still plays and contains a clear voice before trying a fresh transcription.</p>
+        <p>When timing is missing, keep a text copy for review and check your source. You need reliable boundaries for an aligned file. A paragraph can help a reviewer understand the clip, but assigning each sentence the same duration can put the punchline on the wrong shot. For original speech only, the <Link className="text-irislight" href="/tiktok-subtitle-downloader">single TikTok subtitle downloader</Link> offers original SRT and VTT for a supported result with usable times. Other original export surfaces can have different access requirements.</p>
+        <h2>Pick one track for the intended player</h2>
+        <p>Choose Translated .srt for viewers who want to read the target language alone. Look at the opening block in a text editor. You should see a sequence number, a clock line and the reviewed translation. Check one phrase where you made a visible correction. If the original language also appears below every sentence, you probably opened the paired version. Rename the files as soon as you have checked them.</p>
+        <p>Choose Bilingual .srt to hand an editor both lines under a shared clock. The source appears first, which helps someone listening to the original follow the review. If the producer has two independently revised SRT files and needs the translation first, use the <Link className="text-irislight" href="/bilingual-subtitle-maker">bilingual subtitle maker</Link>. It takes both completed tracks and lets you check their times before changing the order. Keep the two individual files if your player offers a language menu.</p>
+        <p>Choose Bilingual .vtt when your web player requires WebVTT and viewers should see both lines at once. Test it in the actual page layout with the controls visible. A line that fits in a desktop player can wrap under the play bar on a phone. Reduce unnecessary words in the translation and check that the shorter sentence still carries the original degree of confidence. “May help” and “will help” promise different outcomes.</p>
+        <h2>Decide whether the clip is ready to share</h2>
+        <p>Ask a second reader to describe the main point from the target text alone. Compare their description with the original statement. Look for a missing exception, an altered deadline or a change in who is supposed to act. If the creator says an offer applies to returning customers, the qualifying words need to survive even when a shorter caption would fit more easily. Note unresolved terms with their timestamps for a native speaker to check.</p>
+        <p>Keep the source link, target language, edit date and exported filename together. Record whether the review covered the full recording or only the passages selected for a brief. A corrected excerpt does not establish that the rest of the clip is accurate. When the requested output changes from a translation to an accessible caption track, consult the <Link className="text-irislight" href="/guides/transcription-vs-translation-for-subtitles">subtitle workflow guide</Link> for speaker cues, meaningful sounds and timing checks.</p>
 
         <h2>Frequently asked questions</h2>
         {FAQ.map((item) => (

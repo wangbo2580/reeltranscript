@@ -1,4 +1,5 @@
 "use client";
+import { selectBatch, sourceLink, sourceKey, costLabel } from "@/lib/batch-selection";
 import { runGroup, jobLabels, type JobStage } from "@/lib/job-progress";
 import { balances, submitMedia, estimateJobs, resetLabel, type Estimate } from "@/lib/client-job";
 import { bringToStudio, createTrial } from "@/lib/studio";
@@ -126,14 +127,11 @@ export function BatchWorkspace() {
   const [checking, check] = useState(false);
   const [view, changeView] = useState<"timestamped" | "plain">("timestamped");
   const draftKey = BATCH_DRAFT_KEY + ":" + (auth.userId || "guest");
-  const urls = input
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter(Boolean);
-  const planned = urls.map((url, i) => ({ url, i })).filter((r) => !excluded.includes(r.i));
+  const { lines, planned } = selectBatch(input, excluded);
   const readyRows = preview?.rows.filter((r) => ["free", "pro", "confirm_credits"].includes(r.state)) ?? [];
   async function estimate() {
-    if (!planned.length || planned.length > 100) {
+    quote(null);
+    if (planned.length < 2 || planned.length > 100) {
       setError("Select 2 to 100 links for review.");
       return;
     }
@@ -143,7 +141,7 @@ export function BatchWorkspace() {
       const estimate = await estimateJobs(
         planned.map(({ url }) => ({
           url,
-          saved: rows.some((row) => row.url === url && row.status === "done"),
+          saved: rows.some((row) => sourceKey(sourceLink(row.url)) === sourceKey(url) && row.status === "done"),
         })),
         planned.length <= batchLimit,
       );
@@ -165,6 +163,7 @@ export function BatchWorkspace() {
 
   useEffect(() => {
     if (auth.loading) return;
+    quote(null);
     try {
       const returned = sessionStorage.getItem("rt-batch-return");
       const pendingReturn = returned ? JSON.parse(returned) : null;
@@ -252,7 +251,7 @@ export function BatchWorkspace() {
     const urls = planned.map((p) => p.url);
     const next: Row[] = urls.map((url, index) => {
       const estimate = preview.rows[index];
-      const prior = rows.find((row) => row.url === url && row.status === "done");
+      const prior = rows.find((row) => sourceKey(sourceLink(row.url)) === sourceKey(url) && row.status === "done");
       if (estimate.state === "reuse" && prior) return prior;
       if (!readyRows.includes(estimate))
         return { url, status: "error", error: estimate.state.replaceAll("_", " ") };
@@ -643,33 +642,30 @@ export function BatchWorkspace() {
           <input type="checkbox" checked={retain} onChange={(e) => keep(e.target.checked)} />
           Keep a 24-hour draft on this device
         </label>
-        {!!urls.length && (
+        {!!lines.length && (
           <div className="mt-2 space-y-1 text-xs text-body">
-            {urls.map((url, i) => {
+            <p role="status">{planned.length} selected · {lines.length - planned.length} skipped. Select 2 to {batchLimit} unique links. Short links may hide duplicates.</p>
+            {lines.map(({raw, url, i, duplicate}) => {
               const index = planned.findIndex((row) => row.i === i);
               const row = preview?.rows[index];
               return (
                 <label key={i} className="flex min-h-11 min-w-0 items-center gap-2 border-b border-line">
                   <input
                     type="checkbox"
-                    disabled={running || checking}
+                    disabled={running || checking || !url || duplicate !== undefined}
                     checked={index >= 0}
                     onChange={(e) => {
                       quote(null);
+                      setError("");
                       exclude(e.target.checked ? excluded.filter((k) => k !== i) : [...excluded, i]);
                     }}
                   />
-                  <span className="min-w-0 flex-1 truncate" title={url}>
-                    {i + 1}. {url}
+                  <span className="min-w-0 flex-1 break-all" title={url}>
+                    {i + 1}. {url || raw}
                   </span>
                   <span className="max-w-[46%] text-irislight">
-                    {row
-                      ? row.state === "confirm_credits"
-                        ? row.minutes + " pack min"
-                        : row.state.replaceAll("_", " ")
-                      : index < 0
-                        ? "Skipped"
-                        : ""}
+                    {!url ? "Check link" : duplicate !== undefined ? "Duplicate of " + (duplicate + 1)
+                      : index < 0 ? "Skipped" : row && !preview?.overLimit ? costLabel(row) : ""}
                   </span>
                 </label>
               );
@@ -678,7 +674,10 @@ export function BatchWorkspace() {
               <p className="py-2 leading-5" role="status">
                 {preview.overLimit
                   ? `Select up to ${preview.cap} links for this group.`
-                  : `${readyRows.length} new · ${preview.rows.filter((r) => r.state === "reuse").length} reused · up to ${preview.estimatedMinutes} pack minutes. Unavailable rows will be skipped.`}
+                  : `${readyRows.length} new · ${preview.rows.filter((r) => r.state === "reuse").length} reused · up to ${preview.estimatedMinutes} pack minutes for ready links only. Unavailable rows will be skipped.`}
+                {!preview.overLimit && preview.rows.some(r => r.state === "duration_required") && " Unknown durations excluded. Check access and retry."}
+                {!preview.overLimit && preview.rows.some(r => r.state === "insufficient") &&
+                  " Short by " + Math.max(0, preview.estimatedMinutes + preview.rows.reduce((n,r) => n + (r.state === "insufficient" ? r.minutes ?? 0 : 0), 0) - (preview.credits?.availableMinutes ?? 0)) + " pack min across priced links."}
                 {preview.credits && ` Balance ${preview.credits.availableMinutes} min.`} Reset{" "}
                 {resetLabel(preview.resetAt)}.
               </p>
@@ -812,7 +811,7 @@ export function BatchWorkspace() {
             </button>
             <button
               type="button"
-              disabled={running || (!input && rows.length === 0)}
+              disabled={checking || running || (!input && rows.length === 0)}
               onClick={clearDraft}
               className="rounded-lg border border-line px-3 py-2 text-xs font-semibold text-muted disabled:opacity-40"
             >

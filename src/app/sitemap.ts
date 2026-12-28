@@ -133,6 +133,8 @@ function getRoutePriority(route: string): number {
 // Do not use the current request time: that would make every crawl look like an update.
 const LAST_MODIFIED: Partial<Record<(typeof STATIC_ROUTES)[number], string>> = {
   "/": "2026-12-27",
+  "/bilingual-subtitle-maker": "2026-12-28",
+  "/guides/transcription-vs-translation-for-subtitles": "2026-12-28",
   "/subtitle-line-breaker": "2026-12-27",
   "/subtitle-reading-speed": "2026-12-27",
   "/tiktok-link-checker": "2026-12-23",
@@ -145,10 +147,10 @@ const LAST_MODIFIED: Partial<Record<(typeof STATIC_ROUTES)[number], string>> = {
   "/instagram-subtitle-downloader": "2026-12-21",
   "/instagram-transcript-generator": "2026-12-27",
   "/tiktok-subtitle-downloader": "2026-12-21",
-  "/tiktok-translator": "2026-12-22",
+  "/tiktok-translator": "2026-12-28",
   "/tiktok-script-extractor": "2026-12-22",
   "/tiktok-transcript-api": ONPAGE_BATCH_DATE,
-  "/translate-tiktok-video-to-english": ONPAGE_BATCH_DATE,
+  "/translate-tiktok-video-to-english": "2026-12-28",
   "/translate-tiktok-from-russian": ONPAGE_BATCH_DATE,
   "/tiktok-transcript-with-timestamps": ONPAGE_BATCH_DATE,
   "/tiktok-transcript-generator-alternatives": ONPAGE_BATCH_DATE,
@@ -339,7 +341,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const batchEntry = {
     url: SITE.url + "/batch",
-    lastModified: "2026-12-15",
+    lastModified: "2026-12-28",
     changeFrequency: "monthly" as const,
     priority: 0.5,
   };

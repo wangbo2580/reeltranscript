@@ -11,6 +11,7 @@ import {
 
 type Props = {
   initialSegments: TranslatedSegment[];
+  referenceTimes?: Array<{start:number;end:number}>;
   targetLanguage: string;
   analyticsProps: EventProps;
   onSave?: (segments: TranslatedSegment[]) => Promise<void>;
@@ -29,7 +30,7 @@ function downloadText(text: string, filename: string, type: string) {
 }
 
 export function TranslationPanel({
-  initialSegments, targetLanguage, analyticsProps, onSave, onSignInSave, signInHref, initiallySaved = false,
+  initialSegments, referenceTimes, targetLanguage, analyticsProps, onSave, onSignInSave, signInHref, initiallySaved = false,
 }: Props) {
   const [segments, setSegments] = useState(initialSegments);
   const [pairMessage, setPairMessage] = useState("");
@@ -39,6 +40,15 @@ export function TranslationPanel({
   const [saveError, setSaveError] = useState("");
   const dirtySegments = useRef(new Set<number>());
   const dirtySourceSegments = useRef(new Set<number>());
+  const wrongTiming = referenceTimes && (!referenceTimes.length || referenceTimes.length !== segments.length ||
+    referenceTimes.some(({start,end},i)=> !Number.isFinite(start) || !Number.isFinite(end) ||
+      start < 0 || Math.round(end*1000) <= Math.round(start*1000) ||
+      (i>0 && Math.round(start*1000) < Math.round(referenceTimes[i-1].end*1000)) ||
+      Math.round(start*1000) !== Math.round(segments[i].start*1000) ||
+      Math.round(end*1000) !== Math.round(segments[i].end*1000)));
+  const incomplete = referenceTimes ? segments.findIndex(s=>[s.sourceText,s.translatedText].some(
+    value=>!value.trim() || /\n\s*\n|-->/.test(value.trim()))) : -1;
+  const blocked = !!wrongTiming || incomplete >= 0;
   const isSaved = saveStatus === "saved" || (initiallySaved && !dirty);
 
   function updateSourceSegment(index: number, sourceText: string) {
@@ -155,6 +165,13 @@ export function TranslationPanel({
         <div>
           <h2 className="text-sm font-semibold text-ink">Bilingual segments · {targetLanguage}</h2>
           <p className="mt-1 text-xs text-muted">Correct the source and translation before downloading or publishing.</p>
+          {referenceTimes && <p className="mt-2 text-xs text-irislight">
+            {dirty ? "Current edits" : "Current draft"} · {targetLanguage} only in Translated SRT · original first in bilingual files
+          </p>}
+          {blocked && <p role="alert" className="mt-2 text-sm text-red-400">
+            {wrongTiming ? "Check source timing before export. Copy the text for review." :
+              "Check both lines in segment " + (incomplete + 1) + ". Fill both fields and remove blank paragraphs or timing arrows."}
+          </p>}
         </div>
         <div className="flex flex-wrap gap-2">
           {onSave ? (
@@ -184,6 +201,7 @@ export function TranslationPanel({
           </button>
           <button
             type="button"
+            disabled={blocked}
             onClick={() => exportSubtitle("srt", false)}
             className="rounded-lg border border-iris/50 px-3 py-1.5 text-xs font-medium text-irislight hover:bg-iris/[0.08]"
           >
@@ -191,6 +209,7 @@ export function TranslationPanel({
           </button>
           <button
             type="button"
+            disabled={blocked}
             onClick={() => exportSubtitle("srt", true)}
             className="rounded-lg border border-iris/50 px-3 py-1.5 text-xs font-medium text-irislight hover:bg-iris/[0.08]"
           >
@@ -198,6 +217,7 @@ export function TranslationPanel({
           </button>
           <button
             type="button"
+            disabled={blocked}
             onClick={() => exportSubtitle("vtt", true)}
             className="rounded-lg border border-line px-3 py-1.5 text-xs font-medium text-muted hover:border-iris hover:text-body"
           >

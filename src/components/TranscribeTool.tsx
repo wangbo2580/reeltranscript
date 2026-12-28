@@ -1854,6 +1854,8 @@ export function TranscribeTool({
               <TranslationPanel
                 key={`${sourceUrl}:${translationResult.targetLanguage}`}
                 initialSegments={translationResult.translatedSegments}
+                referenceTimes={pathname === "/tiktok-translator" || pathname === "/translate-tiktok-video-to-english"
+                  ? result.timestamps ?? [] : undefined}
                 targetLanguage={translationResult.targetLanguage}
                 initiallySaved={savedTranslationLanguage === translationResult.targetLanguage}
                 onSave={
