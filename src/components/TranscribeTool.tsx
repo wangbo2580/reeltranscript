@@ -1,4 +1,6 @@
 "use client";
+import { QuoteSearch, Takeaway } from "./TranscriptTakeaway";
+import { formatTimestamp } from "@/lib/time";
 import { JobWait } from "./JobWait";
 import type { JobStage } from "@/lib/job-progress";
 import { checkPrevious, balances, resetLabel, submitMedia, type Balances } from "@/lib/client-job";
@@ -205,6 +207,7 @@ export function TranscribeTool({
   const [copyError, setCopyError] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
 
+  const reviewCopy = pathname === "/instagram-transcript-generator" || pathname === "/tiktok-transcript-with-timestamps";
   const reelTranslator = pathname === "/instagram-reel-translator";
   const captionExtractor = pathname === "/tiktok-caption-extractor";
   const reelCaptions = reelTranslator || pathname === "/instagram-subtitle-downloader";
@@ -968,6 +971,7 @@ export function TranscribeTool({
       });
       setTimeout(() => setCopied(false), 2000);
     } catch {
+      if (reviewCopy) trackEvent("clipboard_write_failed", {surface:track,result_type:"transcript"});
       setCopyError(true);
       openResult();
     }
@@ -992,7 +996,17 @@ export function TranscribeTool({
 
   function handleDownloadTxt() {
     if (!result) return;
-    downloadBlob(new Blob([result.transcript], { type: "text/plain;charset=utf-8" }), "transcript.txt");
+    try {
+      downloadBlob(new Blob([result.transcript], { type: "text/plain;charset=utf-8" }), "transcript.txt");
+    } catch {
+      if(reviewCopy){
+        trackEvent("export_failed",{surface:track,format:"txt"});
+        setCopyError(true);
+        return;
+      }
+      setError("Download unavailable. Copy the transcript instead.");
+      return;
+    }
     trackEvent("result_download", {
       platform: detectPlatform(sourceUrl),
       surface: track,
@@ -1155,6 +1169,7 @@ export function TranscribeTool({
       key={sourceUrl + (result.originalTranscript ?? result.transcript)}
       transcript={result.transcript}
       creditJobId={result.creditJobId}
+      reviewCopy={reviewCopy}
       freeSubtitles={isSubtitle}
       originalTranscript={result.originalTranscript}
       originalSegments={result.originalTimestamps}
@@ -1420,6 +1435,11 @@ export function TranscribeTool({
               {auth.authenticated && <Link className="text-irislight underline" href="/library">Open Library</Link>}
             </div>
           )}
+          {pathname === "/instagram-transcript-generator" && technicalRecovery && (
+            <p className="mt-2 text-sm text-body">
+              {technicalRecovery==="provider_task_failed" && <strong>The speech service could not finish this task. Changing your plan will not repair this attempt. </strong>}
+              Keep this tab open. If status is available, check it before retrying. For repeated failures, play the Reel signed out and listen for clear speech. <Link className="underline" href="/instagram-transcript-not-working">Check a Reel link</Link></p>
+          )}
           {reel?.url && !technicalRecovery && !upgradeRecovery && (
             <p className="mt-2 text-sm text-muted">
               Your input is still above. Check the Reel in a signed-out browser, then paste a fresh public link
@@ -1501,7 +1521,14 @@ export function TranscribeTool({
           tabIndex={-1}
           className="mt-4 scroll-mt-24 rounded-2xl border border-line bg-surface/95 p-4 text-left shadow-[0_24px_80px_rgba(0,0,0,0.2)] backdrop-blur-xl sm:p-6"
         >
-          {copyError && <p role="alert">Clipboard unavailable. Select the text below or download TXT.</p>}
+          {copyError && <p role="alert">{reviewCopy ? "Could not transfer the text. Select it manually or try another option." : "Clipboard unavailable. Select the text below or download TXT."}</p>}
+          {reviewCopy && copyError && <Takeaway kind="transcript" value={result.transcript} key={result.transcript} />}
+          {reviewCopy && <details className="mt-2 mb-3 text-sm text-body">
+            <summary className="cursor-pointer py-3 font-semibold text-irislight">Find a quote with context</summary>
+            <QuoteSearch key={result.transcript} source={instagram ? "" : sourceUrl}
+              lines={result.timestamps?.length ? result.timestamps.map(s=>({time:formatTimestamp(s.start),text:s.text})) :
+                result.transcript.split(/\r?\n/).filter(Boolean).map(text=>({text}))}/>
+          </details>}
           {instagram && <ReelReview cues={result.timestamps ?? []} duration={result.durationSec} />}
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs font-semibold uppercase tracking-[0.07em] text-irislight">

@@ -21,7 +21,7 @@ const ONPAGE_BATCH_DATE = "2026-12-06";
 // metadata, so the sitemap dates them to the latest release traceable in this
 // repository (the 2026-12-15 Russian guide launch). The legal pages date to
 // the site's first published content.
-const APP_PAGES_DATE = "2026-12-28";
+const APP_PAGES_DATE = "2026-12-29";
 const LEGAL_PAGES_DATE = "2026-06-16";
 
 test("the high-impression TikTok guide routes each acquisition intent to one owned page", () => {
@@ -58,7 +58,7 @@ test("the current eight-page attack batch is indexable and dated to its real rel
   const expectedDates = new Map([
     ["/translate-tiktok-video-to-english", "2026-12-28"],
     ["/translate-tiktok-from-russian", ONPAGE_BATCH_DATE],
-    ["/tiktok-transcript-with-timestamps", ONPAGE_BATCH_DATE],
+    ["/tiktok-transcript-with-timestamps", "2026-12-29"],
     ["/tiktok-transcript-generator-alternatives", ONPAGE_BATCH_DATE],
     ["/use-cases/tiktok-transcript-for-ugc-agencies", ONPAGE_BATCH_DATE],
     ["/tools/remove-timestamps-from-transcript", ONPAGE_BATCH_DATE],
@@ -115,6 +115,8 @@ test("the sitemap sends truthful release dates for the current acquisition pages
   const entries = sitemap();
   const expectedDates = new Map([
     ["", "2026-12-27"],
+    ["/tiktok-quote-finder", "2026-12-29"],
+    ["/guides/copy-tiktok-transcript-on-phone", "2026-12-29"],
     ["/bilingual-subtitle-maker", "2026-12-28"],
     ["/guides/transcription-vs-translation-for-subtitles", "2026-12-28"],
     ["/subtitle-line-breaker", "2026-12-27"],
@@ -160,7 +162,7 @@ test("the Instagram page is released to the index after its 2026-12-06 functiona
     (item) => item.url === "https://reeltranscript.com/instagram-transcript-generator",
   );
   assert.ok(entry, "the released Instagram page must be in the sitemap");
-  assert.equal(entry.lastModified, "2026-12-27");
+  assert.equal(entry.lastModified, "2026-12-29");
   assert.equal(entry.priority, 0.9);
 });
 
@@ -227,6 +229,8 @@ const EXPECTED_SITEMAP_PATHS = [
   "/real-transcript",
   "/tiktok-link-checker",
   "/subtitle-validator",
+  "/tiktok-quote-finder",
+  "/guides/copy-tiktok-transcript-on-phone",
   "/bilingual-subtitle-maker",
   "/guides/transcription-vs-translation-for-subtitles",
   "/subtitle-line-breaker",

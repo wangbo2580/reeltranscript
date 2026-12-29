@@ -1,7 +1,7 @@
 "use client";
 import { selectBatch, sourceLink, sourceKey, costLabel } from "@/lib/batch-selection";
 import { runGroup, jobLabels, type JobStage } from "@/lib/job-progress";
-import { balances, submitMedia, estimateJobs, resetLabel, type Estimate } from "@/lib/client-job";
+import { checkPrevious, balances, submitMedia, estimateJobs, resetLabel, type Estimate } from "@/lib/client-job";
 import { bringToStudio, createTrial } from "@/lib/studio";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -23,6 +23,8 @@ import { clearPendingWorkflow, loadPendingWorkflow, rememberPendingWorkflow } fr
 import { PRICE } from "@/lib/site";
 
 type Row = {
+  collected?: string;
+  receiptPending?: boolean;
   phase?: JobStage;
   libraryId?: string | null;
   url: string;
@@ -153,6 +155,37 @@ export function BatchWorkspace() {
       check(false);
     }
   }
+  async function checkFailed(){
+    check(true);
+    quote(null);
+    setError("");
+    try {
+      const group=rows.map(r=>r.url).join("\n");
+      const candidates=selectBatch(group,[]).planned;
+      const held:string[]=[];
+      for(const {url,i} of candidates){
+        if(rows[i].status!=="error") continue;
+        const state=await checkPrevious(url,true).catch(()=>"unknown");
+        if(state==="none" && rows[i].receiptPending)
+          held.push("Row "+(i+1)+" · receipt missing");
+        else if(state!=="none" && state!=="failed")
+          held.push("Row "+(i+1)+" · "+state);
+      }
+      if(held.length){
+        setError(held.join(". ")+". No new job sent. Check your history and balance before starting a separate run.");
+        return;
+      }
+      const plan=await estimateJobs(candidates.map(({url,i})=>({url,saved:rows[i].status==="done"})));
+      if(plan.rows.some((r,i)=>rows[candidates[i].i].status==="done" && r.state!=="reuse")){
+        setError("Could not confirm reuse. Keep the completed drafts and check again.");
+        return;
+      }
+      setInput(group);
+      exclude([]);
+      quote(plan);
+    }catch{setError("Could not verify this group. Your drafts are unchanged.");}
+    finally{check(false);}
+  }
   function saveDraft() {
     const draftRows: BatchDraftRow[] = rows.map((row) => ({
       ...row,
@@ -254,7 +287,7 @@ export function BatchWorkspace() {
       const prior = rows.find((row) => sourceKey(sourceLink(row.url)) === sourceKey(url) && row.status === "done");
       if (estimate.state === "reuse" && prior) return prior;
       if (!readyRows.includes(estimate))
-        return { url, status: "error", error: estimate.state.replaceAll("_", " ") };
+        return { url, status: "error", receiptPending: false, error: estimate.state.replaceAll("_", " ") };
       return { url, status: "queued" };
     });
     quote(null);
@@ -332,6 +365,7 @@ export function BatchWorkspace() {
                   ...row,
                   status: "done",
                   libraryId: body.libraryId,
+                  collected: new Date().toISOString(),
                   transcript: body.transcript,
                   creditJobId: body.creditJobId,
                   chargedMinutes: body.chargedMinutes,
@@ -361,10 +395,13 @@ export function BatchWorkspace() {
             Object.values(analysis).filter((item) => item.method !== "unresolved").length / 5,
         });
       } catch (cause) {
+        const failure = cause as {reason?: string; status?: number};
+        const receiptPending = !failure.status || failure.reason === "pending" ||
+          failure.reason === "already_submitted" || (failure.status >= 500 && !failure.reason);
         setRows((current) =>
           current.map((row, rowIndex) =>
             rowIndex === index
-              ? { ...row, status: "error", error: cause instanceof Error ? cause.message : "Failed" }
+              ? { ...row, status: "error", receiptPending, error: cause instanceof Error ? cause.message : "Failed" }
               : row,
           ),
         );
@@ -722,6 +759,11 @@ export function BatchWorkspace() {
                   ? "Check remaining links"
                   : "Check links & cost"}
         </button>
+        {!running && rows.length>=2 && rows.some(r=>r.status==="error") && (
+          <button type="button" disabled={checking} onClick={checkFailed} className="mt-2 min-h-11 w-full rounded-lg border border-line px-3 text-sm text-irislight">
+            Recheck failed rows in last group
+          </button>
+        )}
         {progress && (
           <div className="mt-3 text-sm text-body">
             <progress aria-label="Processed videos" className="w-full accent-iris" value={progress.current} max={progress.total} />
@@ -932,6 +974,8 @@ export function BatchWorkspace() {
                     >
                       {row.url}
                     </a>
+                    {row.collected && <div className="mt-1 text-xs">Collected (UTC) {row.collected.slice(0,16).replace("T"," ")}</div>}
+                    {row.status==="done" && <button className="min-h-11 text-irislight" type="button" onClick={()=>{setEvidenceRow(rowIndex);setEvidenceSegment(null)}}>Review source {rowIndex+1}</button>}
                   </td>
                   <td className="p-2 text-muted">{row.status === "error" ? row.error
                     : row.status === "working" && row.phase ? jobLabels[row.phase]
@@ -993,7 +1037,12 @@ export function BatchWorkspace() {
               <div>
                 <h3 className="text-sm font-bold text-ink">Evidence transcript · row {evidenceRow + 1}</h3>
                 <p className="mt-1 text-[11px] text-muted">
-                  The highlighted segment is the source for the selected structure field.
+                  {evidenceSegment!==null ? "The highlighted segment is the source for the selected structure field." : "Check the source before quoting this working draft."}
+                </p>
+                <p className="text-xs text-body break-all">
+                  <a href={rows[evidenceRow].url} target="_blank" rel="noreferrer" className="underline">{rows[evidenceRow].url}</a>
+                  {rows[evidenceRow].collected && " · Collected "+rows[evidenceRow].collected}
+                  {rows[evidenceRow].revision && " · Revision "+rows[evidenceRow].revision}
                 </p>
               </div>
               <button type="button" onClick={() => setEvidenceRow(null)} className="text-xs text-muted">
@@ -1001,6 +1050,7 @@ export function BatchWorkspace() {
               </button>
             </div>
             <TranscriptBody
+              reviewCopy
               key={rows[evidenceRow].url}
               creditJobId={rows[evidenceRow].creditJobId}
               onRevision={(transcript, timestamps) =>

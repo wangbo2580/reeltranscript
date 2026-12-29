@@ -240,6 +240,9 @@ export default function InstagramTranscriptGeneratorPage() {
           step returns reliable timestamps for that clip.
         </p>
 
+        <h2>Check what failed before sending a Reel again</h2>
+        <p>If the video cannot be opened, check the public address first. When the address resolves but speech recognition fails, listen for a voice beneath the soundtrack. Use an authorized audio copy when available. If a connection drops and a status check is offered, check the existing request before starting a second one. A completed receipt can confirm processing even if the browser missed the text. Look for a saved result on the same device or in your Library.</p>
+        <p>For a finished transcript, open Find a quote with context to compare neighboring lines. Keep the Reel address separately with your notes. You can also use the <Link href="/tiktok-quote-finder" className="text-irislight">pasted transcript search</Link> without a TikTok link. If a phone blocks copying, select the passage manually or save TXT. The <Link href="/guides/copy-tiktok-transcript-on-phone" className="text-irislight">paste check</Link> compares the original selection against what reached the destination.</p>
         <h2>Frequently asked questions</h2>
         {FAQ.map((item) => (
           <p key={item.q}>

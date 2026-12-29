@@ -11,6 +11,7 @@ import { TrackedLink } from "@/components/TrackedLink";
 export type TranscriptViewMode = "plain" | "timestamped";
 
 type Props = {
+  reviewCopy?: boolean;
   transcript: string;
   segments?: Segment[];
   onRevision?: (text: string, segments: Segment[]) => void;
@@ -71,6 +72,7 @@ function downloadText(text: string, filename: string, type: string) {
 }
 
 export function TranscriptBody({
+  reviewCopy,
   transcript,
   segments,
   creditJobId,
@@ -111,8 +113,17 @@ export function TranscriptBody({
     : (segments ?? []);
   const matchCount = countMatches(currentText, search);
 
-  function copySegment(index: number, text: string) {
-    navigator.clipboard.writeText(text).then(() => {
+  const [blockedLine,blocked]=useState<number | null>(null);
+  async function copySegment(index: number, text: string) {
+    try { await navigator.clipboard.writeText(text); }
+    catch {
+      blocked(index);
+      setCopiedIndex(null);
+      trackEvent("clipboard_write_failed",{...analyticsProps,result_type:"segment"});
+      return;
+    }
+    blocked(null);
+    {
       setCopiedIndex(index);
       trackEvent("result_copy", {
         ...analyticsProps,
@@ -120,7 +131,7 @@ export function TranscriptBody({
         outcome: "succeeded",
       });
       setTimeout(() => setCopiedIndex((current) => (current === index ? null : current)), 1500);
-    });
+    }
   }
 
   function startEditing() {
@@ -461,11 +472,12 @@ export function TranscriptBody({
               </span>
               <span className="min-w-0 flex-1 whitespace-pre-wrap break-words text-sm leading-6 text-body">
                 {segment.text}
+                {reviewCopy && blockedLine===index && <span role="alert" className="block text-xs text-irislight">Clipboard blocked. Select this line manually or save TXT.</span>}
               </span>
               <button
                 type="button"
                 onClick={() => copySegment(index, segment.text)}
-                className="shrink-0 self-start text-[10px] text-faint opacity-0 transition-opacity hover:text-muted group-hover:opacity-100"
+                className={reviewCopy ? "min-h-11 min-w-11 shrink-0 self-start text-xs text-irislight" : "shrink-0 self-start text-[10px] text-faint opacity-0 transition-opacity hover:text-muted group-hover:opacity-100"}
                 aria-label={`Copy segment at ${formatTimestamp(segment.start)}`}
               >
                 {copiedIndex === index ? "Copied" : "Copy"}

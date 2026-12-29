@@ -94,9 +94,9 @@ async function sourceReceipt(input: Source) {
   } catch {}
   return { key, id };
 }
-export async function checkPrevious(url: string) {
+export async function checkPrevious(url: string, distinguishMissing = false) {
   const { id } = await sourceReceipt({ url, workflowMode: "single" });
-  if (!id) return "unknown";
+  if (!id) return distinguishMissing ? "none" : "unknown";
   const res = await fetch("/api/transcribe?requestId=" + encodeURIComponent(id), { cache: "no-store" });
   return res.ok ? ((await res.json()) as { state: string }).state : "unknown";
 }

@@ -4,6 +4,8 @@ export const BATCH_DRAFT_KEY = "rt_batch_draft_v1";
 export const BATCH_DRAFT_TTL_MS = 24 * 60 * 60 * 1_000;
 
 export type BatchDraftRow = {
+  collected?: string;
+  receiptPending?: boolean;
   creditJobId?: string | null;
   chargedMinutes?: number;
   revision?: number;
@@ -51,6 +53,8 @@ export function parseBatchDraft(raw: string, now = Date.now()): BatchDraft | nul
       return [
         {
           url: row.url,
+          receiptPending: originalStatus === "queued" || row.receiptPending === true || (originalStatus === "error" && row.receiptPending !== false),
+          collected: typeof row.collected === "string" && Number.isFinite(Date.parse(row.collected)) ? new Date(row.collected).toISOString() : undefined,
           creditJobId: typeof row.creditJobId === "string" ? row.creditJobId : undefined,
           chargedMinutes: typeof row.chargedMinutes === "number" ? row.chargedMinutes : 0,
           revision: typeof row.revision === "number" ? row.revision : 1,
