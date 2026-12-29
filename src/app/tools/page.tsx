@@ -51,7 +51,7 @@ export default function ToolsIndexPage() {
     <>
       <Header />
       <main id="top">
-        <section className="relative overflow-hidden px-6 pb-[56px] pt-[88px]">
+        <section className="relative overflow-hidden px-5 pb-10 pt-10 sm:pt-16">
           <div className="glow-hero" />
           <div className="relative z-10 mx-auto max-w-[680px] text-center">
             <div className="mb-5 flex justify-center">
@@ -79,6 +79,14 @@ export default function ToolsIndexPage() {
               </Link>
               .
             </p>
+        <aside className="mx-auto my-4 max-w-3xl rounded-xl border border-line bg-surface p-3 text-sm leading-6 text-body">
+          <p>For written captions, copy the post description.</p>
+          <div className="mt-2 flex flex-wrap gap-x-5 font-semibold text-irislight underline underline-offset-4">
+            <Link className="inline-flex min-h-11 items-center" href="/instagram-transcript-generator">Convert Reels to text</Link>
+            <Link className="inline-flex min-h-11 items-center" href="/tiktok-transcript-generator">Paste a TikTok URL</Link>
+            <Link className="inline-flex min-h-11 items-center" href="/tools/mp3-to-text">Upload an audio file</Link>
+          </div>
+        </aside>
             <Link href="/video-to-srt" className="mr-4 mt-4 inline-block text-irislight underline">Create SRT subtitles from a video file</Link>
             <Link href="/subtitle-validator" className="mt-4 inline-block text-irislight underline">Check an SRT or WebVTT file for errors</Link>
           </div>
@@ -104,7 +112,7 @@ export default function ToolsIndexPage() {
               <Link href="/tiktok-video-transcript-generator" className="text-irislight underline decoration-iris/35 underline-offset-4">
                 free TikTok video transcript generator
               </Link>{" "}
-              exports the same result as translated SRT, bilingual SRT, or WebVTT.
+              can use timed results for translated SRT, bilingual SRT or WebVTT with eligible access.
             </p>
 
             <h3 className="mt-6 text-lg font-bold text-ink">
@@ -119,7 +127,7 @@ export default function ToolsIndexPage() {
                 transcribes the spoken audio straight from the URL.
               </li>
               <li>
-                A local audio or video file — the{" "}
+                A supported audio file — the{" "}
                 <Link href="/tools/mp3-to-text" className="text-irislight underline decoration-iris/35 underline-offset-4">
                   mp3 to text
                 </Link>{" "}
@@ -157,14 +165,13 @@ export default function ToolsIndexPage() {
                 <Link href="/tools/mp3-to-text" className="text-irislight underline decoration-iris/35 underline-offset-4">
                   mp3 to text
                 </Link>
-                : plain editable text from an uploaded audio or video file.
+                : editable text from uploaded audio. Extract the sound from a video first.
               </li>
               <li>
                 <Link href="/tiktok-video-transcript-generator" className="text-irislight underline decoration-iris/35 underline-offset-4">
                   tiktok video transcript generator
                 </Link>
-                : turns a public TikTok link into the same editable transcript, then exports it as
-                translated SRT, bilingual SRT, or WebVTT.
+                : turns a public TikTok link into the same editable transcript, then offers translated SRT, bilingual SRT or WebVTT when timing and access allow.
               </li>
             </ul>
 
@@ -175,26 +182,29 @@ export default function ToolsIndexPage() {
               </Link>{" "}
               transcribes public Instagram Reels straight from the link, and the{" "}
               <Link href="/tiktok-subtitle-downloader" className="text-irislight underline decoration-iris/35 underline-offset-4">
-                tiktok subtitle download free
+                TikTok subtitle downloader
               </Link>{" "}
-              page turns one public TikTok link directly into SRT or VTT caption files.
+              page offers free text. Timed SRT or VTT files require segment times and eligible export access.
             </p>
 
-            <h3 className="mt-6 text-lg font-bold text-ink">A real transcript snippet with source credited</h3>
+            <h3 className="mt-6 text-lg font-bold text-ink">A transcript you can check against a recording</h3>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
-              Source and licence: <em>Sintel</em> (2010), the Blender Foundation&apos;s open
-              movie, released under CC BY 3.0 (creativecommons.org/licenses/by/3.0). Its official
-              subtitle file can be freely downloaded and redistributed with attribution. The
-              excerpt below shows the caption format a transcription produces:
+              Play the <Link href="/#example" className="text-irislight underline">original drawer recording</Link>.
+              The second line starts at four seconds. These example SRT cues use hand-set ends to leave a pause.
+              The source is synthetic speech created for this exercise.
             </p>
-            <pre className="mt-3 overflow-x-auto whitespace-pre-wrap rounded-xl border border-line bg-surface p-4 font-mono text-[12.5px] leading-[1.6] text-body">
+            <pre className="mt-3 overflow-x-auto whitespace-pre-wrap rounded-xl border border-line bg-surface p-4 font-mono text-sm text-body">
               {`1
-00:00:09,000 --> 00:00:12,400
-她沿着山路一直往北走。
+00:00:00,000 --> 00:00:03,000
+This divider looked right until I shut the drawer.
 
 2
-00:00:12,900 --> 00:00:16,200
-风越来越冷，她把斗篷裹得更紧。`}
+00:00:04,000 --> 00:00:07,000
+The drawer is fifteen inches wide inside.
+
+3
+00:00:08,000 --> 00:00:10,300
+Measure between the rails before you cut.`}
             </pre>
           </div>
         </section>
@@ -272,6 +282,32 @@ export default function ToolsIndexPage() {
             </div>
           </div>
         </section>
+        <article className="legal-prose mx-auto max-w-3xl px-4 pb-16 pt-8">
+          <h2>Choose a tool by looking at the first two lines</h2>
+          <p>Open a copy of the file in a text editor. If the first line is WEBVTT and the next block contains times separated by an arrow, you probably have a WebVTT track. If you see an integer followed by a time range with commas before the milliseconds, you probably have SRT. If the first line begins with a speaker name and a sentence, look further down before assuming the document has timed cues.</p>
+          <p>A transcript with a single time at the start of each paragraph provides useful navigation. It may lack the end of each sentence. A subtitle player needs to know when to remove each line as well as when to show it. Decide whether you need those ends before you remove any timing marks. Keep the original in a separate folder so you can return to it.</p>
+          <p>If the item on your phone opens a video in a social app, use the public address route. An address copied from a private conversation may include a personal message. Paste only the video address. If you already have permission to use a local video, choose the audio extractor to separate the sound or use the video subtitle workflow for a caption project. A link pasted into a file picker cannot supply the recording.</p>
+          <h2>Test a format conversion without losing timing</h2>
+          <p>Copy the three drawer cues above into a plain file with the SRT extension. Keep the blank line between blocks. Open <Link href="/tools/srt-to-vtt">SRT to VTT</Link> and convert that sample. Check for the WebVTT header and a period before the milliseconds in each timestamp. The second line should still begin at four seconds, and the final instruction should remain at the end.</p>
+          <p>Now convert the result back using <Link href="/tools/vtt-to-srt">VTT to SRT</Link>. Compare the words and time ranges instead of comparing the files byte for byte. A converter can rebuild cue numbers and change line endings. A missing sentence, a shifted start or a changed measurement would be a meaningful difference. Inspect those before applying the same conversion to a long recording.</p>
+          <p>If your editor rejects the result, try opening it as ordinary text. A document saved with rich formatting may contain extra characters before the first cue. Check the actual extension too. A file manager that hides extensions can make a name ending in srt.txt look like a subtitle file. Save a plain UTF text copy and select the format the receiving editor expects.</p>
+          <h2>Diagnose captions that appear at the wrong time</h2>
+          <p>Listen for the first distinctive sound and note when its caption appears. Repeat this near the middle and near the end. Write down whether the text is early or late each time. If a speaker starts at ten seconds and the line appears at twelve, the line is two seconds late. To correct that example, move it earlier by two seconds and preview the result.</p>
+          <p>A consistent difference across the entire video is a good reason to try the time shifter. Check the earliest cue before applying a negative offset. A caption scheduled before the beginning of the video may disappear or be shortened by the receiving player. Inspect the opening and closing lines after export even if the middle looks right.</p>
+          <p>If the first cue is correct and the last is several seconds late, a single offset cannot fix both points. Check whether someone trimmed a section, replaced the introduction or changed playback speed. Identify the first sentence that no longer lines up. Preserve the section that already works and adjust only the affected ranges in an editor.</p>
+          <h2>Repair cue structure before rewriting the words</h2>
+          <p>Use the <Link href="/subtitle-validator">subtitle validator</Link> when a player skips a line. Check that every cue has a start earlier than its end and that the next block begins on a separate line. Two captions can overlap intentionally when speakers talk together. Listen to the exchange before removing an overlap just to make the warning disappear.</p>
+          <p>For a reading exercise, give the sentence “Measure between the rails before you cut” two seconds on screen. That is seven words in two seconds. Giving it four seconds halves the number of words a viewer must read each second. Whether there is room to extend the cue depends on the next sentence and the picture. Check available time before shortening the spoken instruction.</p>
+          <p>Use the <Link href="/subtitle-reading-speed">reading speed check</Link> to locate crowded passages. Then use the <Link href="/subtitle-line-breaker">line breaker</Link> to inspect where a phrase wraps. Keep the quantity and its unit together. A break after “fifteen” that leaves “inches” on the next screen makes the instruction harder to follow even when both words are correct.</p>
+          <h2>Merge two parts of a longer recording</h2>
+          <p>Look at the last cue of the first file and the first cue of the second. If both files start near zero, they may be separate exports of consecutive chapters. Find the exact point where the second chapter begins in the final video. The last visible caption in chapter one may end several seconds before the cut. Using its end as the join point would erase that silence.</p>
+          <p>If the second file already uses the full video timeline, adding the chapter duration again would push its words too far forward. Compare the first sentence after the join with the recording. Listen for a sentence repeated at the boundary. Editors sometimes leave a little overlap in both audio exports to make the cut easier to find. Keep only the occurrence that belongs to the final version.</p>
+          <p>Two language tracks for the same scene represent a different task. Pair the matching ideas in the <Link href="/bilingual-subtitle-maker">bilingual subtitle maker</Link> and inspect the timing of each pair. A translation may combine two short sentences into one. Matching by row number alone can put a correct translation under the wrong speaker.</p>
+          <h2>Decide which copy to deliver</h2>
+          <p>A writer who needs a searchable quotation can use plain text. A reviewer who needs to add comments may prefer an editable document. A person checking a fixed layout can use a PDF. A player needs timed captions in a supported format. Sending a PDF to the player or an unedited cue list to the writer creates work even when every word is right.</p>
+          <p>For a transcript without timestamps, open the matching SRT or VTT text tool and inspect how it handles repeated lines. Some captions reveal a sentence a few words at a time. Removing the timecodes can leave several partial copies. Compare each repetition with the audio before deleting it. A speaker can repeat a phrase for emphasis, and an automatic cleanup cannot always tell the difference.</p>
+          <p>Before delivery, open the saved file in the destination application and inspect one accented name, one number and the last spoken sentence. Then check the file on a narrow screen. A subtitle that fits on the desktop may cover the object being described on a phone. Keep the timed master until you have checked the file that the viewer will actually receive.</p>
+        </article>
       </main>
       <Footer />
     </>

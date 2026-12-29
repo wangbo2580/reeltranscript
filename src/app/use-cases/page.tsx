@@ -12,21 +12,15 @@ export const metadata: Metadata = {
   alternates: { canonical: "/use-cases" },
 };
 
-// Real public-domain excerpt used in the answer block: the Apollo 11 landing,
-// quoted from NASA's technical air-to-ground voice transcription. NASA media
-// are in the public domain, so the excerpt carries its source and licence — no
-// invented sample creator wording, and no pricing or upsell copy.
-const NASA_EXCERPT = `03 06 42 20  Aldrin (LMP): Contact light.
-03 06 42 23  Armstrong (CDR): Shutdown.
-03 06 42 25  Aldrin (LMP): Engine stop.
-03 06 45 41  Armstrong (CDR): Houston, Tranquility Base here. The Eagle has landed.
-03 06 45 52  Duke (CC): Roger, Tranquility, we copy you on the ground. You got a bunch of guys about to turn blue. We're breathing again. Thanks a lot.`;
+const NASA_EXCERPT = `Lunar module: Contact light.
+[…]
+Lunar module: The Eagle has landed.`;
 
 export default function UseCasesPage() {
   return (
     <>
       <Header />
-      <main className="mx-auto max-w-5xl px-6 py-16 sm:py-24">
+      <main className="mx-auto max-w-5xl px-5 py-9 sm:py-16">
         <SectionLabel>Workflows</SectionLabel>
         <h1 className="h-display mb-3 mt-3 max-w-3xl text-[2rem] font-extrabold tracking-[-0.03em] text-ink sm:text-[2.4rem]">
           Creator video research and review workflows
@@ -36,6 +30,14 @@ export default function UseCasesPage() {
           an ad-review brief, a comparison, or a repurposing handoff. Each workflow starts with
           reviewable evidence instead of an unsupported performance claim.
         </p>
+        <aside className="mx-auto my-5 max-w-3xl rounded-xl border border-line bg-surface p-4 text-sm leading-6 text-body">
+          <p>For the spoken words, choose the original source. Keep the post description separately for your review.</p>
+          <div className="mt-2 flex flex-wrap gap-x-5 font-semibold text-irislight underline underline-offset-4">
+            <Link className="inline-flex min-h-11 items-center" href="/instagram-transcript-generator">Review an Instagram Reel transcript</Link>
+            <Link className="inline-flex min-h-11 items-center" href="/tiktok-transcript-generator">Transcribe TikTok audio to text</Link>
+            <Link className="inline-flex min-h-11 items-center" href="/tools/mp3-to-text">Start with a voice recording</Link>
+          </div>
+        </aside>
         <section aria-labelledby="tiktok-video-transcript" className="mb-10 rounded-2xl border border-iris/25 bg-overlay p-6">
           <h2 id="tiktok-video-transcript" className="text-[1.3rem] font-extrabold tracking-[-0.02em] text-ink sm:text-[1.5rem]">
             TikTok video transcript: what it gives you and how to get one
@@ -48,16 +50,15 @@ export default function UseCasesPage() {
             <Link href="/tiktok-transcript-generator" className="text-irislight">
               TikTok transcript generator
             </Link>{" "}
-            and you get an editable, timestamped transcript you can quote, check against the
+            and you can get an editable transcript with available timestamps to quote, check against the
             audio, or repurpose — right in your browser, no account needed to start.
           </p>
-          <h3 className="mt-5 text-base font-bold text-ink">A real transcript example, with source and licence credited</h3>
-          <p className="mt-2 max-w-3xl text-[14px] leading-6 text-muted">
-            The excerpt below is real, not invented: it quotes NASA&apos;s Apollo 11 technical
-            air-to-ground voice transcription at the moment the lunar module landed. Source:
-            NASA, Apollo 11 Technical Air-to-Ground Voice Transcription (GET 102:42–102:46).
-            Licence: NASA media are in the public domain. This is the kind of verbatim,
-            timestamped record a transcript gives you for any public video.
+          <h3 className="mt-5 text-base font-bold text-ink">A real transcript example with a gap marked</h3>
+          <p className="mt-2 max-w-3xl text-sm leading-6 text-muted">
+            In the Apollo 11 landing sequence, two short calls mark different moments.
+            The bracketed gap below stands for omitted speech. Read the mission commentary in the
+            NASA transcript of the landing sequence (report 19740019322, printed page 66).
+            The speaker labels are simplified. Keep a gap visible if you use these lines in a brief.
           </p>
           <pre className="mt-3 overflow-x-auto whitespace-pre-wrap rounded-xl border border-line bg-surface p-4 font-mono text-[13px] leading-6 text-body">
             {NASA_EXCERPT}
@@ -133,6 +134,32 @@ export default function UseCasesPage() {
             </Link>
           ))}
         </div>
+        <article className="legal-prose mx-auto max-w-3xl px-4 pb-16 pt-8">
+          <h2>Build a review from one spoken claim</h2>
+          <p>Imagine you are checking a creator video before an ad goes live. The presenter says “I fitted this drawer divider in five minutes after measuring the rails.” The overlay says “Five minute install.” The shopping description says “Fits every drawer.” Those statements make different promises. A useful review keeps the three sources separate so the person approving the ad can see exactly which one needs work.</p>
+          <p>Start a note with the video address, the account shown on the post, the date you checked it and the first few words you heard. If you only have a recording, include the file name and version instead. A date you watched a video tells the reviewer when you checked it. Leave the original publication date blank unless you can confirm it on the post.</p>
+          <p>Use the transcript to find the claim and bring along at least one sentence on each side. The previous line may describe a tool the creator already had. The next one may reveal that a bracket took an extra hour to fit. Copy the surrounding lines before deciding how much context the final brief needs. Use the <Link href="/tiktok-quote-finder">quote finder</Link> if you already have a long draft and know one distinctive word.</p>
+          <h2>Record what the video actually demonstrates</h2>
+          <p>In the divider example, the speaker describes a personal experience. You can verify that they said five minutes by replaying the line. To verify how long the installation took, you need different evidence. Check whether the video shows the entire process and whether any steps happen between cuts. A time lapse or a jump from the unopened box to the finished drawer leaves the duration unresolved.</p>
+          <p>Write a review note that another editor can act on. For this example, keep the spoken claim attributed to the presenter. Ask the editor to show where the measurement starts. Ask the product owner to supply a supported range of drawer widths before using a universal fit statement. Each note identifies a specific missing piece and the person who can resolve it.</p>
+          <p>You can practice this check with the <Link href="/#example">drawer recording on the homepage</Link>. Listen for the width and the location of the measurement. Write both in one sentence. Change the draft measurement, copy it and compare the copy with the audio. The exercise shows why a correct number can still lead to a bad instruction when the reference points are missing.</p>
+          <h2>Compare a TikTok and a Reel without mixing the sources</h2>
+          <p>Suppose the TikTok opens with the drawer sticking and the Reel opens with the finished divider. Make one note for each version before comparing them. Keep separate columns for the opening words, first visible action, demonstration and final request. The same creator can reuse the middle of a recording while changing both ends. A single transcript cannot establish which opening a viewer saw.</p>
+          <p>For a public Reel, start from the Reel address. For an authorized audio track from the editor, use the recording itself. Ask whether it is the raw narration or the mix from the published version. Background conversation, an added disclaimer or a cut sentence can change the meaning. If you cannot access one version, mark the comparison incomplete and keep the verified version usable.</p>
+          <p>When you find matching speech, use words as the first alignment point. A shared sentence might begin at four seconds in one clip and nine seconds in the other. Record both positions if available. If the next shared sentence has a different offset, inspect the edit between them. Never paste all the times from one platform into the other without checking the cut.</p>
+          <p>For several sources, open the <Link href="/batch">batch workspace</Link>. Inspect the list for duplicate links and check the cost estimate before starting. Keep completed rows while you investigate a failed source. A failed row means the comparison lacks evidence for that video. It tells you nothing about whether its opening was effective.</p>
+          <h2>Turn an observation into a testable creative brief</h2>
+          <p>A useful brief starts with the viewer problem. In this exercise, a divider looks right until the drawer closes. One possible opening shows the obstruction before explaining how to measure. Another starts with a demonstration of the correct measuring points. Write a new line for each opening in your own voice and keep the original quote in a separate evidence note.</p>
+          <p>Choose one question for the comparison. For example, do more viewers reach the measuring demonstration when they see the obstruction first? Use the same demonstration, duration and closing request in both versions if possible. Record the audience, dates and distribution conditions. Different posting times or a paid promotion can change the audience even when the edit is identical.</p>
+          <p>A transcript helps you describe the difference between openings. To evaluate the outcome, you need observations from the published videos. Compare the share of viewers who reached the same point in the demonstration, and note how many people started each clip. If those observations are unavailable, label your recommendation as a proposal and state what would change your mind.</p>
+          <h2>Hand off a quote, a caption and a decision</h2>
+          <p>For the person writing the article, deliver the exact sentence, enough context to explain the condition, the source address and a location they can find. If the clip has no time information, include the preceding phrase as a search cue. Check that someone opening the note can find the line without relying on your browser history.</p>
+          <p>For the person cutting the video, deliver the approved wording and timed captions for the correct edit when available. Include a warning if a subtitle overlaps a product label or covers an important measurement. Watch once with sound off to check whether the instruction remains understandable. Watch again with sound on to catch captions that appear before the demonstration.</p>
+          <p>For the person approving the claim, highlight what is still uncertain. An example decision might allow the creator to describe their own experience while holding the universal fit line for evidence. Keep the decision date and the reviewed version together. When a revised clip arrives, verify the changed line and its neighboring sentences before replacing the earlier note.</p>
+          <h2>Reopen the review after a revision</h2>
+          <p>If an editor removes the measurement to shorten the clip, revisit every item that depended on that number. The quotation may be accurate for the first cut and absent from the second. An old subtitle can still mention the width even when the new narration omits it. Keep both versions until the person responsible for the final export confirms which one was approved.</p>
+          <p>Before sending the package, ask a colleague to locate the original phrase, identify the promised result and explain the remaining uncertainty using only the handoff. If they need to ask which clip you meant, add a source identifier. If they treat an editorial suggestion as something the creator said, separate the proposed wording from the direct quotation more clearly.</p>
+        </article>
       </main>
       <Footer />
     </>

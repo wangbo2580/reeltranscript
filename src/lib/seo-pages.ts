@@ -58,7 +58,7 @@ export const BLOG_POSTS: BlogMeta[] = [
     title: "How to Convert an Instagram Reel to Text",
     description:
       "Turn a public Instagram Reel into text: the exact steps, which links work, which Reels cannot be reached, and what to do when a transcript is empty.",
-    date: "2026-06-16",
+    date: "2026-12-29",
     // Rewritten 2026-07-29 from ~257 to ~940 words and opened to indexing. The
     // original was too thin to deserve an index slot on a new domain.
     index: true,

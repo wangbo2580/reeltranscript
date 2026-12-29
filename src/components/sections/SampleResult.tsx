@@ -14,6 +14,11 @@ export function SampleResult() {
         Original example · No minutes used
       </p>
       <h2 className="mb-5 mt-2 text-3xl font-bold tracking-tight text-ink">Will the divider fit?</h2>
+      <p className="mb-3 text-sm leading-6 text-body">
+        Listen to this original recording made with synthetic speech. The draft has one deliberate
+        error. Play the second line at 00:04, correct it, then check the last instruction at 00:08.
+      </p>
+      <audio className="mb-5 w-full" aria-label="Drawer measurement practice recording" controls preload="none" src="/drawer-check.wav" />
       <div className="overflow-hidden rounded-2xl border border-line bg-surface">
         <div className="flex gap-2 border-b border-line px-3">
           {tabs.map((t) => (
@@ -46,6 +51,10 @@ export function SampleResult() {
                   </strong>{" "}
                   inches wide inside.
                 </span>
+              </p>
+              <p className="flex gap-4">
+                <span className="font-mono text-sm text-irislight">00:08</span>
+                Measure between the rails before you cut.
               </p>
               <p className="text-sm text-muted">
                 The speaker said fifteen. Correct the measurement before quoting it.

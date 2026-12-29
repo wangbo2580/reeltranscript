@@ -112,7 +112,7 @@ const TOOL_LAST_MODIFIED: Partial<Record<(typeof LAUNCH_TOOLS)[number], string>>
   "srt-to-txt": ONPAGE_BATCH_DATE,
   "vtt-to-srt": ONPAGE_BATCH_DATE,
   "srt-editor": "2026-12-23",
-  "mp3-to-text": "2026-12-26",
+  "mp3-to-text": "2026-12-29",
   "audio-extractor": "2026-12-26",
   "video-to-mp3": ONPAGE_BATCH_DATE,
   "remove-timestamps-from-transcript": ONPAGE_BATCH_DATE,
@@ -132,7 +132,7 @@ function getRoutePriority(route: string): number {
 // Only publish dates for changes we can tie to a real content or product release.
 // Do not use the current request time: that would make every crawl look like an update.
 const LAST_MODIFIED: Partial<Record<(typeof STATIC_ROUTES)[number], string>> = {
-  "/": "2026-12-27",
+  "/": "2026-12-29",
   "/tiktok-quote-finder": "2026-12-29",
   "/guides/copy-tiktok-transcript-on-phone": "2026-12-29",
   "/bilingual-subtitle-maker": "2026-12-28",
@@ -156,11 +156,11 @@ const LAST_MODIFIED: Partial<Record<(typeof STATIC_ROUTES)[number], string>> = {
   "/translate-tiktok-from-russian": ONPAGE_BATCH_DATE,
   "/tiktok-transcript-with-timestamps": "2026-12-29",
   "/tiktok-transcript-generator-alternatives": ONPAGE_BATCH_DATE,
-  "/blog": ONPAGE_BATCH_DATE,
+  "/blog": "2026-12-29",
   "/blog/how-to-get-tiktok-transcript": ONPAGE_BATCH_DATE,
-  "/blog/instagram-reel-to-text": "2026-12-21",
+  "/blog/instagram-reel-to-text": "2026-12-29",
   "/blog/transcribe-tiktok-video": "2026-10-20",
-  "/use-cases": ONPAGE_BATCH_DATE,
+  "/use-cases": "2026-12-29",
   ...Object.fromEntries(
     STATIC_ROUTES.filter((route) => route.startsWith("/use-cases/")).map((route) => [route, ONPAGE_BATCH_DATE]),
   ),
@@ -200,11 +200,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // page is noindex and must never get a sitemap entry.
   const guideEntries = [
     {
-      // Real release date: the page went live on 2026-12-09
+      // Updated the share input on December 29. Original release on 2026-12-09
       // (docs/shipsite/changes/strat-2026-12-09-dda18c2d/qa.md). The earlier
       // 2026-12-01 value predated the actual release.
       url: `${SITE.url}/reeltranscript`,
-      lastModified: "2026-12-09",
+      lastModified: "2026-12-29",
       changeFrequency: "monthly" as const,
       priority: 0.6,
     },
@@ -240,7 +240,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const toolEntries = [
     {
       url: `${SITE.url}/tools`,
-      lastModified: "2026-12-26",
+      lastModified: "2026-12-29",
       changeFrequency: "monthly" as const,
       priority: 0.7,
     },

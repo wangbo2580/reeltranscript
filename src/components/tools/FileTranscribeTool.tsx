@@ -3,7 +3,8 @@ import type { JobStage } from "@/lib/job-progress";
 import { JobWait } from "../JobWait";
 import { TranslationPanel } from "@/components/results/TranslationPanel";
 import { TRANSLATION_LANGUAGES, type TranslatedSegment } from "@/lib/translation";
-import { balances, submitMedia } from "@/lib/client-job";
+import { detectAudioKind } from "@/server/audio-validation";
+import { balances, checkPrevious, submitMedia } from "@/lib/client-job";
 
 import Link from "next/link";
 import { useRef, useState } from "react";
@@ -63,17 +64,48 @@ export function FileTranscribeTool() {
 
   const busy = status === "reading" || status === "uploading" || status === "transcribing";
 
+  const [copyHelp, setCopyHelp] = useState(false);
+  // A new upload gets a new storage key. Keep the old receipt while this
+  // component is open so reselecting the same file cannot silently resubmit it.
+  const pending = useRef(new Map<string, string>());
+
   async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-    if (!file) return;
+    if (!file || busy) return;
+    e.target.value = "";
+    const signature = JSON.stringify([file.name, file.size, file.lastModified]);
+    const previous = pending.current.get(signature);
     setError("");
+    setStatus("reading");
+    if (previous) {
+      const state = await checkPrevious(previous).catch(() => "unknown");
+      if (state === "processing" || (state !== "failed" && !window.confirm(
+        (state === "completed" ? "The previous job finished." : "The previous result is uncertain.") +
+        " Check your downloads and balance first. Start another job that may use your allowance?"
+      ))) {
+        setError(state === "processing" ? "Still processing. No new upload sent." : "No new upload sent.");
+        setStatus(result ? "done" : "error");
+        return;
+      }
+    }
+    const header = await file.slice(0, 16).arrayBuffer().catch(() => null);
+    const kind = header && detectAudioKind(new Uint8Array(header));
+    const ext = file.name.toLowerCase().match(/\.(mp3|m4a|aac|wav|ogg)$/)?.[1];
+    if (!kind || (ext && ext !== kind) || file.size > 80 * 1024 * 1024) {
+      setError(!file.size ? "That file is empty." : file.size > 80 * 1024 * 1024
+        ? "File exceeds 80 MiB. Choose a shorter recording."
+        : "Choose a valid MP3, M4A, WAV, AAC or OGG. Renaming a file does not convert it.");
+      setStatus(result ? "done" : "error");
+      return;
+    }
+    setCopyHelp(false);
+    setCopied(false);
     setResult(null);
     setFileName(file.name);
     showTranslation([]);
     message("");
     left(null);
 
-    setStatus("reading");
     const startedAt = performance.now();
     const durationSec = await readDuration(file);
     const eventContext = {
@@ -109,8 +141,10 @@ export function FileTranscribeTool() {
       setPhase("submitting");
       setStatus("transcribing");
       trackEvent("transcription_started", { ...eventContext, provider: "upload", outcome: "started" });
+      pending.current.set(signature, fileKey);
       const res = await submitMedia({ fileKey, durationSec, report: setPhase, workflowMode: "single" });
 
+      if (res.ok || res.status === 429) pending.current.delete(signature);
       if (res.status === 429) {
         const body = (await res.json().catch(() => null)) as { error?: string } | null;
         setStatus("error");
@@ -127,7 +161,9 @@ export function FileTranscribeTool() {
         return;
       }
       if (!res.ok) {
-        const body = (await res.json().catch(() => null)) as { error?: string } | null;
+        const body = (await res.json().catch(() => null)) as { error?: string; reason?: string } | null;
+        if (body?.reason !== "pending" && body?.reason !== "already_submitted" && (res.status < 500 || body?.reason))
+          pending.current.delete(signature);
         const message = body?.error || "Transcription failed. Please try another file.";
         setStatus("error");
         setError(message);
@@ -171,9 +207,11 @@ export function FileTranscribeTool() {
     }
   }
 
-  function handleCopy() {
+  async function handleCopy() {
     if (!result) return;
-    navigator.clipboard.writeText(result.transcript).then(() => {
+    try {
+      await navigator.clipboard.writeText(result.transcript);
+      setCopyHelp(false);
       setCopied(true);
       trackEvent("result_copy", {
         platform: "upload",
@@ -183,7 +221,9 @@ export function FileTranscribeTool() {
         outcome: "succeeded",
       });
       setTimeout(() => setCopied(false), 2000);
-    });
+    } catch {
+      setCopyHelp(true);
+    }
   }
 
   function handleDownloadTxt() {
@@ -308,13 +348,13 @@ export function FileTranscribeTool() {
         </p>
       </div>
 
-      {status === "error" && (
+      {error && (
         <p className="mt-3 text-sm text-red-400" role="alert">
           {error}
         </p>
       )}
 
-      {status === "done" && result && (
+      {result && (
         <div className="mt-4 rounded-xl border border-line bg-surface p-5">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs font-semibold uppercase tracking-[0.07em] text-irislight">
@@ -358,6 +398,13 @@ export function FileTranscribeTool() {
               ) : null}
             </div>
           </div>
+          {copyHelp && (
+            <div className="my-3">
+              <p role="status">Clipboard unavailable. Select the text below or download TXT.</p>
+              <textarea aria-label="Transcript for manual copy" readOnly value={result.transcript}
+                onFocus={event => event.currentTarget.select()} className="mt-2 w-full rounded bg-canvas p-3 text-body" />
+            </div>
+          )}
           <TranscriptBody
             creditJobId={result.creditJobId}
             onRevision={(transcript, timestamps) => {

@@ -214,7 +214,7 @@ export function TranscribeTool({
   const instagram = reelCaptions || pathname === "/instagram-transcript-not-working" ||
     pathname === "/instagram-transcript-generator";
   const reel = instagram ? inspectReel(url) : null;
-  const mobileShare = pathname === "/" || pathname === "/tiktok-transcript-generator";
+  const mobileShare = pathname === "/" || pathname === "/reeltranscript" || pathname === "/tiktok-transcript-generator";
   const share = mobileShare || pathname === "/instagram-transcript-generator" ? checkShare(url) : null;
   const single = share?.links.length === 1 && !share.skipped ? share.links[0] : undefined;
   const ambiguous = !!share && (share.tooLong || share.links.length > 1 || (share.links.length > 0 && share.skipped > 0));

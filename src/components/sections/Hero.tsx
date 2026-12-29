@@ -28,8 +28,7 @@ export function Hero() {
           Turn a TikTok link into an <span className="text-irislight">editable transcript</span>
         </h1>
         <p className="mx-auto mb-4 max-w-[650px] text-[15px] leading-relaxed text-body sm:text-lg">
-          Paste a public link to read what was said. Check names and numbers, then copy the text or download a
-          TXT file.
+          Use the free TikTok transcript generator with no login. Paste a public link, check the spoken words, then copy or download TXT. Up to three clips a day, five minutes each.
         </p>
         <Modes active="Transcript" />
         <div className="mx-auto max-w-[900px]">

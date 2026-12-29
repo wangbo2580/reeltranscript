@@ -103,7 +103,7 @@ Next: if a link is failing or the result came back messy, [how to transcribe a T
 `,
 
   "instagram-reel-to-text": `
-Turning a public Instagram Reel into text takes about a minute. This walks through the steps, the link formats that do and do not work, and what to do when a Reel comes back empty. The whole workflow runs through the [instagram transcript generator](/instagram-transcript-generator), which needs nothing but the public link.
+Start with a public Instagram Reel that has audible speech. This walks through the steps, the link formats that do and do not work, and what to do when a Reel comes back empty. The whole workflow runs through the [instagram transcript generator](/instagram-transcript-generator), which needs nothing but the public link.
 
 ## The quick version
 
@@ -115,7 +115,7 @@ No app to install, no Instagram login, and no account on the free tier. The spok
 
 ## Getting the link right
 
-More failures come from the link than from the audio. What works:
+Check the address before troubleshooting the audio. What works:
 
 - **A Reel link** of the form instagram.com/reel/ followed by the shortcode. This is what **Share → Copy link** gives you.
 - **A post link** of the form instagram.com/p/ followed by the shortcode, when the post is a video. Instagram serves some video posts under this path rather than /reel/.
@@ -160,7 +160,39 @@ The transcript is a starting point, not the finish line:
 
 ## Reels and TikTok are not the same job
 
-If you also work with TikTok, expect the Reel side to be slightly less reliable. TikTok exposes video metadata more consistently, which means the duration is known before transcription starts and timestamps come back more often. Instagram is the newer of the two here for exactly that reason, and we would rather say so than quietly hope you do not notice.
+Check which version of the video you have. A public Reel and its TikTok repost can be edited differently. Timestamps depend on the specific result.
+
+## Check what is actually in the Reel
+
+Consider a cooking Reel with three pieces of information. The voice says “Leave it covered until the timer rings.” A graphic flashes “Eight minutes.” The written description lists the ingredients. An accurate audio transcript can contain the first sentence and neither of the other two. If you need a complete recipe, make three labeled notes for speech, visible instructions and the description. Record where the timing came from so another person can verify it.
+
+Play the Reel with sound on before choosing a tool. Try listening without looking at the screen. If the instruction disappears, it may be printed on the video. If you can hear the instruction but the visible captions use different wording, keep the spoken version and flag the discrepancy. A missing word such as “until” can change how someone follows the recipe.
+
+## Recover a Reel shared in a message
+
+Open the original post from the conversation. Check that the video belongs to the person you expected and that the first frame matches the clip. A message can contain a link to the sender’s profile followed by a separate video address. Use the share control inside the video to get a fresh link. Keep one video address in the box and leave personal comments out.
+
+If a teammate sent you a TikTok repost, follow the platform shown in the address. Use the [TikTok transcript generator](/tiktok-transcript-generator) for that version. Copy the address before changing pages and paste it into the destination yourself. Compare the spoken opening on both versions before carrying over any quote. The repost might have a new voiceover, different music or an extra introduction.
+
+## Decide whether another attempt is useful
+
+A rejected address is a reason to inspect the link. A video that plays only under your own account is a reason to ask the owner for an authorized recording. If you have that recording, open [MP3 to text](/tools/mp3-to-text) and select the audio file. A recording with a different edit needs its own timing check. Avoid sending a private link repeatedly.
+
+When a request loses its connection, leave the page open. Use Check status without resubmitting if the button appears. A job still processing needs time. For a completed job, check your downloads, history or a copy you chose to save. A receipt can confirm completion without containing the text. An unknown status is a reason to check the original account and balance before authorizing another attempt.
+
+If the speech service explicitly reports a failed job, listen to the original again before retrying. Find a short phrase you can make out clearly. If even the clearest part is silent, follow the [Reel audio checks](/guides/instagram-reels-no-audio). If speech is clear, retry the failed link once and look for that phrase in the new text. A plan change cannot repair a service error.
+
+## Get the words off your phone
+
+For a short quote, keep the sentence that explains what the speaker was responding to. Suppose a coach says “Only on recovery days” after suggesting a shorter session. Copying the suggestion alone would give a very different training instruction. Paste both sentences into a draft note and compare the final word with the recording before sharing it.
+
+If Copy fails, use the manual selection offered with the text or download TXT. Open the downloaded document and look at the last line. A mobile preview may show only part of a long document. Search inside the saved file for a word near the end before concluding the transcript is incomplete. A clipboard failure does not require another transcription.
+
+## When subtitles are missing
+
+Read the result in text view first. If no timed segments are available, keep the words and create cue boundaries while listening in your editor. If segments are present, check the first cue against the first spoken sound. Some Reels begin with several seconds of action before anyone talks. Forcing the first cue to zero can show the answer before viewers see the question.
+
+If a subtitle download fails after you receive a transcript, save the TXT immediately and keep the tab open. Check whether the export requires account access or whether a timed result is missing. Retry only the export when its conditions are satisfied. A working caption file should open in the intended editor, display accented names correctly and clear after the final spoken line.
 
 ## Accuracy and rights
 
@@ -182,10 +214,10 @@ No. Following it lets you see it in your own logged-in session; it does not make
 No. Stories are a different object with a short lifetime and are not reachable by link.
 
 **Will the creator know?**
-No. Reading a public link is not an interaction and generates no view, like, or notification from you.
+The tool does not need your Instagram credentials. We cannot verify how Instagram records access to public media.
 
 **Can I get subtitles with timestamps?**
-Timestamped .srt export is a Pro feature, and it is offered only when the transcription step actually returns reliable segment times for that clip — we would rather withhold it than hand you timings that are wrong.
+With available segment times, eligible minute credits or Pro can unlock SRT export. Check the timing against your clip.
 
 **How long can a Reel be?**
 Five minutes on the free tier, up to 60 minutes on Pro.

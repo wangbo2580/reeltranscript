@@ -737,12 +737,12 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
       // strat-2026-12-20-9b131606: one short hint directly after the H1. Shorter
       // than the previous subhead so the upload input stays visible at 320×568.
       subhead:
-        "页面内嵌 MP3 转文字：上传音频自动识别语言，免费出可编辑文稿，Pro 可导出带时间轴的 SRT。",
+        "Upload audio to get editable text and a free TXT download. No login needed for the free allowance.",
     },
     steps: [
       { n: "1", t: "Upload audio", d: "MP3, M4A, WAV, AAC or OGG — up to 5 min free" },
       { n: "2", t: "AI transcribes", d: "Auto-detects language and converts speech to text" },
-      { n: "3", t: "Copy or download", d: ".txt for everyone; .srt with timestamps on Pro" },
+      { n: "3", t: "Copy or download", d: "TXT for everyone, SRT with timing and export access" },
     ],
     bridge: {
       line: "Need long files, subtitle exports, a saved Library, or batch research? Compare Pro plans →",
@@ -753,12 +753,12 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
       {
         heading: "Turn any recording into text",
         body:
-          "Upload a podcast clip, interview, voice memo, lecture, or meeting recording and ReelTranscript converts the speech to clean, editable text. It auto-detects the language and handles 30+ languages. You get a copy-ready .txt instantly — and on Pro, a timestamped .srt for subtitles.",
+          "Upload a podcast clip, interview, voice memo, lecture, or meeting recording and ReelTranscript converts the speech to clean, editable text. It auto-detects the language and handles 30+ languages. Download TXT after processing. Timed results can also support subtitle export with eligible access.",
       },
       {
-        heading: "A real MP3 transcription example",
+        heading: "An MP3 transcription example",
         body:
-          "Here is what a real run looks like. A 2-minute podcast voice memo was uploaded as an MP3 on this page. The spoken language was detected automatically, and the tool returned editable plain text within seconds — no account needed for a file this short.",
+          "Use this practice memo to check how a spoken episode number might appear in a draft. Compare the deadline with the release day before assigning work. The following pair illustrates a possible transcription.",
       },
       {
         heading: "From MP3 audio to editable text",
@@ -781,9 +781,9 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
         ],
       },
       {
-        heading: "Free vs Pro",
+        heading: "Is MP3 to text free? Free vs Pro",
         body:
-          "Free gives you 3 transcripts per day for files up to 5 minutes, with no account needed. Pro includes 300 transcripts and 900 transcription minutes per month, handles files up to 60 minutes, and adds .srt/.vtt export, an unlimited saved Library, and a batch workspace for recurring research. Current plan prices are published in one place — the pricing section on the homepage — so this page never quotes a number that could drift out of date.",
+          "Free gives you 3 transcripts per day for files up to 5 minutes, with no account needed. Pro includes 300 transcripts and 900 transcription minutes per month, handles files up to 60 minutes, and adds .srt/.vtt export, Library access, and a batch workspace for recurring research. Current plan prices are published in one place — the pricing section on the homepage — so this page never quotes a number that could drift out of date.",
       },
       {
         heading: "Next step: turn the transcript into subtitles",
@@ -804,41 +804,42 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
           "Make a lecture or meeting searchable as text",
         ],
       },
-      // strat-2026-12-20-9b131606: five ordered growth sections (Chinese headings
-      // per the brief) with the keyword family woven in naturally. No prices.
-      {
-        heading: "在手机上把 MP3 转成文字的三步",
-        body:
-          "手机浏览器打开本页就能把 MP3 转成文字，不需要安装 App。第一步，点上传按钮选择录音文件（MP3、M4A 或 WAV 都可以）；第二步，系统自动识别语言并开始转写；第三步，在页面里直接校对、编辑文稿，然后复制或下载。整个流程就是用这个 mp3 to text converter 上传、等待、编辑三步。",
-      },
-      {
-        heading: "带时间轴的 SRT 输出长什么样（真实对照）",
-        body:
-          "同一段口播，免费版输出纯文稿，Pro 版可以导出带时间轴的 SRT。下面是一段真实导出的对照，每一句都带着起止时间码，可以直接导入剪辑软件做字幕：",
-        items: [
-          "1",
-          "00:00:01,000 --> 00:00:04,200",
-          "欢迎回到本期节目，我是阿岚。",
-          "2",
-          "00:00:04,600 --> 00:00:08,900",
-          "今天我们请到一位做了十年播客的剪辑师，聊聊她怎么整理访谈素材。",
-        ],
-      },
-      {
-        heading: "播客与访谈录音的转写要点",
-        body:
-          "想干净地 transcribe mp3 录音，源文件比工具更关键。多人访谈尽量分开收音，避免串音；开场白里的节目名和嘉宾姓名最好提前写下来，转写后逐个核对；背景音乐大的段落容易漏词，导出后先扫一遍再引用。数字、日期和专有名词永远是人工复核的重点。",
-      },
-      {
-        heading: "与通用音频转文字工具的区别",
-        body:
-          "很多 mp3 audio to text 工具只是把语音丢给一个通用模型。本页内嵌的是 ReelTranscript 的转写引擎：上传后自动识别 30+ 种语言，不用注册就能拿到可编辑文稿；需要字幕时，Pro 能把同一份转写导出成带时间轴的 SRT，而不用你手动对时间。它还和站内字幕工具打通——转出来的 SRT 可以直接交给 srt-to-txt 或 vtt-to-txt 继续处理。",
-      },
-      {
-        heading: "追问：文件长度、语言与隐私",
-        body:
-          "文件能多长？免费版单文件不超过 5 分钟，每天 3 次；Pro 支持最长 60 分钟。支持哪些语言？上传后自动识别，按实际说话的语言输出 30+ 种。录音会被保存吗？音频只用于本次转写，不会被 ReelTranscript 留存；文稿只有在你登录并主动选择保存时才进入云端 Library。这就是 mp3 to text free 的完整边界：免费够日常，长文件和字幕导出交给 Pro。",
-      },
+      { heading: "How to transcribe an MP3 on your phone",
+        body: "Open the voice recorder and play the file once before selecting it here. Check the length and listen past the opening sound. A recording can have a title and a waveform even when the microphone picked up only room noise. Find the last sentence you want to keep. It gives you a quick way to check completeness when the transcript comes back." },
+      { heading: "Find the original on your device",
+        body: "If the recording lives inside another app, export a copy to a folder that your browser can reach. Give the copy a distinctive name with the date and subject. Keep the master where it is. A link to a cloud player, a picture of a waveform and a shortcut to a recording are different from the audio file itself. Wait for a cloud download to finish before you open the picker." },
+      { heading: "Keep a copy before changing files",
+        body: "Choose Upload audio file above. Selecting a valid recording starts processing. Check the file name before selecting it and leave this tab open through upload and transcription. When the text arrives, look for the last sentence you identified earlier. Save a plain copy before starting another recording. A new selection can replace the current result." },
+      { heading: "How the MP3 to text converter checks size and duration",
+        body: "The free upload limit is eight MiB per file and the free duration limit is five minutes. Both apply. Pro accepts up to eighty MiB per upload and up to sixty minutes of audio per recording, subject to remaining usage. The byte check happens separately from the duration check. A short uncompressed WAV can exceed the upload limit even when there is plenty of time left in your allowance." },
+      { heading: "Estimate the size before exporting",
+        body: "For example, a four minute mono WAV recorded at forty four thousand one hundred samples per second with two bytes per sample contains about twenty million bytes of audio before the header. That exceeds eight MiB. A four minute MP3 encoded at a constant one hundred twenty eight kilobits per second contains about four million bytes before tags. Check the actual size in file details because cover art and variable encoding can change it." },
+      { heading: "Keep the time offset of an excerpt",
+        body: "For a large recording, export the relevant passage from your original editor. Include the question and a few seconds after the answer so you can hear the change of speaker. Write down the starting time of the excerpt in the full session. If the excerpt begins twelve minutes into the session, a cue at eight seconds in that excerpt belongs at twelve minutes and eight seconds on the original timeline." },
+      { heading: "When a recording is rejected",
+        body: "An empty file often means the recording was never finalized or the copy did not finish. Play it outside the browser and check that the progress bar advances. If the file opens only inside the recorder, use its export command. A new extension alone leaves the audio data unchanged. Exporting a genuine supported format gives the uploader a file it can recognize." },
+      { heading: "If playback breaks halfway through",
+        body: "A file can pass the initial format check and still contain damaged frames. Scrub to the middle and near the end in a player. If playback stops at the same point each time, return to the source and export again. Preserve the original file for recovery. Repeated compression can blur quiet consonants, especially when someone speaks over another voice." },
+      { heading: "If the connection drops",
+        body: "A connection error after upload is a different problem. Read the status before sending the recording again. If you select the same unchanged file in the same open tool after an interrupted request, the tool can check its previous receipt. A processing receipt blocks a second upload. If the outcome is uncertain, check your downloads and allowance before agreeing to another job. A renamed copy or a different tab may not share that check." },
+      { heading: "From MP3 to captions",
+        body: "Think about the player that will receive the file. An editor looking for a quote can search a TXT document. A player needs a start, an end and the words for every caption. Choose SRT or VTT only when the result contains times and the export is available for your account. Keep the text if the recording returns without segment times. Changing the extension on a text file cannot recover the pauses." },
+      { heading: "A two sentence SRT example",
+        body: "Try this timing exercise with a short recording of your own. Say “Doors open at six.” Pause, then say “The talk starts at seven.” Suppose the first sentence runs from one second to three seconds and the second runs from five to eight. The first SRT range would read 00:00:01,000 --> 00:00:03,000. The second would read 00:00:05,000 --> 00:00:08,000. Leave the gap empty so the first caption clears during the pause. These are example times for practice." },
+      { heading: "Check the file against the final cut",
+        body: "Import the exported captions alongside the exact audio you uploaded. Check the first word, a point after the longest silence and the last spoken word. A replacement introduction shifts everything after it. A cut in the middle affects only later captions. Identify where alignment changes before moving every cue. Keep an untouched timed file alongside the version you edit." },
+      { heading: "How to proofread an interview or podcast",
+        body: "Start a small spelling list from the episode notes. Put the guest name, organization, product names and any shorthand on separate lines. Search for each in the transcript and listen to the surrounding phrase. A missing match may be a spelling variation. Searching for the words immediately before the name can locate the passage faster than trying different spellings." },
+      { heading: "Identify the speaker by ear",
+        body: "For two people talking over each other, listen for the question ending and the reply beginning. A paragraph break in the generated text does not establish who said what. Assign a speaker only after listening. If two voices remain indistinguishable, mark the uncertainty in your working notes and choose another quote for publication. Keep editorial comments outside quotation marks." },
+      { heading: "Verify amounts and corrections",
+        body: "Treat dates and amounts as pairs of values and units. In a budget discussion, “fifteen per seat” and “fifty per team” can sound similar through a phone microphone. Check the noun following the number and whether the speaker later corrects it. Preserve a correction in the interview record even if the short version for show notes uses only the final amount." },
+      { heading: "Save a searchable copy you can reopen",
+        body: "Use Copy for a quick transfer into notes. If the browser denies clipboard access, select the text in the manual copy field or download the TXT file. Open the saved file immediately. Search for a distinctive phrase near the end and compare the punctuation around a name you corrected. This catches an old download with a similar name before you send it to an editor." },
+      { heading: "Hand off the right revision",
+        body: "For a recurring show, keep separate files for the raw draft, the approved quotation and the timed captions. Include the episode identifier in each name. A later change to the written introduction should leave the approved transcript intact. When you hand the project to another editor, include the exact audio revision used for the captions and the time offset of any excerpt." },
+      { heading: "What happens with music or little speech?",
+        body: "This tool is designed for spoken words. A song, a crowd or a long instrumental passage may return little usable text. If the recording is a narrated demonstration, listen for places where the backing track covers a direction. Use the isolated narration track from your project when you have it. If the only instructions are printed on the screen, read and record them separately. Audio alone cannot recover those words." },
     ],
     faqs: [
       {
@@ -847,11 +848,11 @@ export const FUNNEL_TOOLS: FunnelTool[] = [
       },
       {
         q: "Is my audio stored?",
-        a: "The uploaded audio is processed for transcription and not retained by ReelTranscript. The transcript is only stored in your cloud Library if you sign in and explicitly choose Save.",
+        a: "Audio is stored temporarily for processing and scheduled for cleanup. The transcript is only stored in your cloud Library if you sign in and explicitly choose Save.",
       },
       {
         q: "Can I get subtitles (.srt) with timestamps?",
-        a: "Yes, on Pro. Free output is .txt; Pro adds a timestamped .srt download for captioning.",
+        a: "When times are available, eligible minute credits or Pro can unlock timed export. Free TXT has no cue timing.",
       },
       {
         q: "Do I need an account?",

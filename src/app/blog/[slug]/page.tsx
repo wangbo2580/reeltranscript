@@ -82,12 +82,22 @@ export default async function BlogPostPage({ params }: Params) {
         ) : null}
 
         {slug === "instagram-reel-to-text" && (
+          <>
+        <aside className="mx-auto my-5 max-w-3xl rounded-xl border border-line bg-surface p-4 text-sm leading-6 text-body">
+          <p>For speech, use the public Reel link. For the written description, copy the caption from the post. For a recording you have permission to use, choose the file option.</p>
+          <div className="mt-2 flex flex-wrap gap-x-5 font-semibold text-irislight underline underline-offset-4">
+            <Link className="inline-flex min-h-11 items-center" href="/instagram-transcript-generator">Turn a Reel into text</Link>
+            <Link className="inline-flex min-h-11 items-center" href="/tiktok-transcript-generator">Transcribe a TikTok instead</Link>
+            <Link className="inline-flex min-h-11 items-center" href="/tools/mp3-to-text">Use your own audio</Link>
+          </div>
+        </aside>
           <p className="mb-6 rounded-xl border border-line bg-surface p-4 text-body">
             Copied a share message on your phone?{" "}
             <Link className="text-irislight underline" href="/instagram-transcript-not-working">
               Check the Reel link before retrying
             </Link>.
           </p>
+          </>
         )}
         <article className="legal-prose">
           <Markdown source={body} />

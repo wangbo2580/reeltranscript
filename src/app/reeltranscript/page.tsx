@@ -164,7 +164,7 @@ export default function ReelTranscriptGuidePage() {
       <SeoLanding
         h1="Reeltranscript"
         h1Accent="— Turn Instagram Reels Into Text"
-        subhead="Searchers for reeltranscript want the words out of a Reel or short video. This guide explains what a reel transcript is, walks through the three steps, shows an example result, and compares the free limits with Pro."
+        subhead="Paste one public Reel or TikTok share message. Check the address, turn the speech into editable text and download TXT. Start free without signing in."
         placeholder="https://www.instagram.com/reel/..."
         platform="Instagram"
         currentSlug={PATH}
@@ -311,6 +311,27 @@ export default function ReelTranscriptGuidePage() {
           .
         </p>
 
+        <section>
+          <h2>Did someone send you a Reel in a message?</h2>
+          <p>Try pasting the message you received into the box above. Read the address that appears before you start. When a single supported Instagram Reel or TikTok video is recognized, the preview helps you check the destination without sending the surrounding conversation for transcription. Take a moment to compare the video identifier with the link in the original message.</p>
+          <p>If the message includes two posts, choose one. A common example is a friend sending the original tutorial followed by a shorter version from another account. Open both in the app and look for the particular demonstration you remember. Copy the address from that post. If both versions matter, save a note for each so you can compare the wording later.</p>
+          <p>A profile can show the right person and the wrong video. On a profile grid, open the individual Reel, find the share control inside it and copy that address. If the link still opens a collection, return to the sender and ask which item contains the line. For a public post that stops opening outside your account, use the <Link href="/instagram-transcript-not-working">Reel troubleshooting steps</Link>.</p>
+          <h2>Find a useful sentence in the example above</h2>
+          <p>Imagine the person reviewing the customer question example asks where the idea for the opening comes from. The first line explains the old problem. The second describes a habit. The third tells you which part of the conversation becomes the opening. A search for the word “opening” takes you closer to the answer than a search for “customer” alone.</p>
+          <p>Copy the third sentence into your working note. Then read it with the previous sentence attached. The extra context explains what the speaker saves and how they use it. When you work with a real Reel, replay those sentences together to check the quotation. If the speaker gives a qualification in the next breath, keep that part too.</p>
+          <p>For practice with a playable recording, open the <Link href="/#example">measurement exercise</Link>. Compare the number in the draft with the number you hear. Correct the line before copying it. Go back to the audio and listen for the final action. A transcript can contain a perfectly spelled measurement while omitting the instruction that makes it useful.</p>
+          <h2>What should you keep from a Reel?</h2>
+          <p>For a personal reminder, start with one sentence that names the action and the condition for doing it. Add enough information to find the source again. A saved note that says “leave it for ten minutes” can be difficult to interpret a week later. Write the object of the instruction next to the quotation if the speaker identifies it only by pointing.</p>
+          <p>For an interview, preserve the question as well as the reply. Put your own explanation on a new line. Listen for a change in voice before assigning a name. A reaction clip can switch between the original speaker and a commentator with very little silence. The account that published the clip may belong to neither person.</p>
+          <p>For a caption project, decide which recording you will edit. An exported draft on your phone may start with a countdown that the public Reel omits. Match the first spoken word and the last one to the intended cut. If the words match but the times differ, keep the text and realign the captions against the version you plan to deliver.</p>
+          <h2>When the copy looks shorter than the video</h2>
+          <p>Play the beginning of the video without looking at the screen. If you hear music followed by a spoken sentence, the transcript can start later than the title card. Look at the end as well. A closing card can give a website or an offer in writing after the narration stops. Keep those visual details in a separate note for the editor.</p>
+          <p>If an audible passage is missing, identify the words on either side of it. Search for those words in the saved document. A narrow preview can hide several lines below a scroll area. If both phrases appear next to each other and you can still hear another sentence between them, review the original manually and mark where you supplied the correction.</p>
+          <h2>Check your result before using another attempt</h2>
+          <p>An error before the video is recognized calls for a link check. An interruption after processing begins calls for a status check. If the status control appears, use it before resubmitting. A pending job can still finish. When a completed request is reported, look for a saved copy on the device or in the Library if you chose to save it. A status message alone does not reconstruct a lost document.</p>
+          <p>If the words are already on screen, save them first. Download TXT and open the file in your notes app. Search for the last phrase you reviewed. If your phone blocks the clipboard, select the manual copy field or use the downloaded document. Starting again cannot grant browser clipboard permission.</p>
+          <p>Keep the source language version while you prepare a translation or a shorter summary. A phrase that works as a heading may omit the condition that matters most to your reader. Put the original line beside the edited one for review, then label which version you intend to publish. This gives the next person a way to check the decision without repeating the transcription.</p>
+        </section>
         <h2>Related tool guides</h2>
         <ul>
           <li>

@@ -17,7 +17,7 @@ import { safeJsonLd } from "@/lib/json-ld";
 
 import { HOME_FAQ } from "@/lib/home-faq";
 
-const title = "Free TikTok Transcript Generator | ReelTranscript";
+const title = "Free TikTok Transcript Generator — No Login | ReelTranscript";
 const description =
   "Paste a public TikTok link to get editable text. Check the spoken words, copy a quote or download the transcript as a TXT file.";
 export const metadata = {
@@ -117,7 +117,7 @@ export default function HomePage() {
             Or transcribe an uploaded file
           </h2>
           <p className="mx-auto mt-3 max-w-xl text-center text-[15px] leading-[1.7] text-body">
-            No link? Upload an MP3, M4A, WAV, AAC, or OGG recording and get the same transcript with TXT
+            No link? Use <Link href="/tools/mp3-to-text" className="font-semibold text-irislight underline">MP3 to text</Link> for file limits and caption options, or upload an MP3, M4A, WAV, AAC, or OGG recording and get the same transcript with TXT
             export — SRT/VTT subtitles unlock with minute credits or Pro. Free: 3 transcripts a day, up to 5
             minutes each. Have a video file?{" "}
             <Link href="/tools/audio-extractor" className="font-semibold text-irislight hover:underline">
@@ -131,6 +131,9 @@ export default function HomePage() {
         </section>
         <Divider />
         <article className="legal-prose mx-auto max-w-3xl px-5 py-12">
+        <h2>What makes a real transcript?</h2>
+        <p>A real transcript follows the words you can hear in a particular recording. In the drawer example above, replay the second sentence at four seconds and compare the measurement with the first draft. The last line gives a different instruction. If your copy ends at the measurement, you have lost the step that tells you where to put the tape.</p>
+        <p>For your own clip, compare the opening, a number in the middle and the final spoken phrase with the original. The <Link href="/tiktok-video-to-text-converter">TikTok video to text converter</Link> is useful for a plain copy. For captions, check the segment times in the <Link href="/tiktok-video-transcript-generator">TikTok video transcript generator</Link>. A result can contain all the words without any times. Keep that TXT even when a timed export is unavailable.</p>
         <h2>Get the right words from a shared video</h2>
         <p>Start by deciding what you want to keep. If a friend sent a clip with a useful instruction, the important part may be a ten second explanation near the end. If you are studying an interview, the question immediately before an answer may be just as important as the answer itself. A complete transcript lets you find that moment without dragging a playhead back and forth on a small phone screen.</p>
         <p>Copy the share message into the first box. For a recognized TikTok video link, check the address shown below the controls. The message may include a recommendation from the sender, spaces and tracking parameters. The preview lets you see the address that will go to transcription. You can change your mind and clear the field before submitting. If you have two different clips in the same message, choose one first. The <Link href="/tiktok-link-checker">TikTok link checker</Link> can help you separate them.</p>
