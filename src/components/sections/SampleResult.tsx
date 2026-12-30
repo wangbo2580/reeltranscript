@@ -1,8 +1,35 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createTrial } from "@/lib/studio";
 import { trackEvent } from "@/lib/analytics";
 export function SampleResult() {
+  const player = useRef<HTMLAudioElement>(null);
+  useEffect(() => {
+    const audio = player.current;
+    if (!audio || !("IntersectionObserver" in window)) return;
+    // The production asset endpoint may ignore byte ranges. A local object URL
+    // lets the native timeline seek without restarting the current playback.
+    const controller = new AbortController();
+    let objectUrl: string | undefined;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      void fetch("/drawer-check.wav", { signal: controller.signal })
+        .then(response => response.ok ? response.blob() : null)
+        .then(blob => {
+          if (!blob?.size || controller.signal.aborted || !audio.paused || audio.currentTime !== 0) return;
+          objectUrl = URL.createObjectURL(blob);
+          audio.src = objectUrl;
+        })
+        .catch(() => { /* Keep the original URL for sequential playback. */ });
+    }, { rootMargin: "300px" });
+    observer.observe(audio);
+    return () => {
+      observer.disconnect();
+      controller.abort();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, []);
   const [mode, pick] = useState("Transcript");
   const [revised, edit] = useState(false);
   const [notice, say] = useState("");
@@ -18,7 +45,7 @@ export function SampleResult() {
         Listen to this original recording made with synthetic speech. The draft has one deliberate
         error. Play the second line at 00:04, correct it, then check the last instruction at 00:08.
       </p>
-      <audio className="mb-5 w-full" aria-label="Drawer measurement practice recording" controls preload="none" src="/drawer-check.wav" />
+      <audio ref={player} className="mb-5 w-full" aria-label="Drawer measurement practice recording" controls preload="none" src="/drawer-check.wav" />
       <div className="overflow-hidden rounded-2xl border border-line bg-surface">
         <div className="flex gap-2 border-b border-line px-3">
           {tabs.map((t) => (

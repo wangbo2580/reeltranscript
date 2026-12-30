@@ -32,6 +32,26 @@ describe("batch evidence exports", () => {
     expect(csv).toContain('"error","Video is private."');
   });
 
+  it("keeps source context, escaped notes and unfinished rows without inventing timing", () => {
+    const collected = "2026-12-30T03:04:00Z";
+    const input: BatchReportRow[] = [
+      { ...rows[0], collected, transcript: " =1+1", analysis: {
+        ...analysis, proof: { text: "A | B <tag>", method: "manual" },
+      } },
+      { url: "https://example.org/clip(2)", status: "queued" },
+    ];
+    const csv = buildEvidenceCsv(input);
+    expect(csv).toContain("hook_segment_number");
+    expect(csv).toContain('"\' =1+1"');
+    expect(csv).toContain('"' + collected + '","1","2"');
+    const brief = buildEvidenceMarkdown({ rows: input, title: "Notes\n# attach", tags: [], repeatedHookTerms: [] });
+    expect(brief).toContain(collected);
+    expect(brief).toContain("Pending or incomplete: 1");
+    expect(brief).toContain("A \\| B \\<tag\\> [manually reviewed]");
+    expect(brief).toContain("clip%282%29");
+    expect(brief).not.toContain("\n# attach");
+  });
+
   it("builds an auditable Markdown report", () => {
     const markdown = buildEvidenceMarkdown({
       rows,

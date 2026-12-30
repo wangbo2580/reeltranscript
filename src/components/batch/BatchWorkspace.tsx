@@ -814,6 +814,7 @@ export function BatchWorkspace() {
             <h2 className="text-lg font-bold text-ink">Message evidence matrix</h2>
             <p className="mt-1 text-xs text-muted">
               Trace every draft field to source text; missing and failed evidence stays visible.
+              Both exports include collection time when available. Use the CSV segment numbers to check the client brief.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">

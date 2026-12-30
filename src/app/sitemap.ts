@@ -132,7 +132,7 @@ function getRoutePriority(route: string): number {
 // Only publish dates for changes we can tie to a real content or product release.
 // Do not use the current request time: that would make every crawl look like an update.
 const LAST_MODIFIED: Partial<Record<(typeof STATIC_ROUTES)[number], string>> = {
-  "/": "2026-12-29",
+  "/": "2026-12-30",
   "/tiktok-quote-finder": "2026-12-29",
   "/guides/copy-tiktok-transcript-on-phone": "2026-12-29",
   "/bilingual-subtitle-maker": "2026-12-28",
@@ -141,7 +141,7 @@ const LAST_MODIFIED: Partial<Record<(typeof STATIC_ROUTES)[number], string>> = {
   "/subtitle-reading-speed": "2026-12-27",
   "/tiktok-link-checker": "2026-12-23",
   "/subtitle-validator": "2026-12-23",
-  "/video-to-srt": "2026-12-26",
+  "/video-to-srt": "2026-12-30",
   "/guides/instagram-reels-no-audio": "2026-12-26",
   "/instagram-reel-translator": "2026-12-22",
   "/tiktok-caption-extractor": "2026-12-22",
@@ -154,7 +154,7 @@ const LAST_MODIFIED: Partial<Record<(typeof STATIC_ROUTES)[number], string>> = {
   "/tiktok-transcript-api": ONPAGE_BATCH_DATE,
   "/translate-tiktok-video-to-english": "2026-12-28",
   "/translate-tiktok-from-russian": ONPAGE_BATCH_DATE,
-  "/tiktok-transcript-with-timestamps": "2026-12-29",
+  "/tiktok-transcript-with-timestamps": "2026-12-30",
   "/tiktok-transcript-generator-alternatives": ONPAGE_BATCH_DATE,
   "/blog": "2026-12-29",
   "/blog/how-to-get-tiktok-transcript": ONPAGE_BATCH_DATE,
@@ -343,7 +343,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const batchEntry = {
     url: SITE.url + "/batch",
-    lastModified: "2026-12-29",
+    lastModified: "2026-12-30",
     changeFrequency: "monthly" as const,
     priority: 0.5,
   };

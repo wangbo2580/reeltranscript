@@ -3,6 +3,7 @@ import { formatTimestamp } from "@/lib/time";
 
 export type BatchReportRow = {
   url: string;
+  collected?: string;
   status: "queued" | "working" | "done" | "error";
   transcript?: string;
   language?: string;
@@ -24,11 +25,21 @@ function evidenceCell(evidence: ScriptEvidence | undefined): string {
   if (!evidence) return "Not available";
   const time = evidenceTime(evidence);
   const method = evidence.method === "manual" ? "manually reviewed" : evidence.method;
-  return `${evidence.text}${time ? ` [${time}; ${method}]` : ` [${method}]`}`;
+  return `${markdownCell(evidence.text)}${time ? ` [${time}; ${method}]` : ` [${method}]`}`;
 }
 
 function markdownCell(value: string): string {
-  return value.replaceAll("|", "\\|").replaceAll("\n", " ");
+  return value.replace(/[\r\n]+/g, " ").replace(/[\\|\x60*_{}[\]<>!~]/g, "\\$&");
+}
+
+function sourceLink(url: string) {
+  try {
+    const source = new URL(url);
+    if (source.protocol === "https:") {
+      return "[Open source](" + source.href.replace(/[()|]/g, char => "%" + char.charCodeAt(0).toString(16)) + ")";
+    }
+  } catch { /* Show invalid entries as text. */ }
+  return markdownCell(url);
 }
 
 export function buildEvidenceCsv(rows: BatchReportRow[]): string {
@@ -39,6 +50,8 @@ export function buildEvidenceCsv(rows: BatchReportRow[]): string {
     "language",
     ...SECTION_KEYS.flatMap((key) => [`${key}_text`, `${key}_timestamp`, `${key}_evidence_state`]),
     "transcript",
+    "collected_at_utc",
+    ...SECTION_KEYS.flatMap((key) => [key + "_segment_number", key + "_end_seconds"]),
   ];
   const lines = rows.map((row) => {
     const values = [row.url, row.status, row.error ?? "", row.language ?? ""];
@@ -46,7 +59,11 @@ export function buildEvidenceCsv(rows: BatchReportRow[]): string {
       const evidence = row.analysis?.[key];
       values.push(evidence?.text ?? "", evidenceTime(evidence), evidence?.method ?? "missing");
     }
-    values.push(row.transcript ?? "");
+    values.push(row.transcript ?? "", row.collected ?? "");
+    for (const key of SECTION_KEYS) {
+      const item = row.analysis?.[key];
+      values.push(item?.segmentIndex == null ? "" : String(item.segmentIndex + 1), String(item?.end ?? ""));
+    }
     return values.map(csvCell).join(",");
   });
   return [header.join(","), ...lines].join("\n");
@@ -65,6 +82,7 @@ export function buildEvidenceMarkdown({
 }): string {
   const completed = rows.filter((row) => row.status === "done" && row.analysis && row.transcript);
   const failed = rows.filter((row) => row.status === "error");
+  const pending = rows.filter(row => !completed.includes(row) && row.status !== "error");
   const matched = completed.reduce(
     (sum, row) => sum + Object.values(row.analysis!).filter((item) => item.method !== "unresolved").length,
     0,
@@ -73,31 +91,33 @@ export function buildEvidenceMarkdown({
     ? Math.round((matched / (completed.length * SECTION_KEYS.length)) * 100)
     : 0;
   const lines = [
-    `# ${title}`,
+    `# ${markdownCell(title)}`,
     "",
     "## Audit summary",
     "",
     `- Sources submitted: ${rows.length}`,
     `- Completed: ${completed.length}`,
     `- Failed or unavailable: ${failed.length}`,
+    `- Pending or incomplete: ${pending.length}`,
     `- Evidence coverage: ${coverage}% of the five review fields`,
-    `- Repeated hook terms: ${repeatedHookTerms.length ? repeatedHookTerms.join(", ") : "none found in at least two hooks"}`,
-    ...(tags.length ? [`- Project tags: ${tags.join(", ")}`] : []),
+    `- Repeated hook terms: ${repeatedHookTerms.length ? repeatedHookTerms.map(markdownCell).join(", ") : "none found in at least two hooks"}`,
+    ...(tags.length ? [`- Project tags: ${tags.map(markdownCell).join(", ")}`] : []),
     "",
     "## Evidence matrix",
+    "",
+    "Times in the source column record collection in UTC, not publication. Segment numbers in the CSV start at one.",
     "",
     "| Source | Hook | Audience pain | Offer / solution | Proof | CTA |",
     "|---|---|---|---|---|---|",
     ...completed.map((row) =>
       [
-        `[Open source](${row.url})`,
+        sourceLink(row.url) + " · " + markdownCell(row.collected || "collection time unavailable"),
         evidenceCell(row.analysis!.hook),
         evidenceCell(row.analysis!.problem),
         evidenceCell(row.analysis!.solution),
         evidenceCell(row.analysis!.proof),
         evidenceCell(row.analysis!.cta),
       ]
-        .map(markdownCell)
         .join(" | ")
         .replace(/^/, "| ")
         .concat(" |"),
@@ -106,8 +126,10 @@ export function buildEvidenceMarkdown({
     "## Failed or unavailable sources",
     "",
     ...(failed.length
-      ? failed.map((row) => `- ${row.url} — ${row.error || "No result returned"}`)
+      ? failed.map((row) => `- ${sourceLink(row.url)} — ${markdownCell(row.error || "No result returned")}`)
       : ["- None"]),
+    "",
+    ...pending.map(row => "- Pending or incomplete · " + sourceLink(row.url)),
     "",
     "## Evidence boundary",
     "",

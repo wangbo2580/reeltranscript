@@ -1435,6 +1435,22 @@ export function TranscribeTool({
               {auth.authenticated && <Link className="text-irislight underline" href="/library">Open Library</Link>}
             </div>
           )}
+          {pathname === "/" && unconfirmed && (
+            <p className="mt-2 text-sm text-body">
+              Keep this tab open and check the existing request above. If it stays pending, use
+              Feedback with the approximate time and platform. Leave out private links and recordings.
+            </p>
+          )}
+          {pathname === "/" && technicalRecovery && !unconfirmed && (
+            <p className="mt-2 text-sm text-body">
+              {technicalRecovery === "provider_task_failed"
+                ? "Speech recognition stopped. Play the clip and listen for clear speech before trying again. Upgrading cannot repair this attempt."
+                : technicalRecovery === "provider_download_failed"
+                  ? "The media download failed. Check that the full clip plays while signed out."
+                  : "The connection was interrupted. Check for a saved result before sending another request."}{" "}
+              <Link className="underline" href="/tiktok-link-checker">Check a TikTok URL without transcribing</Link>
+            </p>
+          )}
           {pathname === "/instagram-transcript-generator" && technicalRecovery && (
             <p className="mt-2 text-sm text-body">
               {technicalRecovery==="provider_task_failed" && <strong>The speech service could not finish this task. Changing your plan will not repair this attempt. </strong>}
@@ -1475,7 +1491,7 @@ export function TranscribeTool({
               </div>
             </div>
           ) : null}
-          {technicalRecovery ? (
+          {technicalRecovery && !(pathname === "/" && unconfirmed) ? (
             <div className="mt-3 rounded-xl border border-line bg-surface p-4 text-left">
               <p className="text-sm font-semibold text-ink">Need another way to get the transcript?</p>
               <p className="mt-1 text-xs leading-5 text-muted">

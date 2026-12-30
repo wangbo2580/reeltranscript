@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { TimingCheck } from "@/components/tools/TimingCheck";
 import { SeoLanding } from "@/components/sections/SeoLanding";
 import { safeJsonLd } from "@/lib/json-ld";
 import { SITE } from "@/lib/site";
@@ -42,6 +43,7 @@ export default function TikTokTranscriptWithTimestampsPage() {
         defaultViewMode="timestamped"
         relatedHrefs={["/", "/tiktok-subtitle-downloader", "/use-cases/tiktok-transcript-for-ugc-agencies", "/use-cases/tiktok-transcript-for-research", "/tools/remove-timestamps-from-transcript"]}
       >
+        <TimingCheck />
         <h2>Use timestamps to return to the evidence</h2>
         <p>
           Plain text is convenient for reading, but it hides where a statement appears. A timestamped transcript keeps each segment attached to a moment in the source video. That is useful for checking names, locating a hook, preparing edit notes, reviewing a claim, or showing a teammate which line needs attention.

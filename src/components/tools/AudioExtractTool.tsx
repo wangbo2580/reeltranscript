@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { FFmpeg as FFmpegInstance } from "@ffmpeg/ffmpeg";
 import { failureCategory, trackEvent } from "@/lib/analytics";
+import { TimingCheck } from "@/components/tools/TimingCheck";
 import { ToolBridge } from "@/components/tools/ToolBridge";
 import { useAuth } from "@/lib/useAuth";
 import {
@@ -81,6 +82,7 @@ export function AudioExtractTool({ slug, bridge }: Props) {
   const [mp3Bitrate, setMp3Bitrate] = useState<Mp3Bitrate>("192");
   const fileRef = useRef<HTMLInputElement>(null);
   const checkOnly = slug === "instagram-reels-no-audio";
+  const [copyBlocked, setCopyBlocked] = useState(false);
   const toSrt = slug === "video-to-srt";
   const [size, setSize] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -115,6 +117,7 @@ export function AudioExtractTool({ slug, bridge }: Props) {
     audioBlobRef.current = null;
     transcribeSeq.current += 1;
     setTranscriptStatus("idle");
+    setCopyBlocked(false);
     setTranscript(null);
     setTranscriptError("");
     setOutUrl((prev) => {
@@ -238,6 +241,7 @@ export function AudioExtractTool({ slug, bridge }: Props) {
     const seq = ++transcribeSeq.current;
     setPhase("uploading");
     setTranscriptStatus("working");
+    setCopyBlocked(false);
     setTranscript(null);
     setTranscriptError("");
     try {
@@ -273,7 +277,12 @@ export function AudioExtractTool({ slug, bridge }: Props) {
 
   function copyTranscript() {
     if (!transcript) return;
+    if (toSrt && !navigator.clipboard) {
+      setCopyBlocked(true);
+      return;
+    }
     void navigator.clipboard.writeText(transcript.transcript).then(() => {
+      setCopyBlocked(false);
       setCopiedTranscript(true);
       trackEvent("result_copy", {
         platform: "upload",
@@ -283,7 +292,7 @@ export function AudioExtractTool({ slug, bridge }: Props) {
         outcome: "succeeded",
       });
       window.setTimeout(() => setCopiedTranscript(false), 1800);
-    });
+    }).catch(() => setCopyBlocked(true));
   }
 
   function downloadTranscriptTxt() {
@@ -548,7 +557,9 @@ export function AudioExtractTool({ slug, bridge }: Props) {
                   rows={8}
                   className="max-h-80 w-full resize-y rounded-lg border border-linesub bg-canvas px-3 py-2.5 text-[13px] leading-[1.65] text-body outline-none focus:border-iris"
                 />
-                {auth.plan !== "pro" ? (
+                {toSrt && copyBlocked && <p role="status">Copy blocked. Select the text above or download the TXT file.</p>}
+                {toSrt && !transcript.timestamps?.length && <TimingCheck original={transcript.transcript} />}
+                {auth.plan !== "pro" && (!toSrt || Boolean(transcript.timestamps?.length)) ? (
                   <p className="mt-3 text-[12px] text-muted">
                     Timestamped SRT/VTT export is included with minute credits or Pro.{" "}
                     <Link
