@@ -21,7 +21,7 @@ const ONPAGE_BATCH_DATE = "2026-12-06";
 // metadata, so the sitemap dates them to the latest release traceable in this
 // repository (the 2026-12-15 Russian guide launch). The legal pages date to
 // the site's first published content.
-const APP_PAGES_DATE = "2026-12-30";
+const APP_PAGES_DATE = "2026-12-31";
 const LEGAL_PAGES_DATE = "2026-06-16";
 
 test("the high-impression TikTok guide routes each acquisition intent to one owned page", () => {
@@ -114,7 +114,7 @@ test("the API demand-capture page is indexable without claiming the API is alrea
 test("the sitemap sends truthful release dates for the current acquisition pages", () => {
   const entries = sitemap();
   const expectedDates = new Map([
-    ["", "2026-12-30"],
+    ["", "2026-12-31"],
     ["/tiktok-quote-finder", "2026-12-29"],
     ["/guides/copy-tiktok-transcript-on-phone", "2026-12-29"],
     ["/bilingual-subtitle-maker", "2026-12-28"],
@@ -164,7 +164,7 @@ test("the Instagram page is released to the index after its 2026-12-06 functiona
     (item) => item.url === "https://reeltranscript.com/instagram-transcript-generator",
   );
   assert.ok(entry, "the released Instagram page must be in the sitemap");
-  assert.equal(entry.lastModified, "2026-12-29");
+  assert.equal(entry.lastModified, "2026-12-31");
   assert.equal(entry.priority, 0.9);
 });
 

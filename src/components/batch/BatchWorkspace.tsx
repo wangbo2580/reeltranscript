@@ -1,5 +1,5 @@
 "use client";
-import { selectBatch, sourceLink, sourceKey, costLabel } from "@/lib/batch-selection";
+import { cleanList, selectBatch, sourceLink, sourceKey, costLabel } from "@/lib/batch-selection";
 import { runGroup, jobLabels, type JobStage } from "@/lib/job-progress";
 import { checkPrevious, balances, submitMedia, estimateJobs, resetLabel, type Estimate } from "@/lib/client-job";
 import { bringToStudio, createTrial } from "@/lib/studio";
@@ -130,6 +130,7 @@ export function BatchWorkspace() {
   const [view, changeView] = useState<"timestamped" | "plain">("timestamped");
   const draftKey = BATCH_DRAFT_KEY + ":" + (auth.userId || "guest");
   const { lines, planned } = selectBatch(input, excluded);
+  const directLinks = cleanList(planned);
   const readyRows = preview?.rows.filter((r) => ["free", "pro", "confirm_credits"].includes(r.state)) ?? [];
   async function estimate() {
     quote(null);
@@ -155,16 +156,20 @@ export function BatchWorkspace() {
       check(false);
     }
   }
-  async function checkFailed(){
+  async function checkFailed(only?: number){
     check(true);
     quote(null);
     setError("");
     try {
       const group=rows.map(r=>r.url).join("\n");
       const candidates=selectBatch(group,[]).planned;
+      if (candidates.length !== rows.length || candidates.length > batchLimit) {
+        setError("Review the links and your group limit before retrying. Your drafts are unchanged.");
+        return;
+      }
       const held:string[]=[];
       for(const {url,i} of candidates){
-        if(rows[i].status!=="error") continue;
+        if(rows[i].status!=="error" || (only !== undefined && only !== i)) continue;
         const state=await checkPrevious(url,true).catch(()=>"unknown");
         if(state==="none" && rows[i].receiptPending)
           held.push("Row "+(i+1)+" · receipt missing");
@@ -175,7 +180,20 @@ export function BatchWorkspace() {
         setError(held.join(". ")+". No new job sent. Check your history and balance before starting a separate run.");
         return;
       }
-      const plan=await estimateJobs(candidates.map(({url,i})=>({url,saved:rows[i].status==="done"})));
+      // Price just the requested row. Keep the original slot positions so a
+      // retry cannot move a ticket, overwrite a note, or run another failure.
+      const requested = only === undefined ? candidates : candidates.filter(row => row.i === only);
+      const plan = await estimateJobs(requested.map(({url,i}) => ({url, saved: rows[i].status === "done"})));
+      if (plan.overLimit || plan.rows.length !== requested.length ||
+          plan.rows.some((item, i) => item.index !== i)) {
+        setError("Could not match costs to sources. Your drafts are unchanged.");
+        return;
+      }
+      if (only !== undefined) {
+        const target = plan.rows[0];
+        plan.rows = candidates.map(({ i }) => i === only ? { ...target, index: i }
+          : { index: i, state: rows[i].status === "done" ? "reuse" : "unchanged" });
+      }
       if(plan.rows.some((r,i)=>rows[candidates[i].i].status==="done" && r.state!=="reuse")){
         setError("Could not confirm reuse. Keep the completed drafts and check again.");
         return;
@@ -285,6 +303,7 @@ export function BatchWorkspace() {
     const next: Row[] = urls.map((url, index) => {
       const estimate = preview.rows[index];
       const prior = rows.find((row) => sourceKey(sourceLink(row.url)) === sourceKey(url) && row.status === "done");
+      if (estimate.state === "unchanged") return rows[index];
       if (estimate.state === "reuse" && prior) return prior;
       if (!readyRows.includes(estimate))
         return { url, status: "error", receiptPending: false, error: estimate.state.replaceAll("_", " ") };
@@ -682,6 +701,15 @@ export function BatchWorkspace() {
         {!!lines.length && (
           <div className="mt-2 space-y-1 text-xs text-body">
             <p role="status">{planned.length} selected · {lines.length - planned.length} skipped. Select 2 to {batchLimit} unique links. Short links may hide duplicates.</p>
+            <div className="my-2 rounded-lg border border-line p-3 leading-5">
+              <button type="button" className="min-h-11 font-semibold text-irislight underline disabled:opacity-50"
+                disabled={!directLinks.length || running || checking}
+                onClick={() => {
+                  downloadBlob(directLinks.join("\n"), "text/plain;charset=utf-8", "direct-video-links.txt");
+                  trackEvent("batch_clean_list_download", { item_count: directLinks.length, surface: "batch_workspace" });
+                }}>Download direct links (.txt)</button>
+              <p>{directLinks.length} selected direct TikTok or Reel links. The file skips short links and unrecognized addresses. Compare TikTok video IDs and case-sensitive Reel codes before running. Downloading uses no minutes and leaves your input intact.</p>
+            </div>
             {lines.map(({raw, url, i, duplicate}) => {
               const index = planned.findIndex((row) => row.i === i);
               const row = preview?.rows[index];
@@ -760,9 +788,21 @@ export function BatchWorkspace() {
                   : "Check links & cost"}
         </button>
         {!running && rows.length>=2 && rows.some(r=>r.status==="error") && (
-          <button type="button" disabled={checking} onClick={checkFailed} className="mt-2 min-h-11 w-full rounded-lg border border-line px-3 text-sm text-irislight">
+          <button type="button" disabled={checking} onClick={() => void checkFailed()} className="mt-2 min-h-11 w-full rounded-lg border border-line px-3 text-sm text-irislight">
             Recheck failed rows in last group
           </button>
+        )}
+        {!running && rows.length >= 2 && rows.filter(row => row.status === "error").length > 1 && (
+          <fieldset className="mt-3 text-xs text-body">
+            <legend>Or check one failed source. All other rows stay in the report.</legend>
+            {rows.map((row, i) => row.status === "error" && (
+              <button type="button" key={row.url} disabled={checking}
+                onClick={() => void checkFailed(i)}
+                className="block min-h-11 w-full break-all py-2 text-left text-irislight underline">
+                Check only row {i + 1} · {row.url}
+              </button>
+            ))}
+          </fieldset>
         )}
         {progress && (
           <div className="mt-3 text-sm text-body">
@@ -786,7 +826,9 @@ export function BatchWorkspace() {
             >
               {preview.estimatedMinutes
                 ? `Confirm up to ${preview.estimatedMinutes} min & run`
-                : "Run checked links"}
+                : preview.rows.some(row => row.state === "unchanged")
+                  ? "Run one checked link"
+                  : "Run checked links"}
             </button>
             <button className="min-h-11 w-full text-sm text-muted" onClick={() => quote(null)}>
               Cancel

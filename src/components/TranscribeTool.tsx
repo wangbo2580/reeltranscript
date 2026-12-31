@@ -542,6 +542,9 @@ export function TranscribeTool({
         ) {
           setTechnicalRecovery(body?.reason ?? "unknown");
         }
+        if (body?.reason === "empty_transcript" && (pathname === "/" || pathname === "/instagram-transcript-generator")) {
+          setTechnicalRecovery("empty_transcript");
+        }
         if (auth.plan !== "pro" && (body?.upgradeEligible || body?.creditPackEligible) && body.reason) {
           setUpgradeRecovery({
             reason: body.reason,
@@ -1441,7 +1444,7 @@ export function TranscribeTool({
               Feedback with the approximate time and platform. Leave out private links and recordings.
             </p>
           )}
-          {pathname === "/" && technicalRecovery && !unconfirmed && (
+          {pathname === "/" && technicalRecovery && technicalRecovery !== "empty_transcript" && !unconfirmed && (
             <p className="mt-2 text-sm text-body">
               {technicalRecovery === "provider_task_failed"
                 ? "Speech recognition stopped. Play the clip and listen for clear speech before trying again. Upgrading cannot repair this attempt."
@@ -1451,7 +1454,7 @@ export function TranscribeTool({
               <Link className="underline" href="/tiktok-link-checker">Check a TikTok URL without transcribing</Link>
             </p>
           )}
-          {pathname === "/instagram-transcript-generator" && technicalRecovery && (
+          {pathname === "/instagram-transcript-generator" && technicalRecovery && technicalRecovery !== "empty_transcript" && (
             <p className="mt-2 text-sm text-body">
               {technicalRecovery==="provider_task_failed" && <strong>The speech service could not finish this task. Changing your plan will not repair this attempt. </strong>}
               Keep this tab open. If status is available, check it before retrying. For repeated failures, play the Reel signed out and listen for clear speech. <Link className="underline" href="/instagram-transcript-not-working">Check a Reel link</Link></p>
@@ -1491,7 +1494,22 @@ export function TranscribeTool({
               </div>
             </div>
           ) : null}
-          {technicalRecovery && !(pathname === "/" && unconfirmed) ? (
+          {technicalRecovery === "empty_transcript" ? (
+            <div className="mt-3 rounded-xl border border-line bg-surface p-4 text-left text-sm text-body">
+              <p>Play the clip with sound on. If you hear speech, try a clearer recording you have permission to use. A new upload uses your normal allowance. Upgrading cannot restore missing words.</p>
+              <div className="mt-2 flex flex-wrap gap-x-4">
+                <Link href={pathname === "/" ? "#upload" : "/tools/mp3-to-text"}
+                  onClick={() => trackEvent("transcription_recovery_upload_click", { surface: track, failure_reason: technicalRecovery })}
+                  className="inline-flex min-h-11 items-center text-irislight underline">Choose clearer audio</Link>
+                {instagram && <Link href="/guides/instagram-reels-no-audio" className="inline-flex min-h-11 items-center text-irislight underline">Check a saved Reel locally</Link>}
+                <button type="button" className="min-h-11 text-irislight underline" onClick={() => {
+                  const field = formRef.current?.querySelector<HTMLInputElement>('input[type="url"],input[type="text"],input:not([type])');
+                  field?.focus();
+                  field?.select();
+                }}>Edit the link</button>
+              </div>
+            </div>
+          ) : technicalRecovery && !(pathname === "/" && unconfirmed) ? (
             <div className="mt-3 rounded-xl border border-line bg-surface p-4 text-left">
               <p className="text-sm font-semibold text-ink">Need another way to get the transcript?</p>
               <p className="mt-1 text-xs leading-5 text-muted">

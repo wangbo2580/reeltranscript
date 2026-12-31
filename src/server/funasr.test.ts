@@ -113,6 +113,18 @@ describe("ASR failure diagnostics (mocked, no paid calls)", () => {
     expect(error).toMatchObject({ reason: "provider_download_failed", providerHint: "media_url" });
     expect(JSON.stringify(error)).not.toMatch(/customer|private|token|secret/);
   });
+  it.each([
+    { task_status: "FAILED", code: "ASR_RESPONSE_HAVE_NO_WORDS" },
+    { task_status: "SUCCEEDED", results: [{ subtask_status: "FAILED", code: "ASR_RESPONSE_HAVE_NO_WORDS", message: "private media URL" }] },
+  ])("reports missing speech without resubmitting or exposing upstream text", async output => {
+    const fetcher = vi.fn().mockResolvedValueOnce(response({ output: { task_id: "task" } })).mockResolvedValueOnce(response({ output }));
+    vi.stubGlobal("fetch", fetcher);
+    const error = await transcribe(env, "private").catch(e => e);
+    expect(error).toMatchObject({ status: 422, reason: "empty_transcript", phase: "poll" });
+    expect(error.message).toContain("No spoken words");
+    expect(error.message).not.toMatch(/private|ASR_RESPONSE/);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
   it("never exposes an unsafe provider task code", async () => {
     const output = { task_status: "FAILED", code: "secret https://customer.example/private" };
     vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(response({ output: { task_id: "task" } })).mockResolvedValueOnce(response({ output })));

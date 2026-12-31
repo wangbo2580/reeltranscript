@@ -88,6 +88,17 @@ function providerTaskError(output: ProviderTaskOutput): TranscribeError {
   const providerHint = safeProviderHint(failedResult?.message ?? output.message);
   const normalized = providerCode?.toLowerCase() ?? "";
 
+  if (normalized === "asr_response_have_no_words") {
+    return new TranscribeError(
+      "No spoken words were recognized. Listen for clear speech in the original recording. Music and on-screen text alone cannot produce a transcript.",
+      422,
+      "empty_transcript",
+      "poll",
+      undefined,
+      providerCode,
+      providerHint,
+    );
+  }
   if (normalized.includes("downloadfailed") || normalized.includes("file_download_failed")) {
     return new TranscribeError(
       "The transcription service could not fetch this media. Retry the link, or upload an audio file instead.",

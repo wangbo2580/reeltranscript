@@ -33,12 +33,22 @@ export function selectBatch(input: string, excluded: number[]) {
   return { lines, planned: lines.filter(r => r.url && r.duplicate === undefined && !excluded.includes(r.i)) };
 }
 
+// Restrict local exports to direct video addresses. Never export fallback
+// URL query strings or infer a destination by following short redirects.
+export function cleanList(planned: ReturnType<typeof selectBatch>["planned"]) {
+  return planned.flatMap(({ url }) =>
+    /^https:\/\/www\.tiktok\.com\/@[\w.]+\/video\/\d+$/.test(url) ||
+    /^https:\/\/www\.instagram\.com\/reel\/[\w-]+\/$/.test(url) ? [url] : []
+  );
+}
+
 export function costLabel(row: Estimate["rows"][number]) {
   const time = row.seconds ? Math.floor(row.seconds / 60) + ":" + String(row.seconds % 60).padStart(2,"0") + " · " : "";
   switch (row.state) {
     case "confirm_credits": return time + row.minutes + " pack min · confirm";
     case "insufficient": return time + "Need " + row.minutes + " pack min · skipped";
     case "duration_required": return "Unknown duration · skipped";
+    case "unchanged": return "Keep as is · no new job";
     case "reuse": return "Reuse · no new job";
     case "free": return time + "Free · 1 use";
     case "pro": return time + "Pro · included";
