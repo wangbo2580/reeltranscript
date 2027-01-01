@@ -56,8 +56,8 @@ test("the aggressive workflow batch publishes nine distinct, substantive use cas
 test("the current eight-page attack batch is indexable and dated to its real release", () => {
   const entries = sitemap();
   const expectedDates = new Map([
-    ["/translate-tiktok-video-to-english", "2026-12-28"],
-    ["/translate-tiktok-from-russian", ONPAGE_BATCH_DATE],
+    ["/translate-tiktok-video-to-english", "2027-01-01"],
+    ["/translate-tiktok-from-russian", "2027-01-01"],
     ["/tiktok-transcript-with-timestamps", "2026-12-30"],
     ["/tiktok-transcript-generator-alternatives", ONPAGE_BATCH_DATE],
     ["/use-cases/tiktok-transcript-for-ugc-agencies", ONPAGE_BATCH_DATE],
@@ -114,7 +114,7 @@ test("the API demand-capture page is indexable without claiming the API is alrea
 test("the sitemap sends truthful release dates for the current acquisition pages", () => {
   const entries = sitemap();
   const expectedDates = new Map([
-    ["", "2026-12-31"],
+    ["", "2027-01-01"],
     ["/tiktok-quote-finder", "2026-12-29"],
     ["/guides/copy-tiktok-transcript-on-phone", "2026-12-29"],
     ["/bilingual-subtitle-maker", "2026-12-28"],
@@ -139,7 +139,7 @@ test("the sitemap sends truthful release dates for the current acquisition pages
     ["/instagram-transcript-not-working", "2026-12-21"],
     ["/instagram-subtitle-downloader", "2026-12-21"],
     ["/blog/instagram-reel-to-text", "2026-12-29"],
-    ["/tiktok-translator", "2026-12-28"],
+    ["/tiktok-translator", "2027-01-01"],
     ["/blog/how-to-get-tiktok-transcript", ONPAGE_BATCH_DATE],
   ]);
 

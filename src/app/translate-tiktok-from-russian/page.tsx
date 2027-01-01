@@ -10,7 +10,7 @@ const FAQ = [
   { q: "Do I need to set the language to Russian manually?", a: "No. The spoken language is detected from the audio, and Russian shows up as the source transcript beside each English line. You only pick English as the target. If the detected source is not Russian, the audio is likely not Russian speech — re-check the video before trusting the translation." },
   { q: "Does it work when the TikTok has no captions?", a: "It can transcribe reachable public audio before translating, so platform captions are not required. Silent, private, deleted, restricted, or unreachable videos will not produce a usable result." },
   { q: "Can it translate Russian slang and names correctly?", a: "It can produce a useful draft, but transliteration, slang, names, mixed Russian-English speech, and cultural references need manual review against the audio and context." },
-  { q: "Can I export Russian and English together?", a: "Yes. The bilingual subtitle export places the Russian source line and English translation in the same timed cue. SRT and VTT export unlock with a one-time minute pack or Pro; copying the TXT transcript stays free." },
+  { q: "Can I export Russian and English together?", a: "Yes. The bilingual subtitle export places the Russian source line and English translation in the same timed cue. For the original transcript, SRT and VTT export require a credit-funded transcription or Pro. TXT copy stays free. Use Copy bilingual pair in the translation panel to take both lines as text." },
   { q: "How much does it cost to translate a TikTok from Russian?", a: "The free tier covers 3 transcriptions per day (videos up to 5 minutes) and 1 translated TikTok per day, with no account required. Longer videos or higher daily volume move to a one-time 200-minute pack or a Pro subscription." },
 ];
 
@@ -35,7 +35,7 @@ const META_TITLE = "Translate TikTok from Russian to English — Free | ReelTran
 const META_DESCRIPTION = "Translate a TikTok from Russian to English free — no account needed. Preview the timestamped Russian transcript beside each English line before you copy it.";
 
 export const metadata: Metadata = {
-  title: META_TITLE,
+  title: { absolute: META_TITLE },
   description: META_DESCRIPTION,
   alternates: { canonical: PATH },
   robots: PUBLIC_FEATURES.translator ? { index: true, follow: true } : { index: false, follow: false },
@@ -99,6 +99,29 @@ export default function TranslateRussianTikTokPage() {
           A translation you cannot check against its source is a translation you cannot trust. The result keeps the Russian transcript line and the translated line in the same timed cue, both editable: fix the Russian if the transcription missed a word, then correct the translation that depends on it. Replay the exact moment behind any doubtful line, copy the bilingual text into notes, or export bilingual SRT/VTT subtitles with the Russian source in every cue.
         </p>
 
+        <h3>Check a correction in Russian before you copy the English</h3>
+        <p>
+          Imagine a speaker says <span lang="ru">«Не пятнадцать, а пятьдесят»</span>. An English draft that says
+          “Fifteen” loses the correction. Listen for the short word <span lang="ru">не</span> before the first
+          number and check the end of the sentence. If the next cue supplies the second number, read both cues
+          before editing. In this example the complete thought is “Not fifteen, but fifty.”
+        </p>
+        <p>
+          In Bilingual segments, correct the Russian line first. Editing that field leaves the English draft
+          unchanged, so update the matching English field yourself. Choose Copy bilingual pair beside the cue
+          and paste into a note. The Russian should be on the first line and the corrected English on the
+          second. Keep the video link and the displayed start time alongside your note. The copied pair contains
+          only the two texts. Copy translation takes the translated text across the entire draft instead.
+        </p>
+        <p>
+          If the browser denies clipboard access, select the text in each field separately. If a subtitle
+          button is disabled, check the indicated segment for an empty line, a blank paragraph or a pasted
+          timing arrow. Keep the timestamps out of the text fields. If the timing itself differs from the
+          source, keep a text copy and compare it with the original video before making a timed file.
+          A temporary translation failure may offer a retry for the existing transcript. Use that control
+          to avoid sending the video for speech recognition again.
+        </p>
+
         <h2>Audio FAQ: accents, mixed languages, longer clips</h2>
         {AUDIO_FAQ.map((item) => <div key={item.q}><h3>{item.q}</h3><p>{item.a}</p></div>)}
 
@@ -127,7 +150,7 @@ export default function TranslateRussianTikTokPage() {
           The free tier covers 3 transcriptions per day for videos up to 5 minutes, plus 1 translated TikTok per day, with no account required — enough to translate a short Russian video end to end right now.
         </p>
         <p>
-          When you need longer videos, more daily volume, or SRT/VTT subtitle export, compare the <Link href="/#pricing" className="text-irislight">one-time minute pack and Pro plans</Link>. A one-time 200-minute pack includes one translation for each credit-funded transcript, while Pro removes the daily translation limit for recurring work. Both paid paths start with a fresh transcription of the source video; an earlier free transcript is not charged retroactively.
+          When you need longer videos, more daily volume, or original transcript SRT/VTT subtitle export, compare the <Link href="/#pricing" className="text-irislight">one-time minute pack and Pro plans</Link>. A one-time 200-minute pack includes one translation for each credit-funded transcript, while Pro removes the daily translation limit for recurring work. Both paid paths start with a fresh transcription of the source video; an earlier free transcript is not charged retroactively.
         </p>
 
         <h2>Start with the Russian speech and keep it visible</h2>
@@ -168,7 +191,7 @@ export default function TranslateRussianTikTokPage() {
           <strong>Before:</strong> a creator posts a 40-second product review, narrating in Russian with no captions. A non-Russian speaker can only guess from the visuals whether the verdict is positive, and finding a specific claim means replaying the audio by ear.
         </p>
         <p>
-          <strong>After:</strong> the same link is pasted into the translator above. The result is a timestamped Russian transcript beside each English line — for example, a cue at 00:06 carries the hook, 00:19 holds the price claim, and 00:33 delivers the verdict, each with its English translation in the same cue. Names, numbers, and slang stay flagged for manual review, and the bilingual export preserves the pairing for teammates who do read Russian.
+          <strong>After:</strong> the same link is pasted into the translator above. The result is a timestamped Russian transcript beside each English line — for example, a cue at 00:06 carries the hook, 00:19 holds the price claim, and 00:33 delivers the verdict, each with its English translation in the same cue. Flag names, numbers, and slang yourself for manual review, and the bilingual export preserves the pairing for teammates who do read Russian.
         </p>
         <p>
           This is an illustrative example: real output depends on audio clarity, and every line should still be checked against the source before it is quoted or published.
@@ -179,7 +202,7 @@ export default function TranslateRussianTikTokPage() {
           It does not translate text burned into video frames, replace the soundtrack, clone the creator&apos;s voice, or certify a legal translation. It also does not claim that a viral Russian song or phrase can be reused commercially. Use rights-cleared material and verify consequential language with a qualified speaker.
         </p>
         <p>
-          If you only need the Russian words without a translation, the <Link href="/tiktok-transcript-generator" className="text-irislight">TikTok transcript generator</Link> covers three free transcriptions a day, the <Link href="/tiktok-transcript-with-timestamps" className="text-irislight">timestamped transcript page</Link> reads the source segment by segment, and the <Link href="/tiktok-script-extractor" className="text-irislight">script extractor</Link> drafts the Hook, Problem, Solution, Proof, and CTA structure. For any source language, use the <Link href="/translate-tiktok-video-to-english" className="text-irislight">general TikTok-to-English page</Link>; for Spanish, French, German, Japanese, and other targets, use the <Link href="/tiktok-translator" className="text-irislight">main translator</Link> so one broad page remains the owner of the general translator query. If you want the caption files themselves, the <Link href="/tiktok-subtitle-downloader" className="text-irislight">tiktok subtitle downloader</Link> saves a public TikTok&apos;s subtitles as copyable text or timed SRT/VTT files. You can also browse every <Link href="/tools" className="text-irislight">free subtitle and transcription tool</Link>, and the <Link href="/reeltranscript" className="text-irislight">ReelTranscript guide</Link> explains the three-step product workflow.
+          If you only need the Russian words without a translation, the <Link href="/tiktok-transcript-generator" className="text-irislight">TikTok transcript generator</Link> covers three free transcriptions a day, the <Link href="/tiktok-transcript-with-timestamps" className="text-irislight">timestamped transcript page</Link> reads the source segment by segment, and the <Link href="/tiktok-script-extractor" className="text-irislight">script extractor</Link> drafts the Hook, Problem, Solution, Proof, and CTA structure. For any source language, use the <Link href="/translate-tiktok-video-to-english" className="text-irislight">general TikTok-to-English page</Link>; for Spanish, French, German, Japanese, and other targets, use the <Link href="/tiktok-translator" className="text-irislight">main translator</Link> to choose a different target language. If you want the caption files themselves, the <Link href="/tiktok-subtitle-downloader" className="text-irislight">tiktok subtitle downloader</Link> saves a public TikTok&apos;s subtitles as copyable text or timed SRT/VTT files. You can also browse every <Link href="/tools" className="text-irislight">free subtitle and transcription tool</Link>, and the <Link href="/reeltranscript" className="text-irislight">ReelTranscript guide</Link> explains the three-step product workflow.
         </p>
 
         <h2>Voice translation FAQ</h2>

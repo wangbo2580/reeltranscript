@@ -11,6 +11,7 @@ import {
 
 type Props = {
   initialSegments: TranslatedSegment[];
+  allowPairCopy?: boolean;
   referenceTimes?: Array<{start:number;end:number}>;
   targetLanguage: string;
   analyticsProps: EventProps;
@@ -30,7 +31,7 @@ function downloadText(text: string, filename: string, type: string) {
 }
 
 export function TranslationPanel({
-  initialSegments, referenceTimes, targetLanguage, analyticsProps, onSave, onSignInSave, signInHref, initiallySaved = false,
+  initialSegments, referenceTimes, allowPairCopy, targetLanguage, analyticsProps, onSave, onSignInSave, signInHref, initiallySaved = false,
 }: Props) {
   const [segments, setSegments] = useState(initialSegments);
   const [pairMessage, setPairMessage] = useState("");
@@ -55,6 +56,7 @@ export function TranslationPanel({
     setSegments((current) => current.map((segment, segmentIndex) =>
       segmentIndex === index ? { ...segment, sourceText, text: sourceText } : segment,
     ));
+    if (allowPairCopy) setPairMessage("");
     dirtySourceSegments.current.add(index);
     setDirty(true);
     setSaveStatus("idle");
@@ -76,6 +78,7 @@ export function TranslationPanel({
         segmentIndex === index ? { ...segment, translatedText } : segment,
       ),
     );
+    if (allowPairCopy) { setPairMessage(""); setCopied(false); }
     dirtySegments.current.add(index);
     setDirty(true);
     setSaveStatus("idle");
@@ -130,7 +133,19 @@ export function TranslationPanel({
   }
 
   async function copyTranslation() {
-    await navigator.clipboard.writeText(translatedPlainText(segments));
+    const text = translatedPlainText(segments);
+    if (allowPairCopy) {
+      try {
+        await navigator.clipboard.writeText(text);
+        setPairMessage("");
+      } catch {
+        setCopied(false);
+        setPairMessage("Clipboard unavailable. Select the translation in each text field and copy manually.");
+        return;
+      }
+    } else {
+      await navigator.clipboard.writeText(text);
+    }
     setCopied(true);
     trackEvent("result_copy", {
       ...analyticsProps,
@@ -257,7 +272,7 @@ export function TranslationPanel({
               rows={Math.max(2, Math.ceil(segment.translatedText.length / 70))}
               className="w-full resize-y rounded-md border border-line bg-canvas/80 px-3 py-2 text-sm leading-6 text-body outline-none focus:border-iris"
             />
-            {analyticsProps.platform === "instagram" && (
+            {(allowPairCopy || analyticsProps.platform === "instagram") && (
               <button type="button" className="min-h-11 text-sm text-irislight disabled:opacity-50"
                 disabled={!segment.sourceText.trim() || !segment.translatedText.trim()}
                 onClick={() => void copyPair(segment, index)}>Copy bilingual pair {index + 1}</button>

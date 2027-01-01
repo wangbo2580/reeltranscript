@@ -132,7 +132,7 @@ function getRoutePriority(route: string): number {
 // Only publish dates for changes we can tie to a real content or product release.
 // Do not use the current request time: that would make every crawl look like an update.
 const LAST_MODIFIED: Partial<Record<(typeof STATIC_ROUTES)[number], string>> = {
-  "/": "2026-12-31",
+  "/": "2027-01-01",
   "/tiktok-quote-finder": "2026-12-29",
   "/guides/copy-tiktok-transcript-on-phone": "2026-12-29",
   "/bilingual-subtitle-maker": "2026-12-28",
@@ -149,11 +149,11 @@ const LAST_MODIFIED: Partial<Record<(typeof STATIC_ROUTES)[number], string>> = {
   "/instagram-subtitle-downloader": "2026-12-21",
   "/instagram-transcript-generator": "2026-12-31",
   "/tiktok-subtitle-downloader": "2026-12-21",
-  "/tiktok-translator": "2026-12-28",
+  "/tiktok-translator": "2027-01-01",
   "/tiktok-script-extractor": "2026-12-22",
   "/tiktok-transcript-api": ONPAGE_BATCH_DATE,
-  "/translate-tiktok-video-to-english": "2026-12-28",
-  "/translate-tiktok-from-russian": ONPAGE_BATCH_DATE,
+  "/translate-tiktok-video-to-english": "2027-01-01",
+  "/translate-tiktok-from-russian": "2027-01-01",
   "/tiktok-transcript-with-timestamps": "2026-12-30",
   "/tiktok-transcript-generator-alternatives": ONPAGE_BATCH_DATE,
   "/blog": "2026-12-29",

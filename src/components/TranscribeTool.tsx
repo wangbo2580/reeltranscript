@@ -649,8 +649,11 @@ export function TranscribeTool({
       );
       return;
     }
-    if (translationResult?.targetLanguage === requestedLanguage && translationStatus === "done") return;
+    // A new submission still sees the previous render's translation until this handler returns.
+    // Only reuse or replace a translation when acting on that same transcript.
+    if (data === result && translationResult?.targetLanguage === requestedLanguage && translationStatus === "done") return;
     if (
+      data === result &&
       translationResult &&
       translationResult.targetLanguage !== requestedLanguage &&
       !window.confirm("Changing language starts another translation. Keep the current version by cancelling.")
@@ -1494,13 +1497,34 @@ export function TranscribeTool({
               </div>
             </div>
           ) : null}
-          {technicalRecovery === "empty_transcript" ? (
+          {technicalRecovery === "empty_transcript" || (pathname === "/" && technicalRecovery === "provider_download_failed" && !unconfirmed) ? (
             <div className="mt-3 rounded-xl border border-line bg-surface p-4 text-left text-sm text-body">
-              <p>Play the clip with sound on. If you hear speech, try a clearer recording you have permission to use. A new upload uses your normal allowance. Upgrading cannot restore missing words.</p>
+              {technicalRecovery === "provider_download_failed" ? (
+                <p>
+                  Keep your link here. If it plays but the service cannot fetch the audio, use a recording you have permission to share.
+                  Choosing a file below starts a new request under your normal allowance. Changing plans cannot fix a blocked download.
+                </p>
+              ) : (
+                <p>Play the clip with sound on. If you hear speech, try a clearer recording you have permission to use. A new upload uses your normal allowance. Upgrading cannot restore missing words.</p>
+              )}
               <div className="mt-2 flex flex-wrap gap-x-4">
                 <Link href={pathname === "/" ? "#upload" : "/tools/mp3-to-text"}
                   onClick={() => trackEvent("transcription_recovery_upload_click", { surface: track, failure_reason: technicalRecovery })}
-                  className="inline-flex min-h-11 items-center text-irislight underline">Choose clearer audio</Link>
+                  className="inline-flex min-h-11 items-center text-irislight underline">
+                  {technicalRecovery === "provider_download_failed" ? "Use audio on this page" : "Choose clearer audio"}
+                </Link>
+                {technicalRecovery === "provider_download_failed" && (
+                  <>
+                    <Link href="/tools/audio-extractor" target="_blank" rel="noopener noreferrer"
+                      className="inline-flex min-h-11 items-center text-irislight underline">Extract audio from a saved video (new tab)</Link>
+                    <Link href="/tools/mp3-to-text" target="_blank" rel="noopener noreferrer"
+                      className="inline-flex min-h-11 items-center text-irislight underline">File limits and upload options</Link>
+                    <button type="button" className="min-h-11 text-irislight underline" onClick={() => {
+                      trackEvent("transcription_recovery_retry", { surface: track, failure_reason: technicalRecovery });
+                      formRef.current?.requestSubmit();
+                    }}>Retry this link</button>
+                  </>
+                )}
                 {instagram && <Link href="/guides/instagram-reels-no-audio" className="inline-flex min-h-11 items-center text-irislight underline">Check a saved Reel locally</Link>}
                 <button type="button" className="min-h-11 text-irislight underline" onClick={() => {
                   const field = formRef.current?.querySelector<HTMLInputElement>('input[type="url"],input[type="text"],input:not([type])');
@@ -1915,7 +1939,8 @@ export function TranscribeTool({
               <TranslationPanel
                 key={`${sourceUrl}:${translationResult.targetLanguage}`}
                 initialSegments={translationResult.translatedSegments}
-                referenceTimes={pathname === "/tiktok-translator" || pathname === "/translate-tiktok-video-to-english"
+                allowPairCopy={pathname === "/translate-tiktok-from-russian"}
+                referenceTimes={pathname === "/tiktok-translator" || pathname === "/translate-tiktok-video-to-english" || pathname === "/translate-tiktok-from-russian"
                   ? result.timestamps ?? [] : undefined}
                 targetLanguage={translationResult.targetLanguage}
                 initiallySaved={savedTranslationLanguage === translationResult.targetLanguage}
