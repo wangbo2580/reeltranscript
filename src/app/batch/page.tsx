@@ -75,6 +75,20 @@ export default function BatchPage() {
         <p>Begin with the first complete spoken thought from each clip. Separate a promise from the example offered in support. “This takes ten seconds” is a claim. “Watch as I set the timer” is a direction to the viewer. The accompanying picture might show a real measurement, but the spoken words alone do not establish the elapsed time. Replay the shot and describe any visual evidence separately with its time and source.</p>
         <p>Look for a meaningful difference rather than counting repeated words alone. Two creators may both say “easy” while one shows a short setup and the other discusses cleanup. Give the statements different labels in your notes. A third creator might describe the same setup without using that adjective. Compare the actual task each viewer sees. Keep a quote and its surrounding sentence together when the second sentence qualifies the first.</p>
         <p>Export the evidence CSV when you want to sort the rows or inspect source coverage. Open it as text data and verify the original links, the failed entries and any quotes containing punctuation. Use the client brief for a readable handoff. Review the wording, add your observations and identify the limits of the sample. Three videos selected for a similar opening can illustrate different techniques, but they cannot tell you which technique drives more purchases.</p>
+        <h2>Compare two drafts of the same clip</h2>
+        <p>
+          Open Review source on a completed row, then Review script &amp; export lines. Use Compare another draft
+          for a second version with one line per original row. The comparison uses line positions. If a reviewer split
+          a sentence, join its parts before comparing. Equal row counts alone cannot detect a swapped line.
+          Check the original wording and time beside each proposed change before accepting it or keeping the original.
+        </p>
+        <p>
+          Use Changes only to isolate revisions, then Download line CSV for a table of the entire selected source.
+          The file keeps both versions, the decision, the reviewed text and your note in separate columns.
+          Rejected proposals remain visible in that audit file. Use the script TXT instead when an editor should
+          see only the original lines and approved edits with your notes. Neither download replaces the group evidence
+          CSV. Finish this separate review before switching rows, editing the main transcript or closing the workspace.
+        </p>
         <h2>Take one clip from research to subtitles</h2>
         <p>A comparison often ends with one clip selected for editing. Return to that specific source and check the final cut. The evidence report is organized around claims and excerpts, while a subtitle track needs complete timed dialogue. For a delivery in another language, the <Link className="text-irislight" href="/guides/transcription-vs-translation-for-subtitles">transcription and translation guide</Link> explains what to keep from the original and which steps need a language reviewer.</p>
         <p>If the editor has already prepared two aligned subtitle tracks, use the <Link className="text-irislight" href="/bilingual-subtitle-maker">bilingual subtitle maker</Link> to check their cue boundaries and combine the reviewed words. Keep the subtitle delivery separate from the research export. Label the files with the source, language and version so a reviewer can return from an excerpt to the precise video used for the final captions.</p>

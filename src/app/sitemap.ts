@@ -147,7 +147,7 @@ const LAST_MODIFIED: Partial<Record<(typeof STATIC_ROUTES)[number], string>> = {
   "/tiktok-caption-extractor": "2026-12-22",
   "/instagram-transcript-not-working": "2026-12-21",
   "/instagram-subtitle-downloader": "2026-12-21",
-  "/instagram-transcript-generator": "2026-12-31",
+  "/instagram-transcript-generator": "2027-01-02",
   "/tiktok-subtitle-downloader": "2026-12-21",
   "/tiktok-translator": "2027-01-01",
   "/tiktok-script-extractor": "2026-12-22",
@@ -343,7 +343,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const batchEntry = {
     url: SITE.url + "/batch",
-    lastModified: "2026-12-31",
+    lastModified: "2027-01-02",
     changeFrequency: "monthly" as const,
     priority: 0.5,
   };

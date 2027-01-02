@@ -1,4 +1,5 @@
 "use client";
+import { ScriptReview } from "@/components/results/ScriptReview";
 import { cleanList, selectBatch, sourceLink, sourceKey, costLabel } from "@/lib/batch-selection";
 import { runGroup, jobLabels, type JobStage } from "@/lib/job-progress";
 import { checkPrevious, balances, submitMedia, estimateJobs, resetLabel, type Estimate } from "@/lib/client-job";
@@ -1092,6 +1093,8 @@ export function BatchWorkspace() {
                 Close
               </button>
             </div>
+            <ScriptReview batch key={"review:" + rows[evidenceRow].url + rows[evidenceRow].transcript}
+              url={rows[evidenceRow].url} text={rows[evidenceRow].transcript!} cues={rows[evidenceRow].timestamps} />
             <TranscriptBody
               reviewCopy
               key={rows[evidenceRow].url}

@@ -1,4 +1,5 @@
 "use client";
+import { ScriptReview } from "@/components/results/ScriptReview";
 import { QuoteSearch, Takeaway } from "./TranscriptTakeaway";
 import { formatTimestamp } from "@/lib/time";
 import { JobWait } from "./JobWait";
@@ -1587,6 +1588,9 @@ export function TranscribeTool({
               lines={result.timestamps?.length ? result.timestamps.map(s=>({time:formatTimestamp(s.start),text:s.text})) :
                 result.transcript.split(/\r?\n/).filter(Boolean).map(text=>({text}))}/>
           </details>}
+          {pathname === "/instagram-transcript-generator" && (
+            <ScriptReview key={"review:" + sourceUrl + result.transcript} url={sourceUrl} text={result.transcript} cues={result.timestamps} />
+          )}
           {instagram && <ReelReview cues={result.timestamps ?? []} duration={result.durationSec} />}
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs font-semibold uppercase tracking-[0.07em] text-irislight">

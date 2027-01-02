@@ -167,6 +167,19 @@ export default function InstagramTranscriptGeneratorPage() {
           ))}
         </ol>
 
+        <h2>Extract an Instagram Reel script with the source attached</h2>
+        <p>
+          Open Review script &amp; export lines in the result. The first and last timed lines give you a starting
+          point for an opening and a closing. Listen to the Reel before assigning those roles. A greeting might
+          be context, and the actual opening might arrive in the second line. Change the labels to match what you hear.
+          When the transcript has no reliable timing, the review keeps the available text without guessing where a line starts.
+        </p>
+        <p>
+          Suppose the transcript says “five boxes” but the speaker says “five bottles.” Enter the correction as a proposed
+          line and accept it after listening. Put a visual detail such as “the label appears here” in the reviewer note.
+          Download script TXT to keep the spoken draft, approved changes and notes separate. This review works on the
+          current transcript without a second recognition request. Save the file before leaving or revising the main transcript.
+        </p>
         <h2>What people use Reel transcripts for</h2>
         <ul>
           <li>
